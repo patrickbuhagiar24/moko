@@ -5,7 +5,8 @@ list(APPEND PLATFORM_OPTIONAL_DEPS LibDovi)
 
 # Store SDK compile version
 set(TARGET_SDK 37)
-# Minimum supported SDK version
-set(TARGET_MINSDK 24)
+# Minimum supported SDK version: the only target device is the Amlogic p291,
+# which ships Android 9 (API 28).
+set(TARGET_MINSDK 28)
 
 set(${CORE_SYSTEM_NAME}_SEARCH_CONFIG NO_DEFAULT_PATH CACHE STRING "")

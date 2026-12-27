@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <includes>
 	<include name="SettingsDialogOSDVisible">
-		<visible>!Window.IsActive(DialogSettings.xml) + !Window.IsActive(DialogSlider.xml) + !Window.IsActive(GameVideoFilter) + !Window.IsActive(GameStretchMode) + !Window.IsActive(GameControllers) + !Window.IsActive(GameVideoRotation)</visible>
+		<visible>!Window.IsActive(DialogSettings.xml) + !Window.IsActive(DialogSlider.xml)</visible>
 	</include>
 	<include name="SettingsDialogLayout">
 		<param name="height">700</param>
@@ -12,7 +12,7 @@
 				<height>$PARAM[height]</height>
 				<centertop>50%</centertop>
 				<width>$PARAM[width]</width>
-				<include condition="String.IsEqual(window(home).Property(settingsdialog_content),osd) | String.IsEqual(window(home).Property(settingsdialog_content),3d) | String.IsEqual(window(home).Property(settingsdialog_content),games) | String.IsEqual(window(home).Property(settingsdialog_content),videosettings)">SettingsDialogOSDVisible</include>
+				<include condition="String.IsEqual(window(home).Property(settingsdialog_content),osd) | String.IsEqual(window(home).Property(settingsdialog_content),3d) | String.IsEqual(window(home).Property(settingsdialog_content),videosettings)">SettingsDialogOSDVisible</include>
 				<animation effect="fade" time="200">VisibleChange</animation>
 				<include content="DialogBackgroundCommons">
 					<param name="width" value="$PARAM[width]" />
@@ -33,14 +33,11 @@
 						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),streamselection)">SettingsDialogStreamSelectionContent</include>
 						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),videosettings)">SettingsDialogVideoSettingsContent</include>
 						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),3d)">SettingsDialog3DContent</include>
-						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),games)">SettingsDialogGameContent</include>
 						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),musicsettings)">SettingsDialogMusicSettingsContent</include>
 						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),moviewidgets)">SettingsDialogMovieWidgetsContent</include>
 						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),tvshowwidgets)">SettingsDialogTVShowWidgetsContent</include>
 						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),musicwidgets)">SettingsDialogMusicWidgetsContent</include>
 						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),musicvideowidgets)">SettingsDialogMusicVideoWidgetsContent</include>
-						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),tvwidgets)">SettingsDialogTVWidgetsContent</include>
-						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),radiowidgets)">SettingsDialogRadioWidgetsContent</include>
 					</control>
 				</control>
 			</control>
@@ -143,59 +140,6 @@
 			<label>$LOCALIZE[31005]</label>
 			<onclick>StereoModeToMono</onclick>
 			<selected>Integer.IsEqual(System.StereoscopicMode,9)</selected>
-		</control>
-	</include>
-	<include name="SettingsDialogGameContent">
-		<control type="button" id="22101">
-			<description>Video filter button</description>
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[35225]</label>
-			<onclick>ActivateWindow(GameVideoFilter)</onclick>
-		</control>
-		<control type="button" id="22102">
-			<description>Stretch mode button</description>
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[35233]</label>
-			<onclick>ActivateWindow(GameStretchMode)</onclick>
-		</control>
-		<control type="button" id="22103">
-			<description>Video rotation button</description>
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[35227]</label>
-			<onclick>ActivateWindow(GameVideoRotation)</onclick>
-		</control>
-		<control type="radiobutton" id="22108">
-			<description>Bezel button</description>
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[35255]</label>
-			<onclick>PlayerControl(Bezel)</onclick>
-			<selected>RetroPlayer.BezelEnabled + RetroPlayer.HasBezel</selected>
-			<visible>RetroPlayer.HasBezel</visible>
-		</control>
-		<control type="button" id="22104">
-			<description>Volume button</description>
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[13376]</label>
-			<label2>[COLOR grey]$FEATURE[select,game.controller.snes] + $FEATURE[rightstick,game.controller.default][/COLOR]</label2>
-			<onclick>ActivateWindow(GameVolume)</onclick>
-		</control>
-		<control type="button" id="22105">
-			<description>Controller settings button</description>
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[35234]</label>
-			<onclick>ActivateWindow(GameControllers)</onclick>
-		</control>
-		<control type="button" id="22106">
-			<description>Controller port configuration</description>
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[35110]</label>
-			<onclick>ActivateWindow(GamePorts)</onclick>
-		</control>
-		<control type="button" id="22107">
-			<description>Advanced settings</description>
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[35226]</label>
-			<onclick>ActivateWindow(GameAdvancedSettings)</onclick>
 		</control>
 	</include>
 	<include name="SettingsDialogMusicSettingsContent">
@@ -449,94 +393,6 @@
 			<label>$LOCALIZE[20388]</label>
 			<onclick>Skin.ToggleSetting(home_no_musicvideos_studios_widget)</onclick>
 			<selected>!Skin.HasSetting(home_no_musicvideos_studios_widget)</selected>
-		</control>
-	</include>
-	<include name="SettingsDialogTVWidgetsContent">
-		<control type="radiobutton" id="22101">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[31148]</label>
-			<onclick>Skin.ToggleSetting(home_no_tv_categories_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_tv_categories_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22102">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[31016]</label>
-			<onclick>Skin.ToggleSetting(home_no_tv_recentlyplayed_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_tv_recentlyplayed_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22103">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[31015]</label>
-			<onclick>Skin.ToggleSetting(home_no_tv_recentrecordings_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_tv_recentrecordings_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22104">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[19040]</label>
-			<onclick>Skin.ToggleSetting(home_no_tv_timers_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_tv_timers_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22105">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[19173]</label>
-			<onclick>Skin.ToggleSetting(home_no_tv_channelgroups_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_tv_channelgroups_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22106">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[19337]</label>
-			<onclick>Skin.ToggleSetting(home_no_tv_savedsearches_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_tv_savedsearches_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22107">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[855]</label>
-			<onclick>Skin.ToggleSetting(home_no_tv_recentlyaddedchannels_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_tv_recentlyaddedchannels_widget)</selected>
-		</control>
-	</include>
-	<include name="SettingsDialogRadioWidgetsContent">
-		<control type="radiobutton" id="22101">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[31148]</label>
-			<onclick>Skin.ToggleSetting(home_no_radio_categories_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_radio_categories_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22102">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[31018]</label>
-			<onclick>Skin.ToggleSetting(home_no_radio_recentlyplayed_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_radio_recentlyplayed_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22103">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[31015]</label>
-			<onclick>Skin.ToggleSetting(home_no_radio_recentrecordings_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_radio_recentrecordings_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22104">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[19040]</label>
-			<onclick>Skin.ToggleSetting(home_no_radio_timers_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_radio_timers_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22105">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[19174]</label>
-			<onclick>Skin.ToggleSetting(home_no_radio_channelgroups_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_radio_channelgroups_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22106">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[19337]</label>
-			<onclick>Skin.ToggleSetting(home_no_radio_savedsearches_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_radio_savedsearches_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22107">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[855]</label>
-			<onclick>Skin.ToggleSetting(home_no_radio_recentlyaddedchannels_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_radio_recentlyaddedchannels_widget)</selected>
 		</control>
 	</include>
 </includes>

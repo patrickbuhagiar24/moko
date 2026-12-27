@@ -1,0 +1,16 @@
+<advancedsettings>
+  <!--
+    moko system defaults for the only supported device:
+    Amlogic p291 (S905 series, Cortex-A53 x4, 1 GB RAM, 8 GB flash,
+    Mali-450 MP2 / OpenGL ES 2.0, 720p output, Android 9/API 28).
+
+    A profile/userdata advancedsettings.xml parsed after this file can
+    still override these values on the device.
+  -->
+  <!-- Cap cached fanart/poster size at the 720p output instead of 1080p. -->
+  <fanartres>720</fanartres>
+  <!-- Cap other cached images lower to save RAM/texture memory. -->
+  <imageres>512</imageres>
+  <!-- No space/RAM to waste on streaming-service artwork. -->
+  <shoutcastart>false</shoutcastart>
+</advancedsettings>

@@ -1,3 +1,0 @@
-xbmc/platform/posix/filesystem/test platform/posix/filesystem/test
-xbmc/platform/posix/utils/test platform/posix/utils/test
-xbmc/input/touch/generic/test test/input/touch/generic

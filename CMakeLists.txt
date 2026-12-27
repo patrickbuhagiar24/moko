@@ -1,8 +1,4 @@
 cmake_minimum_required(VERSION 3.20)
-if(WIN32)
-  cmake_minimum_required(VERSION 3.30.6)
-endif()
-
 project(kodi LANGUAGES CXX C ASM)
 
 if(POLICY CMP0069)
@@ -85,7 +81,15 @@ endif()
 include(cmake/modules/extra/ECMEnableSanitizers.cmake)
 include(cmake/scripts/common/GeneratorSetup.cmake)
 include(cmake/scripts/common/AddOptions.cmake)
+# moko is a single-device build: Amlogic p291 (Android 9 / API 28, 32-bit
+# armeabi-v7a, Mali-450). All other platforms were removed; refuse to
+# configure for anything else. See DEVICE.md.
+if(NOT CORE_SYSTEM_NAME STREQUAL "android" AND NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
+  message(FATAL_ERROR "moko only supports the Amlogic p291: configure with the Android NDK toolchain for armeabi-v7a (Android 9/API 28). See docs/README.Android.md and DEVICE.md.")
+endif()
+
 include(cmake/scripts/common/Platform.cmake)
+
 include(cmake/scripts/common/ArchSetup.cmake)
 include(cmake/scripts/common/Macros.cmake)
 include(cmake/scripts/common/ProjectMacros.cmake)
@@ -152,7 +156,7 @@ endif()
 
 dependent_option(ENABLE_INTERNAL_TAGLIB "Enable internal taglib?")
 
-if(KODI_DEPENDSBUILD OR WIN32 OR WINDOWS_STORE)
+if(KODI_DEPENDSBUILD)
   dependent_option(ENABLE_INTERNAL_TINYXML2 "Enable internal TinyXML2?")
 endif()
 
@@ -167,14 +171,9 @@ if(HOST_CAN_EXECUTE_TARGET)
 endif()
 
 # System options
-if(NOT WIN32)
-  option(WITH_ARCH              "build with given arch" OFF)
-  option(WITH_CPU               "build with given cpu" OFF)
-endif()
-if(CORE_SYSTEM_NAME STREQUAL linux)
-  option(ENABLE_EVENTCLIENTS    "Enable event clients support?" OFF)
-  option(ADDONS_CONFIGURE_AT_STARTUP "Configure binary addons at startup?" ON)
-endif()
+option(WITH_ARCH              "build with given arch" OFF)
+option(WITH_CPU               "build with given cpu" OFF)
+option(ADDONS_CONFIGURE_AT_STARTUP "Configure binary addons at startup?" ON)
 
 # Build static libraries per directory
 if(NOT CMAKE_GENERATOR MATCHES "Visual Studio" AND NOT CMAKE_GENERATOR STREQUAL Xcode)
@@ -394,16 +393,6 @@ if(NOT MSVC)
   target_compile_options(compileinfo PUBLIC ${CORE_COMPILE_OPTIONS})
 endif()
 
-# RC File
-if(WIN32)
-  configure_file(${CMAKE_SOURCE_DIR}/xbmc/platform/win32/XBMC_PC.rc.in
-                 ${CORE_BUILD_DIR}/xbmc/platform/win32/XBMC_PC.rc @ONLY)
-  add_library(windows_resources OBJECT ${CORE_BUILD_DIR}/xbmc/platform/win32/XBMC_PC.rc)
-  set_target_properties(windows_resources PROPERTIES FOLDER "Build Utilities")
-  target_include_directories(windows_resources PRIVATE ${CMAKE_SOURCE_DIR}/tools/windows/packaging/media)
-  set(RESOURCES $<TARGET_OBJECTS:windows_resources>)
-endif()
-
 # Generate messages
 core_add_subdirs_from_filelist(${CMAKE_SOURCE_DIR}/cmake/messages/flatbuffers/*.txt)
 
@@ -423,44 +412,13 @@ copy_files_from_filelist_to_buildtree(${CMAKE_SOURCE_DIR}/cmake/installdata/comm
 
 list(APPEND SKINS "${CMAKE_SOURCE_DIR}/addons/skin.estuary\;${CMAKE_SOURCE_DIR}")
 
-if(NOT ${CORE_SYSTEM_NAME} MATCHES "windows")
-  file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/system/players/VideoPlayer)
-endif()
+file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/system/players/VideoPlayer)
 
-if(CORE_SYSTEM_NAME STREQUAL android)
-  configure_file(${CMAKE_SOURCE_DIR}/xbmc/DllPaths_generated_android.h.in
-                 ${CORE_BUILD_DIR}/DllPaths_generated_android.h @ONLY)
-elseif(CORE_SYSTEM_NAME STREQUAL darwin_embedded)
-  configure_file(${CMAKE_SOURCE_DIR}/xbmc/DllPaths_generated_darwin_embedded.h.in
-                 ${CORE_BUILD_DIR}/DllPaths_generated_darwin_embedded.h @ONLY)
-elseif(NOT CORE_SYSTEM_NAME STREQUAL windows AND NOT CORE_SYSTEM_NAME STREQUAL windowsstore)
-  configure_file(${CMAKE_SOURCE_DIR}/xbmc/DllPaths_generated.h.in
-                 ${CORE_BUILD_DIR}/DllPaths_generated.h @ONLY)
-endif()
+configure_file(${CMAKE_SOURCE_DIR}/xbmc/DllPaths_generated_android.h.in
+               ${CORE_BUILD_DIR}/DllPaths_generated_android.h @ONLY)
 
 # main library (used for main binary and tests)
-if(CORE_SYSTEM_NAME STREQUAL "darwin_embedded")
-  # $<TARGET_OBJECTS:> as at 3.26.4 provides incorrect paths for ios/tvos platforms
-  # Even if XCODE_EMIT_EFFECTIVE_PLATFORM_NAME global property is used, the xcode project
-  # still sets int dir paths to $(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME) and the generator
-  # expression only provides a path using $(CONFIGURATION)
-  add_library(compileinfo_obj OBJECT IMPORTED)
-  set_property(TARGET compileinfo_obj PROPERTY IMPORTED_OBJECTS
-    "${CMAKE_BINARY_DIR}/${CORE_BUILD_DIR}/compileinfo.build/$(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME)/$(OBJECT_FILE_DIR_normal:base)/$(CURRENT_ARCH)/CompileInfo.o"
-  )
-  add_library(lib${APP_NAME_LC} STATIC)
-  add_dependencies(lib${APP_NAME_LC} compileinfo)
-  target_link_libraries(lib${APP_NAME_LC} PUBLIC compileinfo_obj)
-elseif(CCACHE_FOUND AND CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND
-       CMAKE_GENERATOR MATCHES "Visual Studio")
-  # Embedded debug information can exceed the static archive size limit.
-  add_library(lib${APP_NAME_LC} OBJECT)
-  set_target_properties(lib${APP_NAME_LC} PROPERTIES
-    VS_USER_PROPS "${CMAKE_SOURCE_DIR}/cmake/scripts/windows/ObjectLibrary.props")
-  target_link_libraries(lib${APP_NAME_LC} PUBLIC $<TARGET_OBJECTS:compileinfo>)
-else()
-  add_library(lib${APP_NAME_LC} STATIC $<TARGET_OBJECTS:compileinfo>)
-endif()
+add_library(lib${APP_NAME_LC} STATIC $<TARGET_OBJECTS:compileinfo>)
 set_target_properties(lib${APP_NAME_LC} PROPERTIES PREFIX "")
 
 # Other files (IDE)
@@ -484,38 +442,24 @@ target_link_libraries(lib${APP_NAME_LC} PUBLIC ${core_DEPENDS} ${SYSTEM_LDFLAGS}
 core_target_link_libraries(lib${APP_NAME_LC})
 set_target_properties(lib${APP_NAME_LC} PROPERTIES PROJECT_LABEL "xbmc")
 source_group_by_folder(lib${APP_NAME_LC} RELATIVE ${CMAKE_SOURCE_DIR}/xbmc)
-if(WIN32)
-  add_precompiled_header(lib${APP_NAME_LC} pch.h ${CMAKE_SOURCE_DIR}/xbmc/platform/win32/pch.cpp)
-elseif(CORE_USE_PCH)
+if(CORE_USE_PCH)
   core_add_precompiled_headers()
 endif()
 
-# main binary
-if(NOT CORE_SYSTEM_NAME STREQUAL android)
-  if(CORE_SYSTEM_NAME STREQUAL windowsstore)
-    winstore_add_target_properties(${APP_NAME_LC})
-  endif()
-  add_executable(${APP_NAME_LC} ${CORE_MAIN_SOURCE} "${RESOURCES}" ${OTHER_FILES})
-  set_target_properties(${APP_NAME_LC} PROPERTIES ENABLE_EXPORTS ON)
-else()
-  set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,--no-undefined")
-  add_library(${APP_NAME_LC} SHARED ${CORE_MAIN_SOURCE} "${RESOURCES}" ${OTHER_FILES})
+# main binary (Android shared library; the only supported platform)
+set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,--no-undefined")
+add_library(${APP_NAME_LC} SHARED ${CORE_MAIN_SOURCE} "${RESOURCES}" ${OTHER_FILES})
 
-  # Statically resolve global references to shared library (ie. ffmpeg) definitions.
-  # Related to https://stackoverflow.com/questions/46307266/including-objects-to-a-shared-library-from-a-c-archive-a
-  set_target_properties(${APP_NAME_LC} PROPERTIES LINK_FLAGS "-Wl,-Bsymbolic")
-endif()
+# Statically resolve global references to shared library (ie. ffmpeg) definitions.
+# Related to https://stackoverflow.com/questions/46307266/including-objects-to-a-shared-library-from-a-c-archive-a
+set_target_properties(${APP_NAME_LC} PROPERTIES LINK_FLAGS "-Wl,-Bsymbolic")
 add_dependencies(${APP_NAME_LC} ${APP_NAME_LC}-libraries)
 
 whole_archive(_MAIN_LIBRARIES ${core_DEPENDS})
 target_link_libraries(${APP_NAME_LC} ${_MAIN_LIBRARIES} lib${APP_NAME_LC} ${DEPLIBS})
 unset(_MAIN_LIBRARIES)
 
-if(${CORE_SYSTEM_NAME} MATCHES "windows")
-  set(_bundle_dir $<TARGET_FILE_DIR:${APP_NAME_LC}>)
-else()
-  set(_bundle_dir ${CMAKE_BINARY_DIR})
-endif()
+set(_bundle_dir ${CMAKE_BINARY_DIR})
 
 # These are skins that are copied into place from the source tree
 set(XBT_SOURCE_FILELIST "")
@@ -577,29 +521,6 @@ add_dependencies(lib${APP_NAME_LC} generate-packaging)
 
 set_target_properties(generate-packaging PROPERTIES FOLDER "Build Utilities")
 
-if(WIN32)
-  set_target_properties(${APP_NAME_LC} PROPERTIES WIN32_EXECUTABLE ON)
-  set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT ${APP_NAME_LC})
-  if(NOT CORE_SYSTEM_NAME STREQUAL windowsstore)
-    target_sources(${APP_NAME_LC} PRIVATE ${CMAKE_SOURCE_DIR}/xbmc/platform/win32/app.manifest)
-  else()
-    set_target_properties(${APP_NAME_LC} PROPERTIES VS_USER_PROPS ${VCPROJECT_PROPS_FILE}
-                          VS_WINDOWS_TARGET_PLATFORM_MIN_VERSION ${VS_MINIMUM_SDK_VERSION})
-  endif()
-elseif(CORE_SYSTEM_NAME STREQUAL android)
-  # Nothing
-elseif(CORE_SYSTEM_NAME STREQUAL darwin_embedded OR CORE_SYSTEM_NAME STREQUAL osx)
-  # Build all apple app target as bundled and dont sign.
-  # We do all signing post build of the app target manually
-  set_target_properties(${APP_NAME_LC} PROPERTIES OUTPUT_NAME ${APP_NAME}
-                                                  MACOSX_BUNDLE YES
-                                                  MACOSX_BUNDLE_INFO_PLIST ${PLATFORM_BUNDLE_INFO_PLIST}
-                                                  XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED "NO"
-                                                  XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "")
-else()
-  set_target_properties(${APP_NAME_LC} PROPERTIES SUFFIX ${APP_BINARY_SUFFIX})
-endif()
-
 # testing
 if(HOST_CAN_EXECUTE_TARGET AND ENABLE_TESTING)
   find_package(Gtest 1.10.0 REQUIRED ${SEARCH_QUIET})
@@ -635,30 +556,6 @@ if(HOST_CAN_EXECUTE_TARGET AND ENABLE_TESTING)
     set_tests_properties(${mysql_transaction_tests} PROPERTIES RESOURCE_LOCK kodi_test_transactions)
   endif()
   unset(mysql_transaction_tests)
-  find_program(TEST_DPKG_DEB_EXECUTABLE NAMES dpkg-deb)
-  find_program(TEST_RSYNC_EXECUTABLE NAMES rsync)
-  if(TEST_DPKG_DEB_EXECUTABLE AND TEST_RSYNC_EXECUTABLE)
-    foreach(_test_platform IN ITEMS iphoneos appletvos)
-      if(_test_platform STREQUAL iphoneos)
-        set(_test_device iOS)
-        set(_test_bundle_identifier org.xbmc.kodi-ios)
-        set(_test_architecture iphoneos-arm)
-      else()
-        set(_test_device tvOS)
-        set(_test_bundle_identifier org.xbmc.kodi-tvos)
-        set(_test_architecture appletvos-arm64)
-      endif()
-      add_test(NAME TestDarwinEmbeddedDebPackaging${_test_device}
-               COMMAND ${CMAKE_COMMAND}
-                       -DKODI_SOURCE_DIR=${CMAKE_SOURCE_DIR}
-                       -DTEST_BINARY_DIR=${CMAKE_BINARY_DIR}/test
-                       -DDPKG_DEB_EXECUTABLE=${TEST_DPKG_DEB_EXECUTABLE}
-                       -DTEST_PLATFORM=${_test_platform}
-                       -DTEST_BUNDLE_IDENTIFIER=${_test_bundle_identifier}
-                       -DTEST_ARCHITECTURE=${_test_architecture}
-                       -P ${CMAKE_SOURCE_DIR}/tools/darwin/packaging/darwin_embedded/test/TestDebPackaging.cmake)
-    endforeach()
-  endif()
   add_custom_target(check ${CMAKE_CTEST_COMMAND} WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
   add_dependencies(check ${APP_NAME_LC}-test)
 

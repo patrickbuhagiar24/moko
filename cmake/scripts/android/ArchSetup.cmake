@@ -10,25 +10,17 @@ set(CORE_MAIN_SOURCE ${CMAKE_SOURCE_DIR}/xbmc/platform/android/activity/XBMCApp.
 
 set(PLATFORM_DIR platform/linux)
 set(PLATFORMDEFS_DIR platform/posix)
-if(WITH_ARCH)
-  set(ARCH ${WITH_ARCH})
-else()
-  if(CPU STREQUAL armeabi-v7a)
-    set(ARCH arm)
-    set(NEON True)
-  elseif(CPU STREQUAL arm64-v8a)
-    set(ARCH aarch64)
-    set(NEON True)
-  elseif(CPU STREQUAL i686)
-    set(ARCH i486-linux)
-    set(NEON False)
-  elseif(CPU STREQUAL x86_64)
-    set(ARCH x86_64)
-    set(NEON False)
-  else()
-    message(SEND_ERROR "Unknown CPU: ${CPU}")
-  endif()
+
+# The only supported device is the Amlogic p291: 32-bit ARM (armeabi-v7a),
+# Cortex-A53. Refuse arm64/x86 targets instead of silently building for them.
+if(WITH_ARCH AND NOT WITH_ARCH STREQUAL "arm")
+  message(FATAL_ERROR "moko only supports armeabi-v7a (Amlogic p291); WITH_ARCH=${WITH_ARCH} is not supported.")
 endif()
+if(CPU AND NOT CPU STREQUAL "armeabi-v7a")
+  message(FATAL_ERROR "moko only supports armeabi-v7a (Amlogic p291); CPU=${CPU} is not supported.")
+endif()
+set(ARCH arm)
+set(NEON True)
 
 # Additional SYSTEM_DEFINES
 list(APPEND SYSTEM_DEFINES -DHAS_ZEROCONF)

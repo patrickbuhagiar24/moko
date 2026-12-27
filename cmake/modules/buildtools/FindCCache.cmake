@@ -66,49 +66,26 @@ find_package_handle_standard_args(CCache REQUIRED_VARS ${_ccache_required_vars}
                                   REASON_FAILURE_MESSAGE "${_ccache_failure_reason}")
 
 if(CCACHE_FOUND)
-  # Supports Unix Makefiles, Ninja, Visual Studio and Xcode
-  if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND CMAKE_GENERATOR MATCHES "Visual Studio")
-    include(${CMAKE_CURRENT_LIST_DIR}/../../scripts/windows/CCache.cmake)
-    set(CMAKE_CXX_SCAN_FOR_MODULES OFF PARENT_SCOPE)
-    foreach(_variable IN LISTS _ccache_variables)
-      set(${_variable} "${${_variable}}" PARENT_SCOPE)
-    endforeach()
-  elseif(XCODE)
-    file(WRITE "${CMAKE_BINARY_DIR}/launch-c" "#!/bin/sh\nexec \"${CCACHE_PROGRAM}\" \"${CMAKE_C_COMPILER}\" \"$@\"\n")
-    file(WRITE "${CMAKE_BINARY_DIR}/launch-cxx" "#!/bin/sh\nexec \"${CCACHE_PROGRAM}\" \"${CMAKE_CXX_COMPILER}\" \"$@\"\n")
-    execute_process(COMMAND chmod +x "${CMAKE_BINARY_DIR}/launch-c" "${CMAKE_BINARY_DIR}/launch-cxx")
+  # Android/Linux hosts only (no Visual Studio/Xcode support needed).
+  set(_launcher "${CCACHE_PROGRAM}")
+  if(CORE_USE_PCH)
+    # Without these ccache doesn't cache anything that uses a precompiled header
+    execute_process(COMMAND "${CCACHE_PROGRAM}" --get-config sloppiness
+                    OUTPUT_VARIABLE _sloppiness
+                    OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(_sloppiness)
+      string(APPEND _sloppiness ",")
+    endif()
+    string(APPEND _sloppiness "pch_defines,time_macros")
 
-    set(CMAKE_XCODE_ATTRIBUTE_LD "${CMAKE_BINARY_DIR}/launch-c" PARENT_SCOPE)
-    set(CMAKE_XCODE_ATTRIBUTE_LDPLUSPLUS "${CMAKE_BINARY_DIR}/launch-cxx" PARENT_SCOPE)
-
-    if(XCODE_VERSION VERSION_GREATER_EQUAL 26)
-      set(CMAKE_XCODE_ATTRIBUTE_C_COMPILER_LAUNCHER "${CCACHE_PROGRAM}" PARENT_SCOPE)
-      set(CMAKE_XCODE_ATTRIBUTE_CXX_COMPILER_LAUNCHER "${CCACHE_PROGRAM}" PARENT_SCOPE)
+    if(CCACHE_VERSION VERSION_GREATER_EQUAL 4.8)
+      list(APPEND _launcher "sloppiness=${_sloppiness}")
     else()
-      set(CMAKE_XCODE_ATTRIBUTE_CC "${CMAKE_BINARY_DIR}/launch-c" PARENT_SCOPE)
-      set(CMAKE_XCODE_ATTRIBUTE_CXX "${CMAKE_BINARY_DIR}/launch-cxx" PARENT_SCOPE)
+      set(_launcher "${CMAKE_COMMAND}" -E env "CCACHE_SLOPPINESS=${_sloppiness}" "${CCACHE_PROGRAM}")
     endif()
-  else()
-    set(_launcher "${CCACHE_PROGRAM}")
-    if(CORE_USE_PCH)
-      # Without these ccache doesn't cache anything that uses a precompiled header
-      execute_process(COMMAND "${CCACHE_PROGRAM}" --get-config sloppiness
-                      OUTPUT_VARIABLE _sloppiness
-                      OUTPUT_STRIP_TRAILING_WHITESPACE)
-      if(_sloppiness)
-        string(APPEND _sloppiness ",")
-      endif()
-      string(APPEND _sloppiness "pch_defines,time_macros")
-
-      if(CCACHE_VERSION VERSION_GREATER_EQUAL 4.8)
-        list(APPEND _launcher "sloppiness=${_sloppiness}")
-      else()
-        set(_launcher "${CMAKE_COMMAND}" -E env "CCACHE_SLOPPINESS=${_sloppiness}" "${CCACHE_PROGRAM}")
-      endif()
-    endif()
-    set(CMAKE_CXX_COMPILER_LAUNCHER ${_launcher} PARENT_SCOPE)
-    set(CMAKE_C_COMPILER_LAUNCHER ${_launcher} PARENT_SCOPE)
   endif()
+  set(CMAKE_CXX_COMPILER_LAUNCHER ${_launcher} PARENT_SCOPE)
+  set(CMAKE_C_COMPILER_LAUNCHER ${_launcher} PARENT_SCOPE)
 endif()
 
 mark_as_advanced(CCACHE_PROGRAM)

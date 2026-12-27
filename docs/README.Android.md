@@ -132,28 +132,15 @@ cd $HOME/kodi/tools/depends
 > [!TIP]
 > Look for comments starting with `Or ...` and only execute the command(s) you need.
 
-Configure build for aarch64:
-```
-./configure --with-tarballs=$HOME/android-tools/xbmc-tarballs --host=aarch64-linux-android --with-sdk-path=$HOME/android-tools/android-sdk-linux --prefix=$HOME/android-tools/xbmc-depends
-```
-
-Or configure build for arm:
+Configure the build for the only supported target, 32-bit ARM
+(`armeabi-v7a`, the Amlogic p291):
 ```
 ./configure --with-tarballs=$HOME/android-tools/xbmc-tarballs --host=arm-linux-androideabi --with-sdk-path=$HOME/android-tools/android-sdk-linux --prefix=$HOME/android-tools/xbmc-depends
 ```
 
-Or configure build for x86:
-```
-./configure --with-tarballs=$HOME/android-tools/xbmc-tarballs --host=i686-linux-android --with-sdk-path=$HOME/android-tools/android-sdk-linux --prefix=$HOME/android-tools/xbmc-depends
-```
-
-Or configure build for x86_64:
-```
-./configure --with-tarballs=$HOME/android-tools/xbmc-tarballs --host=x86_64-linux-android --with-sdk-path=$HOME/android-tools/android-sdk-linux --prefix=$HOME/android-tools/xbmc-depends
-```
-
-> [!NOTE]  
-> Android x86 and x86_64 are not maintained and are not 100% sure that everything works correctly!
+> [!NOTE]
+> moko only supports `armeabi-v7a` (Android 9/API 28). arm64-v8a and
+> x86/x86_64 Android builds were removed; CMake refuses them.
 
 Build tools and dependencies:
 ```
@@ -302,7 +289,7 @@ Create package:
 make apk
 ```
 
-The packaging step copies the APK to the source directory, `$HOME/kodi`. The filename includes the ABI and build type, e.g. `kodiapp-arm64-v8a-debug.apk`.
+The packaging step copies the APK to the source directory, `$HOME/kodi`. The filename includes the ABI and build type, e.g. `kodiapp-armeabi-v7a-debug.apk`.
 
 **[back to top](#table-of-contents)**
 
@@ -320,7 +307,7 @@ Set `serial` to the first field of the line for your test device. Replace the ex
 
 ```sh
 serial="<device-id>"
-apk="$HOME/kodi/kodiapp-arm64-v8a-debug.apk"
+apk="$HOME/kodi/kodiapp-armeabi-v7a-debug.apk"
 adb -s "$serial" shell getprop sys.boot_completed
 adb -s "$serial" shell getprop ro.product.cpu.abilist
 ```
