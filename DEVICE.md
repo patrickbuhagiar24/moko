@@ -168,3 +168,36 @@ update-over-update installs. Either way, the first switch from an official
 Kodi build (different signing key, possibly higher versionCode) is a fresh
 install: uninstall the official build once, then take the nightly from
 Apup.
+
+## Settings, Profiles and main-menu cleanup
+
+Settings pages removed from `system/settings/settings.xml` (the skin's
+SettingsCategory pages are generated from it, so they disappear too):
+
+* **System:** Input, Internet access, Power saving
+* **Services:** General, Control, UPnP / DLNA, AirPlay, SMB Client,
+  NFS Client, Weather. Only **Caching** remains (it holds the
+  `filecache.memorysize` p291 tuning above).
+* **Interface:** Screensaver
+* **Player:** Music, Discs, Pictures. Videos, Language, Subtitles and
+  Advanced remain.
+
+**Profiles:** the Settings tile, `SettingsProfile.xml` window and its
+icon are gone. The login screen window itself remains in the skin for
+devices that already have multiple profiles.
+
+**Main (home) menu:** the Music, Disc, Pictures and Weather items and
+their widget groups are removed, along with their skin toggles
+(main-menu switches, music widget toggles, the weather-info switch and
+image-pack selectors, top-bar weather info). The Weather window
+(`MyWeather.xml`), its widget includes and weather icons were deleted
+with the last item that opened them. Remaining home items: Movies,
+TV Shows, Music Videos (a video-library node, so the Videos player
+settings apply), Add-ons, Videos, Favorites.
+
+Residuals, same as before: these are UI-level removals. The C++
+engines behind the deleted settings (screensaver, input devices,
+power management, network services, music/picture libraries) are
+still compiled with their defaults and reachable only in code; the
+Music/Pictures skin windows remain but are no longer opened from the
+home menu.

@@ -36,7 +36,6 @@
 						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),musicsettings)">SettingsDialogMusicSettingsContent</include>
 						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),moviewidgets)">SettingsDialogMovieWidgetsContent</include>
 						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),tvshowwidgets)">SettingsDialogTVShowWidgetsContent</include>
-						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),musicwidgets)">SettingsDialogMusicWidgetsContent</include>
 						<include condition="String.IsEqual(window(home).Property(settingsdialog_content),musicvideowidgets)">SettingsDialogMusicVideoWidgetsContent</include>
 					</control>
 				</control>
@@ -302,59 +301,6 @@
 			<label>$LOCALIZE[20388]</label>
 			<onclick>Skin.ToggleSetting(home_no_tvshows_studios_widget)</onclick>
 			<selected>!Skin.HasSetting(home_no_tvshows_studios_widget)</selected>
-		</control>
-	</include>
-	<include name="SettingsDialogMusicWidgetsContent">
-		<control type="radiobutton" id="22101">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[31148]</label>
-			<onclick>Skin.ToggleSetting(home_no_music_categories_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_music_categories_widget)</selected>
-		</control>
-		<control type="button" id="22108">
-			<label>- $LOCALIZE[31157]</label>
-			<include>DialogSettingButton</include>
-			<onclick condition="System.AddonIsEnabled(plugin.library.node.editor)">Dialog.Close(1101)</onclick>
-			<onclick condition="System.AddonIsEnabled(plugin.library.node.editor)">ActivateWindow(programs,plugin://plugin.library.node.editor/?ltype=music,return)</onclick>
-			<onclick condition="System.HasAddon(plugin.library.node.editor) + !System.AddonIsEnabled(plugin.library.node.editor)">EnableAddon(plugin.library.node.editor)</onclick>
-			<onclick condition="!System.HasAddon(plugin.library.node.editor)">InstallAddon(plugin.library.node.editor)</onclick>
-			<enable>!Skin.HasSetting(home_no_music_categories_widget)</enable>
-		</control>
-		<control type="radiobutton" id="22102">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[517]</label>
-			<onclick>Skin.ToggleSetting(home_no_music_recentlyplayedalbums_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_music_recentlyplayedalbums_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22103">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[359]</label>
-			<onclick>Skin.ToggleSetting(home_no_music_recentalbums_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_music_recentalbums_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22104">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[31012]</label>
-			<onclick>Skin.ToggleSetting(home_no_music_randomalbums_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_music_randomalbums_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22105">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[31013]</label>
-			<onclick>Skin.ToggleSetting(home_no_music_randomartists_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_music_randomartists_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22106">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[31014]</label>
-			<onclick>Skin.ToggleSetting(home_no_music_unplayedalbums_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_music_unplayedalbums_widget)</selected>
-		</control>
-		<control type="radiobutton" id="22107">
-			<include>DialogSettingButton</include>
-			<label>$LOCALIZE[31011]</label>
-			<onclick>Skin.ToggleSetting(home_no_music_mostplayedalbums_widget)</onclick>
-			<selected>!Skin.HasSetting(home_no_music_mostplayedalbums_widget)</selected>
 		</control>
 	</include>
 	<include name="SettingsDialogMusicVideoWidgetsContent">
