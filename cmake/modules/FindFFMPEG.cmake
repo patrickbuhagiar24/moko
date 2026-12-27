@@ -25,7 +25,7 @@ macro(buildFFMPEG)
   include(cmake/scripts/common/ModuleHelpers.cmake)
 
   # Check for dependencies - Must be done before SETUP_BUILD_VARS
-  if(KODI_DEPENDSBUILD OR (WIN32 OR WINDOWS_STORE))
+  if(KODI_DEPENDSBUILD)
     get_libversion_data("dav1d" "target")
     set(DAV1D_REQUIRED REQUIRED)
   else()
@@ -58,105 +58,6 @@ macro(buildFFMPEG)
 
   message(STATUS "Building ${${CMAKE_FIND_PACKAGE_NAME}_MODULE_LC}: \(version \"${${${CMAKE_FIND_PACKAGE_NAME}_MODULE}_VER}\"\)")
 
-  if(WIN32 OR WINDOWS_STORE)
-
-    find_package(Msys REQUIRED ${SEARCH_QUIET})
-    find_program(msys_BASH NAMES sh bash PATHS ${MSYS_INSTALL_PATH}/usr/bin REQUIRED
-                           ${${CORE_SYSTEM_NAME}_SEARCH_CONFIG})
-
-    set(msys_env MSYS2_PATH_TYPE=inherit
-                 MSYS_INSTALL_PATH=${MSYS_INSTALL_PATH})
-    if(TARGET LIBRARY::Opus)
-      list(APPEND msys_env ENABLE_LIBOPUS=ON)
-    endif()
-    if(CCACHE_FOUND)
-      list(APPEND msys_env "CCACHE_PROGRAM=${CCACHE_PROGRAM}")
-    else()
-      list(APPEND msys_env "CCACHE_PROGRAM=")
-    endif()
-
-    set(PROMPTLEVEL noprompt)
-
-    if(FFMPEG_DEP_BUILD)
-      set(BUILDMODE clean)
-    else()
-      set(BUILDMODE noclean)
-    endif()
-
-    set(build32 no)
-    set(build64 no)
-    set(buildArm no)
-    set(buildArm64 no)
-    set(win10 no)
-
-    if(ARCH STREQUAL arm64)
-      set(buildArm64 yes)
-    elseif(ARCH STREQUAL arm)
-      set(buildArm yes)
-    elseif(ARCH STREQUAL win32)
-      set(build32 yes)
-    elseif(ARCH STREQUAL x64)
-      set(build64 yes)
-    endif()
-
-    if(CMAKE_SYSTEM_NAME STREQUAL WindowsStore)
-      set(win10 yes)
-      list(APPEND msys_env win10=yes)
-    endif()
-
-    # The msys script will install and do all patching, so point to that source path
-    set(${${CMAKE_FIND_PACKAGE_NAME}_MODULE}_SOURCE_DIR ${CMAKE_SOURCE_DIR}/project/BuildDependencies/build/src/${${CMAKE_FIND_PACKAGE_NAME}_MODULE_LC}-${${${CMAKE_FIND_PACKAGE_NAME}_MODULE}_VER})
-    # We must create the directory, otherwise we get non-existant path errors
-    file(MAKE_DIRECTORY ${${${CMAKE_FIND_PACKAGE_NAME}_MODULE}_SOURCE_DIR})
-
-    # We need the directory to be non-empty for externalproject_add, however we need to clean up the
-    # created EMPTYFILE for the msys script existence checks to download the archive if needed.
-    file(TOUCH ${${${CMAKE_FIND_PACKAGE_NAME}_MODULE}_SOURCE_DIR}/EMPTYFILE)
-    set(CONFIGURE_COMMAND ${CMAKE_COMMAND} -E rm -rf ${${${CMAKE_FIND_PACKAGE_NAME}_MODULE}_SOURCE_DIR}
-                  COMMAND ${CMAKE_COMMAND} -E make_directory ${${${CMAKE_FIND_PACKAGE_NAME}_MODULE}_SOURCE_DIR})
-
-    set(BUILD_COMMAND ${CMAKE_COMMAND} -E env ${msys_env} ${msys_BASH}
-                                        --login -i ${CMAKE_SOURCE_DIR}/tools/buildsteps/windows/make-mingwlibs.sh
-                                        --prompt=${PROMPTLEVEL}
-                                        --mode=${BUILDMODE}
-                                        --build32=${build32}
-                                        --build64=${build64}
-                                        --buildArm=${buildArm}
-                                        --buildArm64=${buildArm64}
-                                        --win10=${win10})
-    set(INSTALL_COMMAND ${CMAKE_COMMAND} -E true)
-
-    foreach(_ffmpeg_pkg IN ITEMS ${FFMPEG_PKGS})
-      string(REGEX REPLACE "[>]?=.*" "" _libname ${_ffmpeg_pkg})
-      string(REGEX REPLACE "^lib" "" _name ${_libname})
-      list(APPEND _ffmpeg_byproducts ${MINGW_LIBS_DIR}/lib/${_name}.lib)
-    endforeach()
-    set(BUILD_BYPRODUCTS ${_ffmpeg_byproducts})
-
-    BUILD_DEP_TARGET()
-
-    set(FFMPEG_INCLUDE_DIRS ${MINGW_LIBS_DIR}/include)
-    # We must create the directory, otherwise we get non-existant path errors
-    file(MAKE_DIRECTORY ${FFMPEG_INCLUDE_DIRS})
-  else()
-
-    if(CORE_SYSTEM_NAME STREQUAL linux OR CORE_SYSTEM_NAME STREQUAL freebsd)
-      if("VAAPI" IN_LIST PLATFORM_OPTIONAL_DEPS)
-        find_package(VAAPI)
-      endif()
-
-      if(TARGET ${APP_NAME_LC}::VAAPI)
-        set(FFMPEG_VAAPI TRUE)
-      endif()
-
-      if("VDPAU" IN_LIST PLATFORM_OPTIONAL_DEPS)
-        find_package(VDPAU)
-      endif()
-
-      if(TARGET ${APP_NAME_LC}::VDPAU)
-        set(FFMPEG_VDPAU TRUE)
-      endif()
-    endif()
 
     list(APPEND FFMPEG_OPTIONS -DENABLE_CCACHE=${ENABLE_CCACHE}
                                -DCCACHE_PROGRAM=${CCACHE_PROGRAM}
@@ -260,7 +161,6 @@ macro(buildFFMPEG)
     set(FFMPEG_CREATE_SHARED_LIBRARY "${CMAKE_BINARY_DIR}/${CORE_BUILD_DIR}/ffmpeg-link-wrapper <CMAKE_CXX_COMPILER> <CMAKE_SHARED_LIBRARY_CXX_FLAGS> <LANGUAGE_COMPILE_FLAGS> <LINK_FLAGS> <CMAKE_SHARED_LIBRARY_CREATE_CXX_FLAGS> <SONAME_FLAG><TARGET_SONAME> -o <TARGET> <OBJECTS> <LINK_LIBRARIES>" PARENT_SCOPE)
     set(FFMPEG_XCODE_WRAPPER "${CMAKE_BINARY_DIR}/${CORE_BUILD_DIR}/ffmpeg-link-wrapper" PARENT_SCOPE)
     set(FFMPEG_INCLUDE_DIRS ${CMAKE_BINARY_DIR}/${CORE_BUILD_DIR}/include)
-  endif()
 
   if(TARGET LIBRARY::Dav1d)
     add_dependencies(${${${CMAKE_FIND_PACKAGE_NAME}_MODULE}_BUILD_NAME} LIBRARY::Dav1d)
@@ -272,15 +172,11 @@ macro(buildFFMPEG)
   set(FFMPEG_FOUND 1)
   set(FFMPEG_VERSION ${FFMPEG_VER})
 
-  if(WIN32 OR WINDOWS_STORE)
-    set(target_scope UNKNOWN)
-  else()
-    # Whilst we use ffmpeg-link-wrapper, we only need INTERFACE at most, and possibly
-    # just not at all. However this gives target consistency with external FFMPEG usage
-    # The benefit and reason to continue to use the wrapper is to automate the collection
-    # of the actual linker flags from pkg-config lookup
-    set(target_scope INTERFACE)
-  endif()
+  # Whilst we use ffmpeg-link-wrapper, we only need INTERFACE at most, and possibly
+  # just not at all. However this gives target consistency with external FFMPEG usage
+  # The benefit and reason to continue to use the wrapper is to automate the collection
+  # of the actual linker flags from pkg-config lookup
+  set(target_scope INTERFACE)
 
   foreach(_ffmpeg_pkg IN ITEMS ${FFMPEG_PKGS})
     string(REGEX REPLACE "[>]?=.*" "" _libname ${_ffmpeg_pkg})
@@ -290,11 +186,6 @@ macro(buildFFMPEG)
       set_target_properties(ffmpeg::${_libname} PROPERTIES
                                                 INTERFACE_INCLUDE_DIRECTORIES "${FFMPEG_INCLUDE_DIRS}")
 
-      if(WIN32 OR WINDOWS_STORE)
-        string(REGEX REPLACE "^lib" "" name ${_libname})
-        set_target_properties(ffmpeg::${_libname} PROPERTIES
-                                                  IMPORTED_LOCATION "${MINGW_LIBS_DIR}/lib/${name}.lib")
-      endif()
     endif()
   endforeach()
 endmacro()
@@ -304,9 +195,9 @@ if(WITH_FFMPEG)
   message(FATAL_ERROR "WITH_FFMPEG has been removed, use -DFFMPEG_PATH instead")
 endif()
 
-# We track multiple versions due to API changes. For dependsbuild or windows, we always
+# We track multiple versions due to API changes. For dependsbuild, we always
 # have latest version to properly track rebuiling.
-if(KODI_DEPENDSBUILD OR (WIN32 OR WINDOWS_STORE))
+if(KODI_DEPENDSBUILD)
   # required ffmpeg library versions - tools/depends/target/ffmpeg versions
   set(REQUIRED_FFMPEG_VERSION 9.1)
   set(_avutil_ver "=61.19.100")

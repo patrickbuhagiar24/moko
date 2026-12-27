@@ -506,10 +506,6 @@ foreach(addon ${addons})
 endforeach()
 message(STATUS "")
 
-if(WIN32 AND ADDON_DEPENDS_CACHE AND addons_with_depends)
-  include(${CORE_SOURCE_DIR}/cmake/scripts/windows/AddonDependsCache.cmake)
-endif()
-
 if(addons_with_depends AND NOT addon_depends_restored)
   include(${CORE_SOURCE_DIR}/cmake/scripts/common/HandleDepends.cmake)
   foreach(id IN LISTS addons_with_depends)

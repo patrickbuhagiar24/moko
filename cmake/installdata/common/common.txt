@@ -1,5 +1,6 @@
 media/*
 sounds/*
+system/advancedsettings.xml
 system/addon-manifest.xml
 system/aspectratios.xml
 system/colors.xml

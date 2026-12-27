@@ -225,6 +225,10 @@ bool CLanguageLoader::Load(std::string language /* = "" */, bool reloadServices 
         CSettings::SETTING_LOCALE_LANGUAGE);
   }
 
+  // moko ships English only: every other language pack was removed, so always
+  // load en_gb regardless of the stored locale (e.g. migrated userdata).
+  language = "resource.language.en_gb";
+
   const LanguageResourcePtr pack{Resolve(language)};
   if (pack == nullptr)
     return false;
