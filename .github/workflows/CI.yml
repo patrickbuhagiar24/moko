@@ -181,10 +181,13 @@ jobs:
           aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
           badging=$("$aapt2" dump badging "$apk")
           pkg_line=$(printf '%s\n' "$badging" | head -n 1)
-          pkg=$(printf '%s' "$pkg_line" | sed -n "s/.*name='\([^']*\)'.*/\1/p")
-          code=$(printf '%s' "$pkg_line" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
-          vname=$(printf '%s' "$pkg_line" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
-          sdk=$(printf '%s\n' "$badging" | sed -n "s/.*sdkVersion:'\([^']*\)'.*/\1/p")
+          # Anchor at the line start: a greedy .*name=' would land on
+          # compileSdkVersionCodename='17'. Newer aapt2 also renamed the
+          # sdkVersion line to minSdkVersion, so accept both.
+          pkg=$(printf '%s' "$pkg_line" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          code=$(printf '%s' "$pkg_line" | sed -n "s/^package: name='[^']*' versionCode='\([^']*\)'.*/\1/p")
+          vname=$(printf '%s' "$pkg_line" | sed -n "s/^package: name='[^']*' versionCode='[^']*' versionName='\([^']*\)'.*/\1/p")
+          sdk=$(printf '%s\n' "$badging" | sed -n -E "s/^(sdkVersion|minSdkVersion):'([^']*)'.*/\2/p" | head -n 1)
           expected_min_sdk=$(awk '/^set\(TARGET_MINSDK/{gsub("[)]","",$2); print $2}' cmake/platform/android/android.cmake)
           abis=$(unzip -Z1 "$apk" | grep -E '^lib/[^/]+/' | cut -d/ -f2 | sort -u)
           size=$(stat -c%s "$apk")
