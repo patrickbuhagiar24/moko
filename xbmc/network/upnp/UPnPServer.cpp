@@ -16,9 +16,6 @@
 #include "Util.h"
 #include "filesystem/Directory.h"
 #include "filesystem/LibraryPaths.h"
-#include "filesystem/MusicDatabaseDirectory.h"
-#include "filesystem/MusicDatabaseDirectory/DirectoryNode.h"
-#include "filesystem/MusicDatabaseDirectory/QueryParams.h"
 #include "filesystem/SourcesDirectory.h"
 #include "filesystem/SpecialProtocol.h"
 #include "filesystem/VideoDatabaseDirectory.h"
@@ -29,13 +26,6 @@
 #include "guilib/WindowIDs.h"
 #include "imagefiles/ImageFileURL.h"
 #include "interfaces/AnnouncementManager.h"
-#include "music/Artist.h"
-#include "music/MusicDatabase.h"
-#include "music/MusicDbPaths.h"
-#include "music/MusicFileItemClassify.h"
-#include "music/MusicLibraryQueue.h"
-#include "music/MusicThumbLoader.h"
-#include "music/tags/MusicInfoTag.h"
 #include "playlists/PlayListFileItemClassify.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
@@ -76,14 +66,6 @@ namespace UPNP
 
 NPT_UInt32 CUPnPServer::m_MaxReturnedItems = 0;
 
-const char* audio_containers[] = {MUSIC::DB_PATH::GENRES,
-                                  MUSIC::DB_PATH::ARTISTS,
-                                  MUSIC::DB_PATH::ALBUMS,
-                                  MUSIC::DB_PATH::SONGS,
-                                  MUSIC::DB_PATH::RECENTLY_ADDED_ALBUMS,
-                                  MUSIC::DB_PATH::YEARS,
-                                  MUSIC::DB_PATH::SINGLES};
-
 const char* video_containers[] = {MEDIA::LIBRARY_PATH::MOVIE_TITLES,
                                   MEDIA::LIBRARY_PATH::TVSHOW_TITLES,
                                   VIDEO::DB_PATH::RECENTLY_ADDED_MOVIES,
@@ -95,8 +77,7 @@ const char* video_containers[] = {MEDIA::LIBRARY_PATH::MOVIE_TITLES,
 CUPnPServer::CUPnPServer(const char* friendly_name, const char* uuid /*= NULL*/, int port /*= 0*/)
   : PLT_MediaConnect(friendly_name, false, uuid, port),
     PLT_FileMediaConnectDelegate("/", "/"),
-    m_scanning(CMusicLibraryQueue::GetInstance().IsScanningLibrary() ||
-               CVideoLibraryQueue::GetInstance().IsScanningLibrary()),
+    m_scanning(CVideoLibraryQueue::GetInstance().IsScanningLibrary()),
     m_logger(CServiceBroker::GetLogging().GetLogger(
         StringUtils::Format("CUPnPServer[{}]", friendly_name)))
 {
@@ -138,13 +119,10 @@ NPT_Result CUPnPServer::SetupServices()
   }
 
   m_scanning = true;
-  OnScanCompleted(AudioLibrary);
-  m_scanning = true;
   OnScanCompleted(VideoLibrary);
 
   // now safe to start passing on new notifications
-  CServiceBroker::GetAnnouncementManager()->AddAnnouncer(this, ANNOUNCEMENT::VideoLibrary |
-                                                                   ANNOUNCEMENT::AudioLibrary);
+  CServiceBroker::GetAnnouncementManager()->AddAnnouncer(this, ANNOUNCEMENT::VideoLibrary);
 
   return result;
 }
@@ -154,12 +132,7 @@ NPT_Result CUPnPServer::SetupServices()
 +---------------------------------------------------------------------*/
 void CUPnPServer::OnScanCompleted(int type)
 {
-  if (type == AudioLibrary)
-  {
-    for (const char* const audio_container : audio_containers)
-      UpdateContainer(audio_container);
-  }
-  else if (type == VideoLibrary)
+  if (type == VideoLibrary)
   {
     for (const char* const video_container : video_containers)
       UpdateContainer(video_container);
@@ -330,67 +303,7 @@ PLT_MediaObject* CUPnPServer::Build(const std::shared_ptr<CFileItem>& item,
     file_path = item->GetPath().c_str();
     share_name = "";
 
-    if (path.StartsWith(MUSIC::DB_PATH::ROOT))
-    {
-      if (path == MUSIC::DB_PATH::ROOT)
-      {
-        item->SetLabel("Music Library");
-        item->SetLabelPreformatted(true);
-        item->SetFolder(true);
-      }
-      else
-      {
-        if (!item->HasMusicInfoTag())
-        {
-          MUSICDATABASEDIRECTORY::CQueryParams params;
-          XFILE::MUSICDATABASEDIRECTORY::CDirectoryNode::GetDatabaseInfo((const char*)path, params);
-
-          CMusicDatabase db;
-          if (!db.Open())
-            return NULL;
-
-          if (params.GetSongId() >= 0)
-          {
-            CSong song;
-            if (db.GetSong(params.GetSongId(), song))
-              item->GetMusicInfoTag()->SetSong(song);
-          }
-          else if (params.GetAlbumId() >= 0)
-          {
-            item->SetFolder(true);
-            CAlbum album;
-            if (db.GetAlbum(params.GetAlbumId(), album, false))
-              item->GetMusicInfoTag()->SetAlbum(album);
-          }
-          else if (params.GetArtistId() >= 0)
-          {
-            item->SetFolder(true);
-            CArtist artist;
-            if (db.GetArtist(params.GetArtistId(), artist, false))
-              item->GetMusicInfoTag()->SetArtist(artist);
-          }
-        }
-
-        // all items apart from songs (artists, albums, etc) are folders
-        if (!item->HasMusicInfoTag() ||
-            item->GetMusicInfoTag()->GetMediaType() != MEDIA::TYPE::SONG)
-        {
-          item->SetFolder(true);
-        }
-
-        if (item->GetLabel().empty())
-        {
-          /* if no label try to grab it from node type */
-          std::string label;
-          if (CMusicDatabaseDirectory::GetLabel((const char*)path, label))
-          {
-            item->SetLabel(label);
-            item->SetLabelPreformatted(true);
-          }
-        }
-      }
-    }
-    else if (file_path.StartsWith(MEDIA::LIBRARY_PATH::ROOT) ||
+    if (file_path.StartsWith(MEDIA::LIBRARY_PATH::ROOT) ||
              file_path.StartsWith(VIDEO::DB_PATH::ROOT))
     {
       if (path == MEDIA::LIBRARY_PATH::VIDEO)
@@ -473,7 +386,7 @@ PLT_MediaObject* CUPnPServer::Build(const std::shared_ptr<CFileItem>& item,
       item->SetFolder(true);
     }
     // audio and not a playlist -> song, so it's not a folder
-    else if (MUSIC::IsAudio(*item))
+    else if (item->IsAudio())
     {
       item->SetFolder(true);
     }
@@ -519,11 +432,6 @@ failure:
 void CUPnPServer::OnVideoLibraryEvent(const VideoLibraryEvent& event)
 {
   OnLibraryEvent(event, VideoLibrary);
-}
-
-void CUPnPServer::OnAudioLibraryEvent(const AudioLibraryEvent& event)
-{
-  OnLibraryEvent(event, AudioLibrary);
 }
 
 void CUPnPServer::OnLibraryEvent(const LibraryEvent& event, AnnouncementFlag flag)
@@ -591,21 +499,6 @@ void CUPnPServer::OnLibraryEvent(const LibraryEvent& event, AnnouncementFlag fla
           break;
       }
     }
-    else if (flag == AudioLibrary && item_type == MEDIA::TYPE::SONG)
-    {
-      // we also update the 'songs' container is maybe a performance drop too
-      // high? would need to check if slow clients even cache at all anyway
-      CMusicDatabase db;
-      CAlbum album;
-      if (!db.Open())
-        return;
-      if (db.GetAlbumFromSong(item_id, album))
-      {
-        UpdateContainer(StringUtils::Format("{}{}", MUSIC::DB_PATH::ALBUMS, album.idAlbum));
-        UpdateContainer(MUSIC::DB_PATH::SONGS);
-        UpdateContainer(MUSIC::DB_PATH::RECENTLY_ADDED_ALBUMS);
-      }
-    }
   }
 }
 
@@ -627,22 +520,6 @@ static NPT_String TranslateWMPObjectId(NPT_String id, const Logger& logger)
   {
     // Xbox 360 asking for photos
   }
-  else if (id == "107")
-  {
-    // Sonos uses 107 for artists root container id
-    id = MUSIC::DB_PATH::ARTISTS;
-  }
-  else if (id == "7")
-  {
-    // Sonos uses 7 for albums root container id
-    id = MUSIC::DB_PATH::ALBUMS;
-  }
-  else if (id == "4")
-  {
-    // Sonos uses 4 for tracks root container id
-    id = MUSIC::DB_PATH::SONGS;
-  }
-
   logger->debug("Translated id to '{}'", (const char*)id);
   return id;
 }
@@ -709,7 +586,7 @@ NPT_Result CUPnPServer::OnBrowseMetadata(PLT_ActionReference& action,
 
     // attempt to determine the parent of this item
     std::string parent;
-    if (URIUtils::IsVideoDb((const char*)id) || URIUtils::IsMusicDb((const char*)id) ||
+    if (URIUtils::IsVideoDb((const char*)id) ||
         StringUtils::StartsWithNoCase((const char*)id, MEDIA::LIBRARY_PATH::VIDEO))
     {
       if (!URIUtils::GetParentPath((const char*)id, parent))
@@ -726,17 +603,12 @@ NPT_Result CUPnPServer::OnBrowseMetadata(PLT_ActionReference& action,
       // however this is quicker to implement and subsequently purge when a
       // better solution presents itself
       std::string child_id((const char*)id);
-      if (StringUtils::StartsWithNoCase(child_id,
-                                        CUtil::PlaylistsPathOf(KODI::MEDIA::MediaSection::MUSIC)))
-        parent = MUSIC::DB_PATH::ROOT;
-      else if (StringUtils::StartsWithNoCase(
+      if (StringUtils::StartsWithNoCase(
                    child_id, CUtil::PlaylistsPathOf(KODI::MEDIA::MediaSection::VIDEO)))
         parent = MEDIA::LIBRARY_PATH::VIDEO;
       else if (StringUtils::StartsWithNoCase(
                    child_id, CSourcesDirectory::PathOf(KODI::MEDIA::MediaSection::VIDEO)))
         parent = MEDIA::LIBRARY_PATH::VIDEO;
-      else if (CUtil::IsInPlaylistsFolder(child_id, KODI::MEDIA::MediaSection::MUSIC))
-        parent = CUtil::PlaylistsPathOf(KODI::MEDIA::MediaSection::MUSIC);
       else if (CUtil::IsInPlaylistsFolder(child_id, KODI::MEDIA::MediaSection::VIDEO))
         parent = CUtil::PlaylistsPathOf(KODI::MEDIA::MediaSection::VIDEO);
       else
@@ -747,10 +619,6 @@ NPT_Result CUPnPServer::OnBrowseMetadata(PLT_ActionReference& action,
     if (IsVideoDb(*item))
     {
       thumb_loader = NPT_Reference<CThumbLoader>(new CVideoThumbLoader());
-    }
-    else if (MUSIC::IsMusicDb(*item))
-    {
-      thumb_loader = NPT_Reference<CThumbLoader>(new CMusicThumbLoader());
     }
     if (!thumb_loader.IsNull())
     {
@@ -829,11 +697,6 @@ NPT_Result CUPnPServer::OnBrowseDirectChildren(PLT_ActionReference& action,
     {
       CFileItemPtr item;
 
-      // music library
-      item = std::make_shared<CFileItem>(MUSIC::DB_PATH::ROOT, true);
-      item->SetLabel("Music Library");
-      item->SetLabelPreformatted(true);
-      items.Add(item);
 
       // video library
       item = std::make_shared<CFileItem>(MEDIA::LIBRARY_PATH::VIDEO, true);
@@ -850,9 +713,7 @@ NPT_Result CUPnPServer::OnBrowseDirectChildren(PLT_ActionReference& action,
       // request came from
       std::string supported =
           CServiceBroker::GetFileExtensionProvider().GetPictureExtensions() + "|" +
-          CServiceBroker::GetFileExtensionProvider().GetVideoExtensions() + "|" +
-          CServiceBroker::GetFileExtensionProvider().GetMusicExtensions() + "|" +
-          CServiceBroker::GetFileExtensionProvider().GetPictureExtensions();
+          CServiceBroker::GetFileExtensionProvider().GetVideoExtensions();
       CDirectory::GetDirectory((const char*)parent_id, items, supported, DIR_FLAG_DEFAULTS);
       DefaultSortItems(items);
     }
@@ -867,22 +728,6 @@ NPT_Result CUPnPServer::OnBrowseDirectChildren(PLT_ActionReference& action,
     }
   }
 
-  // as there's no library://music support, manually add playlists and music
-  // video nodes
-  if (items.GetPath() == MUSIC::DB_PATH::ROOT)
-  {
-    CFileItemPtr playlists(
-        new CFileItem(CUtil::PlaylistsPathOf(KODI::MEDIA::MediaSection::MUSIC), true));
-    playlists->SetLabel(CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(136));
-    items.Add(playlists);
-
-    if (VIDEO::LIBRARY::HasContent(VideoDbContentType::MUSICVIDEOS))
-    {
-      CFileItemPtr mvideos(new CFileItem(MEDIA::LIBRARY_PATH::MUSICVIDEOS, true));
-      mvideos->SetLabel(CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(20389));
-      items.Add(mvideos);
-    }
-  }
 
   // Don't pass parent_id if action is Search not BrowseDirectChildren, as
   // we want the engine to determine the best parent id, not necessarily the one
@@ -919,12 +764,6 @@ NPT_Result CUPnPServer::BuildResponse(PLT_ActionReference& action,
   {
 
     thumb_loader = NPT_Reference<CThumbLoader>(new CVideoThumbLoader());
-  }
-  else if (URIUtils::IsMusicDb(items.GetPath()) ||
-           CUtil::IsInPlaylistsFolder(items.GetPath(), KODI::MEDIA::MediaSection::MUSIC))
-  {
-
-    thumb_loader = NPT_Reference<CThumbLoader>(new CMusicThumbLoader());
   }
   if (!thumb_loader.IsNull())
   {
@@ -1030,162 +869,10 @@ NPT_Result CUPnPServer::OnSearchContainer(PLT_ActionReference& action,
       object_id, id.GetChars(), search_criteria);
 
   NPT_String searchClass = NPT_String(search_criteria);
-  if (id.StartsWith(MUSIC::DB_PATH::ROOT))
-  {
-    // we browse for all tracks given a genre, artist or album
-    if (searchClass.Find("object.item.audioItem") >= 0)
-    {
-      if (!id.EndsWith("/"))
-        id += "/";
-      NPT_Cardinal count = id.SubString(10).Split("/").GetItemCount();
-      // remove extra empty node count
-      count = count ? count - 1 : 0;
-
-      // genre
-      if (id.StartsWith(MUSIC::DB_PATH::GENRES))
-      {
-        // all tracks of all genres
-        if (count == 1)
-          id += "-1/-1/-1/";
-        // all tracks of a specific genre
-        else if (count == 2)
-          id += "-1/-1/";
-        // all tracks of a specific genre of a specific artist
-        else if (count == 3)
-          id += "-1/";
-      }
-      else if (id.StartsWith(MUSIC::DB_PATH::ARTISTS))
-      {
-        // all tracks by all artists
-        if (count == 1)
-          id += "-1/-1/";
-        // all tracks of a specific artist
-        else if (count == 2)
-          id += "-1/";
-      }
-      else if (id.StartsWith(MUSIC::DB_PATH::ALBUMS))
-      {
-        // all albums ?
-        if (count == 1)
-          id += "-1/";
-      }
-    }
-    return OnBrowseDirectChildren(action, id, filter, starting_index, requested_count,
-                                  sort_criteria, context);
-  }
-  else if (searchClass.Find("object.item.audioItem") >= 0)
-  {
-    // look for artist, album & genre filters
-    NPT_String genre = FindSubCriteria(searchClass, "upnp:genre");
-    NPT_String album = FindSubCriteria(searchClass, "upnp:album");
-    NPT_String artist = FindSubCriteria(searchClass, "upnp:artist");
-    // sonos looks for microsoft specific stuff
-    artist =
-        artist.GetLength() ? artist : FindSubCriteria(searchClass, "microsoft:artistPerformer");
-    artist =
-        artist.GetLength() ? artist : FindSubCriteria(searchClass, "microsoft:artistAlbumArtist");
-    artist = artist.GetLength() ? artist : FindSubCriteria(searchClass, "microsoft:authorComposer");
-
-    CMusicDatabase database;
-    database.Open();
-
-    if (genre.GetLength() > 0)
-    {
-      // all tracks by genre filtered by artist and/or album
-      std::string strPath = StringUtils::Format(
-          "{}{}/{}/{}/", MUSIC::DB_PATH::GENRES, database.GetGenreByName((const char*)genre),
-          database.GetArtistByName((const char*)artist), // will return -1 if no artist
-          database.GetAlbumByName((const char*)album)); // will return -1 if no album
-
-      return OnBrowseDirectChildren(action, strPath.c_str(), filter, starting_index,
-                                    requested_count, sort_criteria, context);
-    }
-    else if (artist.GetLength() > 0)
-    {
-      // all tracks by artist name filtered by album if passed
-      std::string strPath = StringUtils::Format(
-          "{}{}/{}/", MUSIC::DB_PATH::ARTISTS, database.GetArtistByName((const char*)artist),
-          database.GetAlbumByName((const char*)album)); // will return -1 if no album
-
-      return OnBrowseDirectChildren(action, strPath.c_str(), filter, starting_index,
-                                    requested_count, sort_criteria, context);
-    }
-    else if (album.GetLength() > 0)
-    {
-      // all tracks by album name
-      std::string strPath = StringUtils::Format("{}{}/", MUSIC::DB_PATH::ALBUMS,
-                                                database.GetAlbumByName((const char*)album));
-
-      return OnBrowseDirectChildren(action, strPath.c_str(), filter, starting_index,
-                                    requested_count, sort_criteria, context);
-    }
-
-    // browse all songs
-    return OnBrowseDirectChildren(action, MUSIC::DB_PATH::SONGS, filter, starting_index,
-                                  requested_count, sort_criteria, context);
-  }
-  else if (searchClass.Find("object.container.album.musicAlbum") >= 0)
-  {
-    // sonos filters by genre
-    NPT_String genre = FindSubCriteria(searchClass, "upnp:genre");
-
-    // 360 hack: artist/albums using search
-    NPT_String artist = FindSubCriteria(searchClass, "upnp:artist");
-    // sonos looks for microsoft specific stuff
-    artist =
-        artist.GetLength() ? artist : FindSubCriteria(searchClass, "microsoft:artistPerformer");
-    artist =
-        artist.GetLength() ? artist : FindSubCriteria(searchClass, "microsoft:artistAlbumArtist");
-    artist = artist.GetLength() ? artist : FindSubCriteria(searchClass, "microsoft:authorComposer");
-
-    CMusicDatabase database;
-    database.Open();
-
-    if (genre.GetLength() > 0)
-    {
-      std::string strPath = StringUtils::Format(
-          "{}{}/{}/", MUSIC::DB_PATH::GENRES, database.GetGenreByName((const char*)genre),
-          database.GetArtistByName((const char*)artist)); // no artist should return -1
-      return OnBrowseDirectChildren(action, strPath.c_str(), filter, starting_index,
-                                    requested_count, sort_criteria, context);
-    }
-    else if (artist.GetLength() > 0)
-    {
-      std::string strPath = StringUtils::Format("{}{}/", MUSIC::DB_PATH::ARTISTS,
-                                                database.GetArtistByName((const char*)artist));
-      return OnBrowseDirectChildren(action, strPath.c_str(), filter, starting_index,
-                                    requested_count, sort_criteria, context);
-    }
-
-    // all albums
-    return OnBrowseDirectChildren(action, MUSIC::DB_PATH::ALBUMS, filter, starting_index,
-                                  requested_count, sort_criteria, context);
-  }
-  else if (searchClass.Find("object.container.person.musicArtist") >= 0)
-  {
-    // Sonos filters by genre
-    NPT_String genre = FindSubCriteria(searchClass, "upnp:genre");
-    if (genre.GetLength() > 0)
-    {
-      CMusicDatabase database;
-      database.Open();
-      std::string strPath = StringUtils::Format("{}{}/", MUSIC::DB_PATH::GENRES,
-                                                database.GetGenreByName((const char*)genre));
-      return OnBrowseDirectChildren(action, strPath.c_str(), filter, starting_index,
-                                    requested_count, sort_criteria, context);
-    }
-    return OnBrowseDirectChildren(action, MUSIC::DB_PATH::ARTISTS, filter, starting_index,
-                                  requested_count, sort_criteria, context);
-  }
-  else if (searchClass.Find("object.container.genre.musicGenre") >= 0)
-  {
-    return OnBrowseDirectChildren(action, MUSIC::DB_PATH::GENRES, filter, starting_index,
-                                  requested_count, sort_criteria, context);
-  }
-  else if (searchClass.Find("object.container.playlistContainer") >= 0)
+  if (searchClass.Find("object.container.playlistContainer") >= 0)
   {
     return OnBrowseDirectChildren(action,
-                                  CUtil::PlaylistsPathOf(KODI::MEDIA::MediaSection::MUSIC).c_str(),
+                                  CUtil::PlaylistsPathOf(KODI::MEDIA::MediaSection::VIDEO).c_str(),
                                   filter, starting_index, requested_count, sort_criteria, context);
   }
   else if (searchClass.Find("object.container.album.videoAlbum.videoBroadcastShow") >= 0)
@@ -1414,10 +1101,6 @@ NPT_Result CUPnPServer::OnUpdateObject(PLT_ActionReference& action,
       CVideoThumbLoader().FillLibraryArt(updated);
     }
   }
-  else if (MUSIC::IsMusicDb(updated))
-  {
-    //! @todo implement this
-  }
   else
   {
     err = 701;
@@ -1429,8 +1112,6 @@ NPT_Result CUPnPServer::OnUpdateObject(PLT_ActionReference& action,
   {
     if (IsVideoDb(updated))
       CUtil::DeleteVideoDatabaseDirectoryCache();
-    else if (MUSIC::IsMusicDb(updated))
-      CUtil::DeleteMusicDatabaseDirectoryCache();
 
     CFileItemPtr msgItem(new CFileItem(updated));
     CGUIMessage message(GUI_MSG_NOTIFY_ALL,

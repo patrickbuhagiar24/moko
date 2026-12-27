@@ -22,9 +22,6 @@
 #include "interfaces/AnnouncementManager.h"
 #include "media/LibraryQuery.h"
 #include "messaging/helpers/DialogOKHelper.h"
-#include "music/MusicDatabase.h"
-#include "music/MusicDbPaths.h"
-#include "music/tags/MusicInfoTag.h"
 #include "playlists/PlayList.h"
 #include "profiles/ProfileManager.h"
 #include "settings/Settings.h"
@@ -61,7 +58,7 @@ bool CPartyModeManager::Enable(PartyModeContext context /*= PARTYMODECONTEXT_MUS
   std::string partyModePath;
   bool playlistLoaded;
 
-  m_bIsVideo = context == PartyModeContext::VIDEO;
+  m_bIsVideo = true;
 
   const std::shared_ptr<CProfileManager> profileManager = CServiceBroker::GetSettingsComponent()->GetProfileManager();
 
@@ -70,7 +67,7 @@ bool CPartyModeManager::Enable(PartyModeContext context /*= PARTYMODECONTEXT_MUS
   else if (m_bIsVideo)
     partyModePath = profileManager->GetUserDataItem("PartyMode-Video.xsp");
   else
-    partyModePath = profileManager->GetUserDataItem("PartyMode.xsp");
+    partyModePath = profileManager->GetUserDataItem("PartyMode-Video.xsp");
 
   playlistLoaded=playlist.Load(partyModePath);
   if (!playlistLoaded && XFILE::CFile::Exists(partyModePath))
@@ -82,22 +79,15 @@ bool CPartyModeManager::Enable(PartyModeContext context /*= PARTYMODECONTEXT_MUS
   if (playlistLoaded)
   {
     m_type = MEDIA::LIBRARY_QUERY::NameOf(playlist.GetType());
-    if (context == PartyModeContext::UNKNOWN)
-    {
-      //get it from the xsp file
-      m_bIsVideo = (StringUtils::EqualsNoCase(m_type, "video") ||
-        StringUtils::EqualsNoCase(m_type, "musicvideos") ||
-        StringUtils::EqualsNoCase(m_type, "mixed"));
-    }
   }
   else if (m_bIsVideo)
     m_type = "musicvideos";
   else
-    m_type = "songs";
+    m_type = "musicvideos";
 
   CGUIDialogProgress* pDialog = CServiceBroker::GetGUI()->GetWindowManager().GetWindow<CGUIDialogProgress>(WINDOW_DIALOG_PROGRESS);
-  int iHeading = (m_bIsVideo ? 20250 : 20121);
-  int iLine0 = (m_bIsVideo ? 20251 : 20123);
+  int iHeading = 20250;
+  int iLine0 = 20251;
   pDialog->SetHeading(CVariant{iHeading});
   pDialog->SetLine(0, CVariant{iLine0});
   pDialog->SetLine(1, CVariant{""});
@@ -105,52 +95,9 @@ bool CPartyModeManager::Enable(PartyModeContext context /*= PARTYMODECONTEXT_MUS
   pDialog->Open();
 
   ClearState();
-  std::string strCurrentFilterMusic;
   std::string strCurrentFilterVideo;
-  unsigned int songcount = 0;
   unsigned int videocount = 0;
   auto start = std::chrono::steady_clock::now();
-
-  if (StringUtils::EqualsNoCase(m_type, "songs") ||
-      StringUtils::EqualsNoCase(m_type, "mixed"))
-  {
-    CMusicDatabase db;
-    if (db.Open())
-    {
-      if (playlistLoaded)
-      {
-        const std::optional<std::string> where{
-            playlist.GetWhereClause(db, MEDIA::TYPE::SONG,
-                                    CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(
-                                        CSettings::SETTING_MUSICLIBRARY_USEORIGINALDATE))};
-        if (!where)
-        {
-          pDialog->Close();
-          OnError(16033, "Party mode could not read its rules. Aborting.");
-          return false;
-        }
-        strCurrentFilterMusic = *where;
-      }
-
-      CLog::Log(LOGINFO, "PARTY MODE MANAGER: Registering filter:[{}]", strCurrentFilterMusic);
-      songcount = db.GetRandomSongIDs(CDatabase::Filter(strCurrentFilterMusic), m_songIDCache);
-      m_iMatchingSongs = static_cast<int>(songcount);
-      if (m_iMatchingSongs < 1 && StringUtils::EqualsNoCase(m_type, "songs"))
-      {
-        pDialog->Close();
-        db.Close();
-        OnError(16031, "Party mode found no matching songs. Aborting.");
-        return false;
-      }
-    }
-    else
-    {
-      pDialog->Close();
-      OnError(16033, "Party mode could not open database. Aborting.");
-      return false;
-    }
-    db.Close();
-  }
 
   if (StringUtils::EqualsNoCase(m_type, "musicvideos") ||
       StringUtils::EqualsNoCase(m_type, "mixed"))
@@ -193,10 +140,6 @@ bool CPartyModeManager::Enable(PartyModeContext context /*= PARTYMODECONTEXT_MUS
     m_songIDCache.insert(m_songIDCache.end(), songIDs2.begin(), songIDs2.end());
   }
 
-  // Songs and music videos are random from query, but need mixing together when have both
-  if (songcount > 0 && videocount > 0 )
-    KODI::UTILS::RandomShuffle(m_songIDCache.begin(), m_songIDCache.end());
-
   CLog::Log(LOGINFO,"PARTY MODE MANAGER: Matching songs = {0}", m_iMatchingSongs);
   CLog::Log(LOGINFO,"PARTY MODE MANAGER: Party mode enabled!");
 
@@ -206,7 +149,7 @@ bool CPartyModeManager::Enable(PartyModeContext context /*= PARTYMODECONTEXT_MUS
   CServiceBroker::GetPlaylistPlayer().SetShuffle(playlistId, false);
   CServiceBroker::GetPlaylistPlayer().SetRepeat(playlistId, PLAYLIST::RepeatState::NONE);
 
-  pDialog->SetLine(0, CVariant{m_bIsVideo ? 20252 : 20124});
+  pDialog->SetLine(0, CVariant{20252});
   pDialog->Progress();
   // add initial songs
   if (!AddRandomSongs())
@@ -224,13 +167,6 @@ bool CPartyModeManager::Enable(PartyModeContext context /*= PARTYMODECONTEXT_MUS
   Play(0);
 
   pDialog->Close();
-  // open now playing window
-  if (StringUtils::EqualsNoCase(m_type, "songs"))
-  {
-    if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() != WINDOW_MUSIC_PLAYLIST)
-      CServiceBroker::GetGUI()->GetWindowManager().ActivateWindow(WINDOW_MUSIC_PLAYLIST);
-  }
-
   // done
   m_bEnabled = true;
   Announce();
@@ -333,20 +269,13 @@ bool CPartyModeManager::AddRandomSongs()
     iMissingSongs = std::min(iMissingSongs, static_cast<int>(m_songIDCache.size()) - m_iMatchingSongsPicked);
 
     // Pick iMissingSongs from remaining songID cache
-    std::string sqlWhereMusic = "songview.idSong IN (";
     std::string sqlWhereVideo = "idMVideo IN (";
 
-    bool bSongs = false;
     bool bMusicVideos = false;
     for (int i = m_iMatchingSongsPicked; i < m_iMatchingSongsPicked + iMissingSongs; i++)
     {
       std::string song = StringUtils::Format("{},", m_songIDCache[i].second);
-      if (m_songIDCache[i].first == 1)
-      {
-        sqlWhereMusic += song;
-        bSongs = true;
-      }
-      else if (m_songIDCache[i].first == 2)
+      if (m_songIDCache[i].first == 2)
       {
         sqlWhereVideo += song;
         bMusicVideos = true;
@@ -354,30 +283,6 @@ bool CPartyModeManager::AddRandomSongs()
     }
     CFileItemList items;
 
-    if (bSongs)
-    {
-      sqlWhereMusic.back() = ')'; // replace the last comma with closing bracket
-      // Apply random sort (and limit) at db query for efficiency
-      SortDescription SortDescription;
-      SortDescription.sortBy = SortBy::RANDOM;
-      SortDescription.limitEnd = QUEUE_DEPTH;
-      CMusicDatabase database;
-      if (database.Open())
-      {
-        database.GetSongsFullByWhere(MUSIC::DB_PATH::SONGS, items, SortDescription,
-                                     CDatabase::Filter(sqlWhereMusic), true);
-
-        // Get artist and album properties for songs
-        for (auto& item : items)
-          database.SetPropertiesForFileItem(*item);
-        database.Close();
-      }
-      else
-      {
-        OnError(16033, "Party mode could not open database. Aborting.");
-        return false;
-      }
-    }
     if (bMusicVideos)
     {
       sqlWhereVideo.back() = ')'; // replace the last comma with closing bracket
@@ -402,12 +307,7 @@ bool CPartyModeManager::AddRandomSongs()
     for (const auto& item : items)
     {
       // Update songID cache with order items in playlist
-      if (item->HasMusicInfoTag())
-      {
-        m_songIDCache[m_iMatchingSongsPicked].first = 1;
-        m_songIDCache[m_iMatchingSongsPicked].second = item->GetMusicInfoTag()->GetDatabaseId();
-      }
-      else if (item->HasVideoInfoTag())
+      if (item->HasVideoInfoTag())
       {
         m_songIDCache[m_iMatchingSongsPicked].first = 2;
         m_songIDCache[m_iMatchingSongsPicked].second = item->GetVideoInfoTag()->m_iDbId;

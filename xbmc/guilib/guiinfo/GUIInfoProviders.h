@@ -10,10 +10,7 @@
 
 #include "guilib/guiinfo/AddonsGUIInfo.h"
 #include "guilib/guiinfo/GUIControlsGUIInfo.h"
-#include "guilib/guiinfo/GamesGUIInfo.h"
 #include "guilib/guiinfo/LibraryGUIInfo.h"
-#include "guilib/guiinfo/MusicGUIInfo.h"
-#include "guilib/guiinfo/PicturesGUIInfo.h"
 #include "guilib/guiinfo/PlayerGUIInfo.h"
 #include "guilib/guiinfo/SkinGUIInfo.h"
 #include "guilib/guiinfo/SystemGUIInfo.h"
@@ -123,12 +120,6 @@ public:
   CSystemGUIInfo& GetSystemInfoProvider() { return m_systemGUIInfo; }
 
   /*!
-   * @brief Get the pictures guiinfo provider.
-   * @return The pictures guiinfo provider.
-   */
-  CPicturesGUIInfo& GetPicturesInfoProvider() { return m_picturesGUIInfo; }
-
-  /*!
    * @brief Get the gui controls guiinfo provider.
    * @return The gui controls guiinfo provider.
    */
@@ -146,11 +137,8 @@ private:
   std::vector<IGUIInfoProvider*> m_providers;
 
   CAddonsGUIInfo m_addonsGUIInfo;
-  CGamesGUIInfo m_gamesGUIInfo;
   CGUIControlsGUIInfo m_guiControlsGUIInfo;
   CLibraryGUIInfo m_libraryGUIInfo;
-  CMusicGUIInfo m_musicGUIInfo;
-  CPicturesGUIInfo m_picturesGUIInfo;
   CPlayerGUIInfo m_playerGUIInfo;
   CSkinGUIInfo m_skinGUIInfo;
   CSystemGUIInfo m_systemGUIInfo;

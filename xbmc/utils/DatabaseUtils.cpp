@@ -9,7 +9,6 @@
 #include "DatabaseUtils.h"
 
 #include "dbwrappers/dataset.h"
-#include "music/MusicDatabase.h"
 #include "utils/StringUtils.h"
 #include "utils/Variant.h"
 #include "utils/log.h"
@@ -78,89 +77,6 @@ const DatabaseUtils::View* DatabaseUtils::ViewOf(KODI::MEDIA::TYPE mediaType)
   { return Column{field, {}, number, number + offset}; };
 
   // clang-format off
-  static constexpr std::array ALBUM_COLUMNS{
-      named(Field::ID,             "albumview.idAlbum",            CMusicDatabase::album_idAlbum),
-      named(Field::ALBUM,          "albumview.strAlbum",           CMusicDatabase::album_strAlbum),
-      named(Field::ARTIST,         "albumview.strArtists",         CMusicDatabase::album_strArtists),
-      named(Field::ALBUM_ARTIST,   "albumview.strArtists",         CMusicDatabase::album_strArtists),
-      named(Field::GENRE,          "albumview.strGenres",          CMusicDatabase::album_strGenres),
-      named(Field::YEAR,           "albumview.strReleaseDate",     CMusicDatabase::album_strReleaseDate),
-      named(Field::ORIG_YEAR,      "albumview.strOrigReleaseDate", CMusicDatabase::album_strOrigReleaseDate),
-      named(Field::ORIG_DATE,      "albumview.strOrigReleaseDate", CMusicDatabase::album_strOrigReleaseDate),
-      named(Field::MOODS,          "albumview.strMoods",           CMusicDatabase::album_strMoods),
-      named(Field::STYLES,         "albumview.strStyles",          CMusicDatabase::album_strStyles),
-      named(Field::THEMES,         "albumview.strThemes",          CMusicDatabase::album_strThemes),
-      named(Field::REVIEW,         "albumview.strReview",          CMusicDatabase::album_strReview),
-      named(Field::MUSIC_LABEL,    "albumview.strLabel",           CMusicDatabase::album_strLabel),
-      named(Field::ALBUM_TYPE,     "albumview.strType",            CMusicDatabase::album_strType),
-      named(Field::COMPILATION,    "albumview.bCompilation"),
-      named(Field::RATING,         "albumview.fRating",            CMusicDatabase::album_fRating),
-      named(Field::VOTES,          "albumview.iVotes",             CMusicDatabase::album_iVotes),
-      named(Field::USER_RATING,    "albumview.iUserrating",        CMusicDatabase::album_iUserrating),
-      named(Field::DATE_ADDED,     "albumview.dateAdded",          CMusicDatabase::album_dateAdded),
-      named(Field::DATE_NEW,       "albumview.dateNew",            CMusicDatabase::album_dateNew),
-      named(Field::DATE_MODIFIED,  "albumview.dateModified",       CMusicDatabase::album_dateModified),
-      named(Field::PLAYCOUNT,      "albumview.iTimesPlayed",       CMusicDatabase::album_iTimesPlayed),
-      named(Field::LAST_PLAYED,    "albumview.lastPlayed",         CMusicDatabase::album_dtLastPlayed),
-      named(Field::TOTAL_DISCS,    "albumview.iDiscTotal",         CMusicDatabase::album_iTotalDiscs),
-      named(Field::ALBUM_STATUS,   "albumview.strReleaseStatus",   CMusicDatabase::album_strReleaseStatus),
-      named(Field::ALBUM_DURATION, "albumview.iAlbumDuration",     CMusicDatabase::album_iAlbumDuration),
-  };
-
-  static constexpr std::array SONG_COLUMNS{
-      named(Field::ID,                 "songview.idSong",             CMusicDatabase::song_idSong),
-      named(Field::TITLE,              "songview.strTitle",           CMusicDatabase::song_strTitle),
-      named(Field::TRACK_NUMBER,       "songview.iTrack",             CMusicDatabase::song_iTrack),
-      named(Field::TIME,               "songview.iDuration",          CMusicDatabase::song_iDuration),
-      named(Field::YEAR,               "songview.strReleaseDate",     CMusicDatabase::song_strReleaseDate),
-      named(Field::ORIG_YEAR,          "songview.strOrigReleaseDate"),
-      named(Field::ORIG_DATE,          "songview.strOrigReleaseDate"),
-      named(Field::FILENAME,           "songview.strFilename",        CMusicDatabase::song_strFileName),
-      named(Field::PLAYCOUNT,          "songview.iTimesPlayed",       CMusicDatabase::song_iTimesPlayed),
-      named(Field::START_OFFSET,       "songview.iStartOffset",       CMusicDatabase::song_iStartOffset),
-      named(Field::END_OFFSET,         "songview.iEndOffset",         CMusicDatabase::song_iEndOffset),
-      named(Field::LAST_PLAYED,        "songview.lastPlayed",         CMusicDatabase::song_lastplayed),
-      named(Field::RATING,             "songview.rating",             CMusicDatabase::song_rating),
-      named(Field::VOTES,              "songview.votes",              CMusicDatabase::song_votes),
-      named(Field::USER_RATING,        "songview.userrating",         CMusicDatabase::song_userrating),
-      named(Field::COMMENT,            "songview.comment",            CMusicDatabase::song_comment),
-      named(Field::MOODS,              "songview.mood",               CMusicDatabase::song_mood),
-      named(Field::ALBUM,              "songview.strAlbum",           CMusicDatabase::song_strAlbum),
-      named(Field::PATH,               "songview.strPath",            CMusicDatabase::song_strPath),
-      named(Field::ARTIST,             "songview.strArtists",         CMusicDatabase::song_strArtists),
-      named(Field::ALBUM_ARTIST,       "songview.strArtists",         CMusicDatabase::song_strArtists),
-      named(Field::GENRE,              "songview.strGenres",          CMusicDatabase::song_strGenres),
-      named(Field::DATE_ADDED,         "songview.dateAdded",          CMusicDatabase::song_dateAdded),
-      named(Field::DATE_NEW,           "songview.dateNew",            CMusicDatabase::song_dateNew),
-      named(Field::DATE_MODIFIED,      "songview.dateModified",       CMusicDatabase::song_dateModified),
-      named(Field::DISC_TITLE,         "songview.strDiscSubtitle"),
-      named(Field::BPM,                "songview.iBPM",               CMusicDatabase::song_iBPM),
-      named(Field::MUSIC_BITRATE,      "songview.iBitRate",           CMusicDatabase::song_iBitRate),
-      named(Field::SAMPLE_RATE,        "songview.iSampleRate",        CMusicDatabase::song_iSampleRate),
-      named(Field::NUMBER_OF_CHANNELS, "songview.iChannels",          CMusicDatabase::song_iChannels),
-  };
-
-  static constexpr std::array ARTIST_COLUMNS{
-      named(Field::ID,             "artistview.idArtist",          CMusicDatabase::artist_idArtist),
-      named(Field::ARTIST_SORT,    "artistview.strSortName",       CMusicDatabase::artist_strSortName),
-      named(Field::ARTIST,         "artistview.strArtist",         CMusicDatabase::artist_strArtist),
-      named(Field::ARTIST_TYPE,    "artistview.strType",           CMusicDatabase::artist_strType),
-      named(Field::GENDER,         "artistview.strGender",         CMusicDatabase::artist_strGender),
-      named(Field::DISAMBIGUATION, "artistview.strDisambiguation", CMusicDatabase::artist_strDisambiguation),
-      named(Field::GENRE,          "artistview.strGenres",         CMusicDatabase::artist_strGenres),
-      named(Field::MOODS,          "artistview.strMoods",          CMusicDatabase::artist_strMoods),
-      named(Field::STYLES,         "artistview.strStyles",         CMusicDatabase::artist_strStyles),
-      named(Field::INSTRUMENTS,    "artistview.strInstruments",    CMusicDatabase::artist_strInstruments),
-      named(Field::BIOGRAPHY,      "artistview.strBiography",      CMusicDatabase::artist_strBiography),
-      named(Field::BORN,           "artistview.strBorn",           CMusicDatabase::artist_strBorn),
-      named(Field::BAND_FORMED,    "artistview.strFormed",         CMusicDatabase::artist_strFormed),
-      named(Field::DISBANDED,      "artistview.strDisbanded",      CMusicDatabase::artist_strDisbanded),
-      named(Field::DIED,           "artistview.strDied",           CMusicDatabase::artist_strDied),
-      named(Field::DATE_ADDED,     "artistview.dateAdded",         CMusicDatabase::artist_dateAdded),
-      named(Field::DATE_NEW,       "artistview.dateNew",           CMusicDatabase::artist_dateNew),
-      named(Field::DATE_MODIFIED,  "artistview.dateModified",      CMusicDatabase::artist_dateModified),
-  };
-
   static constexpr std::array MUSIC_VIDEO_COLUMNS{
       named(Field::ID,              "musicvideo_view.idMVideo",    0),
       numbered(Field::TITLE,        VIDEODB_ID_MUSICVIDEO_TITLE,    2),
@@ -263,9 +179,6 @@ const DatabaseUtils::View* DatabaseUtils::ViewOf(KODI::MEDIA::TYPE mediaType)
   };
   // clang-format on
 
-  static constexpr View ALBUM_VIEW{"albumview", ALBUM_COLUMNS};
-  static constexpr View SONG_VIEW{"songview", SONG_COLUMNS};
-  static constexpr View ARTIST_VIEW{"artistview", ARTIST_COLUMNS};
   static constexpr View MUSIC_VIDEO_VIEW{"musicvideo_view", MUSIC_VIDEO_COLUMNS};
   static constexpr View MOVIE_VIEW{"movie_view", MOVIE_COLUMNS};
   static constexpr View TV_SHOW_VIEW{"tvshow_view", TV_SHOW_COLUMNS};
@@ -273,12 +186,6 @@ const DatabaseUtils::View* DatabaseUtils::ViewOf(KODI::MEDIA::TYPE mediaType)
 
   switch (mediaType)
   {
-    case KODI::MEDIA::TYPE::ALBUM:
-      return &ALBUM_VIEW;
-    case KODI::MEDIA::TYPE::SONG:
-      return &SONG_VIEW;
-    case KODI::MEDIA::TYPE::ARTIST:
-      return &ARTIST_VIEW;
     case KODI::MEDIA::TYPE::MUSIC_VIDEO:
       return &MUSIC_VIDEO_VIEW;
     case KODI::MEDIA::TYPE::MOVIE:

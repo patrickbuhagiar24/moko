@@ -1,7 +1,5 @@
 set(SOURCES TestLibraryQuery.cpp
-            TestLibraryQueryDatabase.cpp
             TestLibraryQueryType.cpp
-            TestLibraryQueryWhere.cpp
             TestMediaSection.cpp
             TestMediaType.cpp)
 

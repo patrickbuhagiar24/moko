@@ -14,8 +14,6 @@
 #include "ServiceBroker.h"
 #include "filesystem/File.h"
 #include "interfaces/AnnouncementManager.h"
-#include "music/MusicFileItemClassify.h"
-#include "music/tags/MusicInfoTag.h"
 #include "utils/ItemProperties.h"
 #include "utils/Random.h"
 #include "utils/StringUtils.h"
@@ -31,7 +29,6 @@
 #include <utility>
 #include <vector>
 
-using namespace MUSIC_INFO;
 using namespace XFILE;
 
 namespace KODI::PLAYLIST
@@ -357,7 +354,7 @@ int CPlayList::RemoveDVDItems()
   while (it != m_vecItems.end() )
   {
     CFileItemPtr item = *it;
-    if (MUSIC::IsCDDA(*item) || item->IsOnDVD())
+    if ((*item).GetURL().IsCDDA() || item->IsOnDVD())
     {
       vecFilenames.push_back( item->GetPath() );
     }
@@ -519,10 +516,7 @@ void CPlayList::UpdateItem(const CFileItem *item)
 
 const std::string& CPlayList::ResolveURL(const std::shared_ptr<CFileItem>& item) const
 {
-  if (MUSIC::IsMusicDb(*item) && item->HasMusicInfoTag())
-    return item->GetMusicInfoTag()->GetURL();
-  else
-    return item->GetDynPath();
+  return item->GetDynPath();
 }
 
 } // namespace KODI::PLAYLIST

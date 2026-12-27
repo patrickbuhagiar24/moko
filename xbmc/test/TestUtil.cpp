@@ -74,8 +74,8 @@ TEST(TestUtil, IsInPlaylistsFolderFollowsThePlaylistsSetting)
 
   EXPECT_TRUE(CUtil::IsInPlaylistsFolder("special://temp/lists/video/a.m3u", MediaSection::VIDEO));
   EXPECT_FALSE(CUtil::IsInPlaylistsFolder("special://temp/lists/video/a.m3u", MediaSection::MUSIC));
-  EXPECT_TRUE(CUtil::IsInPlaylistsFolder("special://temp/lists/mixed/a.m3u", MediaSection::MUSIC));
-  EXPECT_TRUE(CUtil::IsInPlaylistsFolder("special://musicplaylists/a.xsp", MediaSection::MUSIC));
+  EXPECT_TRUE(CUtil::IsInPlaylistsFolder("special://temp/lists/mixed/a.m3u", MediaSection::VIDEO));
+  EXPECT_TRUE(CUtil::IsInPlaylistsFolder("special://videoplaylists/a.xsp", MediaSection::VIDEO));
   EXPECT_FALSE(
       CUtil::IsInPlaylistsFolder("special://profile/playlists/video/a.m3u", MediaSection::VIDEO));
   EXPECT_FALSE(CUtil::IsInPlaylistsFolder("special://temp/lists/video/a.m3u", MediaSection::FILES));
@@ -1607,7 +1607,6 @@ TEST_F(TestTitleFromPath, NamesThePlaylistsFolders)
 {
   const std::string playlists{
       CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(136)};
-  EXPECT_EQ(playlists, CUtil::GetTitleFromPath("special://musicplaylists/"));
   EXPECT_EQ(playlists, CUtil::GetTitleFromPath("special://videoplaylists/"));
 }
 

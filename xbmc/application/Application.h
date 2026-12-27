@@ -74,10 +74,6 @@ namespace KODI::VIDEO
   class CVideoInfoScanner;
 }
 
-namespace MUSIC_INFO
-{
-  class CMusicInfoScanner;
-}
 
 class CApplication : public IWindowManagerCallback,
                      public IMsgTargetCallback,
@@ -234,7 +230,6 @@ protected:
   std::chrono::time_point<std::chrono::steady_clock> m_lastRenderTime;
   bool m_skipGuiRender = false;
 
-  std::unique_ptr<MUSIC_INFO::CMusicInfoScanner> m_musicInfoScanner;
 
   std::unique_ptr<CInertialScrollingHandler> m_pInertialScrollingHandler;
 

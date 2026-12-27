@@ -12,7 +12,6 @@
 #include "GUIInfoManager.h"
 #include "ServiceBroker.h"
 #include "addons/Skin.h"
-#include "games/GameServices.h"
 #include "guilib/GUIComponent.h"
 #include "guilib/GUIListItem.h"
 #include "guilib/GUIUtils.h"
@@ -266,7 +265,7 @@ std::string ControllerFeatureReplacer(const std::string& str)
   const std::string featureName = str.substr(0, length);
   const std::string controllerId = str.substr(length + 1);
 
-  return CServiceBroker::GetGameServices().TranslateFeature(controllerId, featureName);
+  return CServiceBroker::GetGameControllerManager().TranslateFeature(controllerId, featureName);
 }
 
 std::string NumberReplacer(const std::string& str)

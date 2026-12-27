@@ -12,17 +12,13 @@
 #include "addons/binary-addons/AddonInstanceHandler.h"
 #include "addons/kodi-dev-kit/include/kodi/addon-instance/AudioDecoder.h"
 #include "cores/paplayer/ICodec.h"
-#include "filesystem/MusicFileDirectory.h"
-#include "music/tags/ImusicInfoTagLoader.h"
 
 namespace KODI::ADDONS
 {
 
 class CAudioDecoder : public ADDON::IAddonInstanceHandler,
                       public IAddonSupportCheck,
-                      public ICodec,
-                      public MUSIC_INFO::IMusicInfoTagLoader,
-                      public XFILE::CMusicFileDirectory
+                      public ICodec
 {
 public:
   explicit CAudioDecoder(const ADDON::AddonInfoPtr& addonInfo);
@@ -34,14 +30,8 @@ public:
   int ReadPCM(uint8_t* buffer, size_t size, size_t* actualsize) override;
   bool Seek(int64_t time) override;
   bool CanInit() override { return true; }
-  bool Load(const std::string& strFileName,
-            MUSIC_INFO::CMusicInfoTag& tag,
-            EmbeddedArt* art = nullptr) override;
-  int GetTrackCount(const std::string& strPath) override;
   bool SupportsFile(const std::string& filename) override;
 
-private:
-  bool m_hasTags;
 };
 
 } // namespace KODI::ADDONS

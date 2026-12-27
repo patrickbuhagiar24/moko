@@ -13,7 +13,6 @@
 #include "XBDateTime.h"
 #include "addons/AddonInstaller.h"
 #include "addons/AddonManager.h"
-#include "games/agents/input/AgentController.h"
 #include "games/controllers/Controller.h"
 #include "games/controllers/ControllerLayout.h"
 #include "games/controllers/ControllerManager.h"
@@ -107,11 +106,6 @@ void CPeripheral::OnDeviceRemoved(void)
 
 void CPeripheral::ReleaseControllerInput()
 {
-  if (m_controllerInput)
-  {
-    m_controllerInput->Deinitialize();
-    m_controllerInput.reset();
-  }
 }
 
 bool CPeripheral::operator==(const CPeripheral& right) const
@@ -286,12 +280,6 @@ bool CPeripheral::Initialise(void)
     m_bInitialised = true;
   }
 
-  // Initialize controller input
-  if (m_bInitialised)
-  {
-    m_controllerInput = std::make_unique<GAME::CAgentController>(shared_from_this());
-    m_controllerInput->Initialize();
-  }
 
   return bReturn;
 }
@@ -991,9 +979,6 @@ void CPeripheral::SetLastActive(const CDateTime& lastActive)
 
 float CPeripheral::GetActivation() const
 {
-  if (m_controllerInput)
-    return m_controllerInput->GetActivation();
-
   return 0.0f;
 }
 

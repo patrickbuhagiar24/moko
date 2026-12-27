@@ -149,7 +149,6 @@ const auto remote_tests = std::array{
     SimpleDefinition{"addons://plugins", true, false},
     SimpleDefinition{"sources://music", true, false},
     SimpleDefinition{"videodb://1/2", true, false},
-    SimpleDefinition{"musicdb://1/2", true, false},
     SimpleDefinition{"library://movies/titles", true, false},
     SimpleDefinition{"plugin://plugin.video.yo", true, false},
     SimpleDefinition{"androidapp://cool.app", true, false},

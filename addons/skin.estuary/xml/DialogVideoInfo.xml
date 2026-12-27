@@ -704,13 +704,6 @@
 							<visible>!String.IsEmpty(ListItem.Director)</visible>
 						</item>
 						<item>
-							<label>$LOCALIZE[132]</label>
-							<icon>DefaultMusicAlbums.png</icon>
-							<onclick>Dialog.Close(all,true)</onclick>
-							<onclick>ActivateWindow(Music,musicdb://albums/?artist=$INFO[ListItem.Artist]&amp;albumartistonly=true&amp;compilation=false)</onclick>
-							<visible>String.IsEqual(ListItem.DBType,musicvideo)</visible>
-						</item>
-						<item>
 							<label>$LOCALIZE[40000]</label>
 							<icon>icons/infodialogs/versions.png</icon>
 							<onclick>SendClick(14)</onclick>

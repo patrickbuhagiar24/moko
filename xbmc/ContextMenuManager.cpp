@@ -22,8 +22,6 @@
 #include "dialogs/GUIDialogContextMenu.h"
 #include "favourites/ContextMenus.h"
 #include "messaging/ApplicationMessenger.h"
-#include "music/ContextMenus.h"
-#include "pvr/PVRContextMenus.h"
 #include "utils/StringUtils.h"
 #include "utils/log.h"
 #include "video/ContextMenus.h"
@@ -33,7 +31,6 @@
 #include <mutex>
 
 using namespace ADDON;
-using namespace PVR;
 
 const CContextMenuItem CContextMenuManager::MAIN(CContextMenuItem::CGroup{
     .groupId = "kodi.core.main",
@@ -52,16 +49,12 @@ CContextMenuManager::~CContextMenuManager()
 
 void CContextMenuManager::Deinit()
 {
-  CPVRContextMenuManager::GetInstance().Events().Unsubscribe(this);
   m_addonMgr.Events().Unsubscribe(this);
   m_items.clear();
 }
 
 void CContextMenuManager::Init()
 {
-  m_addonMgr.Events().Subscribe(this, [this](const ADDON::AddonEvent& event) { OnEvent(event); });
-  CPVRContextMenuManager::GetInstance().Events().Subscribe(
-      this, [this](const PVRContextMenuEvent& event) { OnPVREvent(event); });
 
   std::unique_lock lock(m_criticalSection);
   m_items = {
@@ -73,11 +66,6 @@ void CContextMenuManager::Init()
       std::make_shared<CONTEXTMENU::CVideoPlayAndQueue>(),
       std::make_shared<CONTEXTMENU::CVideoPlayNext>(),
       std::make_shared<CONTEXTMENU::CVideoQueue>(),
-      std::make_shared<CONTEXTMENU::CMusicBrowse>(),
-      std::make_shared<CONTEXTMENU::CMusicPlay>(),
-      std::make_shared<CONTEXTMENU::CMusicPlayUsing>(),
-      std::make_shared<CONTEXTMENU::CMusicPlayNext>(),
-      std::make_shared<CONTEXTMENU::CMusicQueue>(),
       std::make_shared<CONTEXTMENU::CAddonInfo>(),
       std::make_shared<CONTEXTMENU::CEnableAddon>(),
       std::make_shared<CONTEXTMENU::CDisableAddon>(),
@@ -87,9 +75,7 @@ void CContextMenuManager::Init()
       std::make_shared<CONTEXTMENU::CEpisodeInfo>(),
       std::make_shared<CONTEXTMENU::CMovieInfo>(),
       std::make_shared<CONTEXTMENU::CMovieSetInfo>(),
-      std::make_shared<CONTEXTMENU::CMusicVideoInfo>(),
       std::make_shared<CONTEXTMENU::CTVShowInfo>(),
-      std::make_shared<CONTEXTMENU::CMusicInfo>(),
       std::make_shared<CONTEXTMENU::CSeasonInfo>(),
       std::make_shared<CONTEXTMENU::CAlbumInfo>(),
       std::make_shared<CONTEXTMENU::CArtistInfo>(),
@@ -116,8 +102,6 @@ void CContextMenuManager::Init()
 
   ReloadAddonItems();
 
-  std::ranges::copy(CPVRContextMenuManager::GetInstance().GetMenuItems(),
-                    std::back_inserter(m_items));
 }
 
 void CContextMenuManager::ReloadAddonItems()
@@ -169,30 +153,6 @@ void CContextMenuManager::OnEvent(const ADDON::AddonEvent& event)
     {
       ReloadAddonItems();
     }
-  }
-}
-
-void CContextMenuManager::OnPVREvent(const PVRContextMenuEvent& event)
-{
-  switch (event.action)
-  {
-    case PVRContextMenuEventAction::ADD_ITEM:
-    {
-      std::unique_lock lock(m_criticalSection);
-      m_items.emplace_back(event.item);
-      break;
-    }
-    case PVRContextMenuEventAction::REMOVE_ITEM:
-    {
-      std::unique_lock lock(m_criticalSection);
-      auto it = std::ranges::find(m_items, event.item);
-      if (it != m_items.end())
-        m_items.erase(it);
-      break;
-    }
-
-    default:
-      break;
   }
 }
 

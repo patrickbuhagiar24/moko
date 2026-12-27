@@ -49,8 +49,6 @@ protected:
     }
     ASSERT_GT(m_library.AddMusicVideo("Clip one", "Band one"), 0);
     ASSERT_GT(m_library.AddMusicVideo("Clip two", "Band two"), 0);
-    ASSERT_GT(m_library.AddSong("Song one", "Album one", "Artist one"), 0);
-    ASSERT_GT(m_library.AddSong("Song two", "Album two", "Artist two"), 0);
   }
 
   static MEDIA::CLibraryQuery Playlist(const std::string& type, const std::string& rest = "")
@@ -143,56 +141,9 @@ INSTANTIATE_TEST_SUITE_P(
                     {"1x01. Episode of Show one"}},
         TypeListing{"musicvideos", "title", "videodb://musicvideos/titles/",
                     {"Clip one", "Clip two"}, {"Clip one"}},
-        TypeListing{"songs", "title", "musicdb://songs/",
-                    {"Song one", "Song two"}, {"Song one"}},
-        TypeListing{"albums", "album", "musicdb://albums/",
-                    {"Album one", "Album two"}, {"Album one"}},
-        TypeListing{"artists", "artist", "musicdb://artists/",
-                    {"Artist one", "Artist two"}, {"Artist one"}},
-        // The music videos' path is recorded over the songs'
         TypeListing{"mixed", "title", "videodb://musicvideos/titles/",
-                    {"Clip one", "Clip two", "Song one", "Song two"}, {"Clip one", "Song one"}}));
+                    {"Clip one", "Clip two"}, {"Clip one"}}));
 // clang-format on
-
-TEST_F(TestSmartPlaylistDirectory, AMixedPlaylistIsOrderedAcrossBothLibraries)
-{
-  CFileItemList items;
-  ASSERT_TRUE(XFILE::CSmartPlaylistDirectory::GetDirectory(
-      Playlist(MEDIA::CONTENT::MIXED, R"(,"order":{"method":"title","direction":"ascending"})"),
-      items));
-
-  std::vector<std::string> labels;
-  for (const auto& item : items)
-  {
-    labels.push_back(item->GetLabel());
-  }
-  EXPECT_EQ((std::vector<std::string>{"Clip one", "Clip two", "Song one", "Song two"}), labels);
-}
-
-TEST_F(TestSmartPlaylistDirectory, AMixedPlaylistAsksEachLibraryForNoMoreThanItsLimit)
-{
-  CFileItemList items;
-  ASSERT_TRUE(XFILE::CSmartPlaylistDirectory::GetDirectory(
-      Playlist(MEDIA::CONTENT::MIXED,
-               R"(,"limit":1,"order":{"method":"title","direction":"descending"})"),
-      items));
-
-  ASSERT_EQ(1, items.Size()) << "the merged list is cut to the limit";
-  EXPECT_EQ("Song two", items[0]->GetLabel());
-  const std::string xsp{CURL{DbPath(items)}.GetOption("xsp")};
-  EXPECT_NE(std::string::npos, xsp.find(R"("limit":1)")) << xsp;
-}
-
-TEST_F(TestSmartPlaylistDirectory, AnUnorderedMixedPlaylistTakesItsLimitFromEachLibrary)
-{
-  CFileItemList items;
-  ASSERT_TRUE(XFILE::CSmartPlaylistDirectory::GetDirectory(
-      Playlist(MEDIA::CONTENT::MIXED, R"(,"limit":1)"), items));
-
-  ASSERT_EQ(2, items.Size());
-  EXPECT_TRUE(items[0]->HasMusicInfoTag());
-  EXPECT_TRUE(items[1]->HasVideoInfoTag());
-}
 
 TEST_F(TestSmartPlaylistDirectory, AMusicVideoPlaylistGroupedByArtistListsArtists)
 {
@@ -214,19 +165,6 @@ TEST_F(TestSmartPlaylistDirectory, AGroupTheLibraryHasNoListOfIsNotListed)
       Playlist(MEDIA::CONTENT::MOVIES, R"(,"group":{"type":"writers"})"), items));
 }
 
-TEST_F(TestSmartPlaylistDirectory, AGroupedPlaylistListsTheGroupsOfWhatItMatches)
-{
-  CFileItemList items;
-  ASSERT_TRUE(XFILE::CSmartPlaylistDirectory::GetDirectory(
-      Playlist(MEDIA::CONTENT::ALBUMS, OneRule("album") + R"(,"group":{"type":"artists"})"),
-      items));
-
-  EXPECT_EQ(std::vector<std::string>{"Artist one"}, SortedLabels(items));
-  EXPECT_EQ("artists", items.GetContent());
-  EXPECT_EQ("artists", items.GetProperty(ITEM::PROPERTY::GROUP_BY).asString());
-  EXPECT_FALSE(items.GetProperty(ITEM::PROPERTY::GROUP_MIXED).asBoolean());
-  EXPECT_EQ("musicdb://artists/", CURL{DbPath(items)}.GetWithoutOptions());
-}
 
 TEST_F(TestSmartPlaylistDirectory, AGroupThatMixesOrIsNoneListsTheItems)
 {

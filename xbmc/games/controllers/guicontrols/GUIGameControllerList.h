@@ -8,7 +8,6 @@
 
 #pragma once
 
-#include "games/GameTypes.h"
 #include "guilib/GUIControl.h"
 #include "guilib/GUIListContainer.h"
 #include "peripherals/PeripheralTypes.h"
@@ -48,8 +47,6 @@ public:
   void UpdateInfo(const CGUIListItem* item) override;
 
   // Game properties
-  void SetGameClient(GameClientPtr gameClient);
-  void ClearGameClient();
 
   // GUI properties
   uint32_t GetAlignment() const { return m_alignment; }
@@ -63,7 +60,6 @@ private:
   static std::string GetPortAddress(const PERIPHERALS::PeripheralPtr& agentPeripheral);
 
   // Game properties
-  GameClientPtr m_gameClient;
   unsigned int m_portCount{0};
   int m_portIndex{-1}; // Not connected
   std::string m_peripheralLocation;

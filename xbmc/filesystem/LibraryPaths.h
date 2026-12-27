@@ -22,8 +22,4 @@ inline constexpr char TVSHOW_TITLES[] = "library://video/tvshows/titles.xml/";
 inline constexpr char MUSICVIDEOS[] = "library://video/musicvideos/";
 inline constexpr char MUSICVIDEO_TITLES[] = "library://video/musicvideos/titles.xml/";
 
-inline constexpr char MUSIC[] = "library://music/";
-inline constexpr char MUSIC_FILES[] = "library://music/files.xml/";
-inline constexpr char MUSIC_PLAYLISTS[] = "library://music/playlists.xml/";
-
 } // namespace KODI::MEDIA::LIBRARY_PATH

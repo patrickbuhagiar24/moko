@@ -35,7 +35,6 @@
 #endif
 
 #include "DllLibCurl.h"
-#include "ShoutcastFile.h"
 #if defined(TARGET_WASM)
 #include "wasm/XhrFile.h"
 
@@ -1183,16 +1182,6 @@ bool CCurlFile::Open(const CURL& url)
   if (!m_state->m_httpheader.GetValue("Content-Encoding").empty() && !StringUtils::EqualsNoCase(m_state->m_httpheader.GetValue("Content-Encoding"), "identity"))
     m_state->m_fileSize = 0;
 
-  // check if this stream is a shoutcast stream. sometimes checking the protocol line is not enough so examine other headers as well.
-  // shoutcast streams should be handled by FileShoutcast.
-  if ((m_state->m_httpheader.GetProtoLine().substr(0, 3) == "ICY" || !m_state->m_httpheader.GetValue("icy-notice1").empty()
-     || !m_state->m_httpheader.GetValue("icy-name").empty()
-     || !m_state->m_httpheader.GetValue("icy-br").empty()) && !m_skipshout)
-  {
-    CLog::Log(LOGDEBUG, "CCurlFile::{} - <{}> File is a shoutcast stream. Re-opening", __FUNCTION__,
-              redactPath);
-    throw new CRedirectException(new CShoutcastFile);
-  }
 
   m_multisession = false;
   if(url2.IsProtocol("http") || url2.IsProtocol("https"))

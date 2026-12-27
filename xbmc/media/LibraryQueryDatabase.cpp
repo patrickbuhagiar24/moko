@@ -13,10 +13,6 @@
 #include "ServiceBroker.h"
 #include "media/LibraryQuery.h"
 #include "media/LibraryQueryReferences.h"
-#include "music/MusicDatabase.h"
-#include "music/MusicDbPaths.h"
-#include "music/MusicDbUrl.h"
-#include "music/MusicLibraryQuery.h"
 #include "settings/MediaSourceSettings.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
@@ -38,18 +34,9 @@ namespace KODI::MEDIA::LIBRARY_QUERY
 namespace
 {
 // Each library's functions take its own database, so a call on a database picks its library's.
-using MUSIC::LIBRARY_QUERY::BrowseValues;
-using MUSIC::LIBRARY_QUERY::ItemsById;
 using VIDEO::LIBRARY_QUERY::BrowseValues;
 using VIDEO::LIBRARY_QUERY::ItemsById;
 
-template<typename DATABASE>
-constexpr bool IS_MUSIC_DATABASE{std::is_same_v<std::remove_cvref_t<DATABASE>, CMusicDatabase>};
-
-bool IsMusic(const Source& source)
-{
-  return source.section == MediaSection::MUSIC;
-}
 
 //! The ORDER BY of a sort for items of a kind; empty for none
 std::string OrderByOf(MEDIA::TYPE itemType, const SortDescription& sorting)
@@ -86,19 +73,9 @@ std::string OrderByOf(MEDIA::TYPE itemType, const SortDescription& sorting)
  * \return what \p use returns, or an empty result if the database could not be opened
  */
 template<typename USE>
-auto WithDatabase(const Source& source, USE&& use) -> decltype(use(std::declval<CMusicDatabase&>()))
+auto WithDatabase(const Source& source, USE&& use) -> decltype(use(std::declval<CVideoDatabase&>()))
 {
-  using Result = decltype(use(std::declval<CMusicDatabase&>()));
-  if (IsMusic(source))
-  {
-    CMusicDatabase db;
-    if (!db.Open())
-    {
-      CLog::LogF(LOGERROR, "could not open the music database");
-      return Result{};
-    }
-    return use(db);
-  }
+  using Result = decltype(use(std::declval<CVideoDatabase&>()));
   CVideoDatabase db;
   if (!db.Open())
   {
@@ -108,47 +85,10 @@ auto WithDatabase(const Source& source, USE&& use) -> decltype(use(std::declval<
   return use(db);
 }
 
-/*!
- * \brief The WHERE clause of a query for a source's items; empty without a query. A year rule on
- * music means the original year when the music library's original date setting is on.
- */
-std::optional<std::string> WhereOf(const CDatabase& db,
-                                   const Source& source,
-                                   const CLibraryQuery* query,
-                                   const CLibraryQueryReferences* references)
-{
-  if (!query)
-  {
-    return std::string{};
-  }
-  const bool useOriginalDate{IsMusic(source) &&
-                             CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(
-                                 CSettings::SETTING_MUSICLIBRARY_USEORIGINALDATE)};
-  return references ? query->GetWhereClause(db, source.itemType, useOriginalDate, *references)
-                    : query->GetWhereClause(db, source.itemType, useOriginalDate);
-}
-
-std::string IdList(const std::vector<int>& ids)
-{
-  std::string list;
-  for (const int id : ids)
-  {
-    list += StringUtils::Format("{},", id);
-  }
-  if (!list.empty())
-  {
-    list.pop_back();
-  }
-  return list;
-}
 } // unnamed namespace
 
 std::optional<MediaSection> LibraryOf(std::string_view path)
 {
-  if (path.starts_with(MUSIC::DB_PATH::ROOT))
-  {
-    return MediaSection::MUSIC;
-  }
   if (path.starts_with(VIDEO::DB_PATH::ROOT))
   {
     return MediaSection::VIDEO;
@@ -160,8 +100,6 @@ std::unique_ptr<CDbUrl> UrlOf(MediaSection library)
 {
   switch (library)
   {
-    case MediaSection::MUSIC:
-      return std::make_unique<CMusicDbUrl>();
     case MediaSection::VIDEO:
       return std::make_unique<CVideoDbUrl>();
     default:
@@ -177,19 +115,11 @@ std::string ListedContentOf(MediaSection library, const CDbUrl& url)
 
 std::optional<std::string_view> ListingPath(const Source& source, GROUP group)
 {
-  return IsMusic(source) ? MUSIC::LIBRARY_QUERY::ListingPath(source.itemType, group)
-                         : VIDEO::LIBRARY_QUERY::ListingPath(source.itemType, group);
+  return VIDEO::LIBRARY_QUERY::ListingPath(source.itemType, group);
 }
 
-void AddSortAttributes(TYPE type, SortDescription& sorting)
+void AddSortAttributes(TYPE /*type*/, SortDescription& /*sorting*/)
 {
-  if (ListsFrom(type, MediaSection::MUSIC) &&
-      CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(
-          CSettings::SETTING_MUSICLIBRARY_USEARTISTSORTNAME))
-  {
-    sorting.sortAttributes =
-        static_cast<SortAttribute>(sorting.sortAttributes | SortAttributeUseArtistSortName);
-  }
 }
 
 std::vector<CMediaSource> PathSourcesOf(TYPE type)
@@ -197,11 +127,6 @@ std::vector<CMediaSource> PathSourcesOf(TYPE type)
   std::vector<CMediaSource> sources;
   for (const Source& source : SourcesOf(type))
   {
-    // Of music, only songs have a path of their own
-    if (IsMusic(source) && source.itemType != MEDIA::TYPE::SONG)
-    {
-      continue;
-    }
     const std::vector<CMediaSource> sectionSources{
         CMediaSourceSettings::GetInstance().GetSources(source.section)};
     sources.insert(sources.end(), sectionSources.begin(), sectionSources.end());
@@ -217,11 +142,7 @@ bool ListItems(const Source& source,
   return WithDatabase(source,
                       [&](auto& db) -> bool
                       {
-                        // The two databases take the filter and the sort in opposite orders
-                        if constexpr (IS_MUSIC_DATABASE<decltype(db)>)
-                          return db.GetItems(path, items, sorting, CDatabase::Filter{});
-                        else
-                          return db.GetItems(path, items, CDatabase::Filter{}, sorting);
+                        return db.GetItems(path, items, CDatabase::Filter{}, sorting);
                       });
 }
 
@@ -246,8 +167,7 @@ std::optional<std::pair<int, int>> RangeOf(const Source& source,
                                            const std::string& path)
 {
   const std::optional<RangeColumn> range{
-      IsMusic(source) ? MUSIC::LIBRARY_QUERY::RangeColumnOf(field, source.itemType)
-                      : VIDEO::LIBRARY_QUERY::RangeColumnOf(field, source.itemType)};
+      VIDEO::LIBRARY_QUERY::RangeColumnOf(field, source.itemType)};
   if (!range)
   {
     return std::nullopt;

@@ -9,8 +9,6 @@
 #include "JoystickEasterEgg.h"
 
 #include "ServiceBroker.h"
-#include "games/GameServices.h"
-#include "games/GameSettings.h"
 #include "games/controllers/ControllerIDs.h"
 #include "games/controllers/DefaultController.h"
 #include "guilib/GUIAudioManager.h"
@@ -95,13 +93,4 @@ bool CJoystickEasterEgg::IsCapturing()
 
 void CJoystickEasterEgg::OnFinish(void)
 {
-  GAME::CGameSettings& gameSettings = CServiceBroker::GetGameServices().GameSettings();
-  gameSettings.ToggleGames();
-
-  WINDOW_SOUND sound = gameSettings.GamesEnabled() ? SOUND_INIT : SOUND_DEINIT;
-  CGUIComponent* gui = CServiceBroker::GetGUI();
-  if (gui)
-    gui->GetAudioManager().PlayWindowSound(WINDOW_DIALOG_KAI_TOAST, sound);
-
-  //! @todo Shake screen
 }

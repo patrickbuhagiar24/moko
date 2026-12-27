@@ -9,7 +9,7 @@
 #pragma once
 
 #include "application/IApplicationComponent.h"
-#include "music/tags/ReplayGain.h"
+#include "ReplayGain.h"
 #include "settings/lib/ISettingCallback.h"
 
 class CAction;

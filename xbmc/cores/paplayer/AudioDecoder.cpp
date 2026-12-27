@@ -14,7 +14,6 @@
 #include "ServiceBroker.h"
 #include "application/ApplicationComponents.h"
 #include "application/ApplicationVolumeHandling.h"
-#include "music/tags/MusicInfoTag.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
 #include "utils/URIUtils.h"
@@ -100,31 +99,6 @@ bool CAudioDecoder::Create(const CFileItem& file, int64_t seekOffset, int stream
 
   if (!CreatePcmBuffer())
     return false;
-
-  if (file.HasMusicInfoTag())
-  {
-    // set total time from the given tag
-    if (file.GetMusicInfoTag()->GetDuration())
-      m_codec->SetTotalTime(file.GetMusicInfoTag()->GetDuration());
-
-    // update ReplayGain from the given tag if it's better then original (cuesheet)
-    ReplayGain rgInfo = m_codec->m_tag.GetReplayGain();
-    bool anySet = false;
-    if (!rgInfo.Get(ReplayGain::ALBUM).Valid()
-      && file.GetMusicInfoTag()->GetReplayGain().Get(ReplayGain::ALBUM).Valid())
-    {
-      rgInfo.Set(ReplayGain::ALBUM, file.GetMusicInfoTag()->GetReplayGain().Get(ReplayGain::ALBUM));
-      anySet = true;
-    }
-    if (!rgInfo.Get(ReplayGain::TRACK).Valid()
-      && file.GetMusicInfoTag()->GetReplayGain().Get(ReplayGain::TRACK).Valid())
-    {
-      rgInfo.Set(ReplayGain::TRACK, file.GetMusicInfoTag()->GetReplayGain().Get(ReplayGain::TRACK));
-      anySet = true;
-    }
-    if (anySet)
-      m_codec->m_tag.SetReplayGain(rgInfo);
-  }
 
   // Selecting a stream probes it, which consumes packets, so seek back
   if (seekOffset || streamIndex > 0)
@@ -411,7 +385,7 @@ float CAudioDecoder::GetReplayGain(float &peakVal)
   // Compute amount of gain
   float replaydB = replayGainSettings.m_noGainPreAmp;
   float peak = 1.0f;
-  const ReplayGain& rgInfo = m_codec->m_tag.GetReplayGain();
+  const ReplayGain& rgInfo = m_codec->m_replayGain;
   if (replayGainSettings.m_type == ReplayGain::ALBUM)
   {
     if (rgInfo.Get(ReplayGain::ALBUM).HasGain())

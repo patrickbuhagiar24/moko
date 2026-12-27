@@ -6,13 +6,14 @@
  *  See LICENSES/README.md for more information.
  */
 
+#include "playlists/PlayListFileItemClassify.h"
+#include "utils/StringUtils.h"
 #include "PlayerUtils.h"
 
 #include "FileItem.h"
 #include "ServiceBroker.h"
 #include "application/ApplicationPlayer.h"
 #include "cores/playercorefactory/PlayerCoreFactory.h"
-#include "music/MusicUtils.h"
 #include "utils/ItemProperties.h"
 #include "utils/Variant.h"
 #include "video/guilib/VideoGUIUtils.h"
@@ -31,9 +32,11 @@ bool CPlayerUtils::IsItemPlayable(const CFileItem& itemIn)
   if (item.IsPlugin() && item.GetProperty(ITEM::PROPERTY::IS_PLAYABLE).asBoolean())
     return true;
 
-  // Music
-  if (MUSIC_UTILS::IsItemPlayable(item))
+  // Audio files and audio playlists
+  if ((!item.IsFolder() && item.IsAudio()) ||
+      (PLAYLIST::IsPlayList(item) && StringUtils::StartsWithNoCase(item.GetMimeType(), "audio/")))
     return true;
+
 
   // Movies / TV Shows / Music Videos
   if (VIDEO::UTILS::IsItemPlayable(item))

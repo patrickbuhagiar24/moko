@@ -453,12 +453,6 @@ bool CGUIPassword::CheckMenuLock(int iWindowID)
       iSwitch = WINDOW_SETTINGS_MENU;
   }
 
-  if (iWindowID == WINDOW_MUSIC_NAV)
-  {
-    if (windowManager.GetActiveWindow() == WINDOW_HOME)
-      iSwitch = WINDOW_MUSIC_NAV;
-  }
-
   if (iWindowID == WINDOW_VIDEO_NAV)
   {
     if (windowManager.GetActiveWindow() == WINDOW_HOME)
@@ -481,21 +475,10 @@ bool CGUIPassword::CheckMenuLock(int iWindowID)
     case WINDOW_PROGRAMS:       // Programs
       bCheckPW = profileManager->GetCurrentProfile().programsLocked();
       break;
-    case WINDOW_MUSIC_NAV:      // Music
-      bCheckPW = profileManager->GetCurrentProfile().musicLocked();
-      if (!bCheckPW && !m_strMediaSourcePath.empty()) // check mediasource by path
-        return g_passwordManager.IsMediaPathUnlocked(profileManager, MediaSection::MUSIC);
-      break;
     case WINDOW_VIDEO_NAV:      // Video
       bCheckPW = profileManager->GetCurrentProfile().videoLocked();
       if (!bCheckPW && !m_strMediaSourcePath.empty()) // check mediasource by path
         return g_passwordManager.IsMediaPathUnlocked(profileManager, MediaSection::VIDEO);
-      break;
-    case WINDOW_PICTURES:       // Pictures
-      bCheckPW = profileManager->GetCurrentProfile().picturesLocked();
-      break;
-    case WINDOW_GAMES:          // Games
-      bCheckPW = profileManager->GetCurrentProfile().gamesLocked();
       break;
     case WINDOW_SETTINGS_PROFILES:
       bCheckPW = true;

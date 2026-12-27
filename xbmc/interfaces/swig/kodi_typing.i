@@ -58,9 +58,6 @@ KODI_PYTYPE(%arg(std::unique_ptr<std::vector<int> >), "typing.Optional[typing.Li
 // classes referenced across modules have no local proxy for $pytypename to name
 KODI_PYTYPE(XBMCAddon::xbmcgui::ListItem, "ListItem")
 KODI_PYTYPE(XBMCAddon::xbmc::InfoTagVideo, "InfoTagVideo")
-KODI_PYTYPE(XBMCAddon::xbmc::InfoTagMusic, "InfoTagMusic")
-KODI_PYTYPE(XBMCAddon::xbmc::InfoTagPicture, "InfoTagPicture")
-KODI_PYTYPE(XBMCAddon::xbmc::InfoTagGame, "InfoTagGame")
 
 %typemap(pytyping) const XBMCAddon::xbmcgui::ListItemList * "typing.List[ListItem]"
 %typemap(pytyping, out="bytearray") XbmcCommons::Buffer, XbmcCommons::Buffer &, const XbmcCommons::Buffer &, XbmcCommons::Buffer *, const XbmcCommons::Buffer * "typing.Union[str, bytes, bytearray]"

@@ -13,9 +13,6 @@
 #include "Alternative.h"
 #include "Dictionary.h"
 #include "FileItem.h"
-#include "InfoTagGame.h"
-#include "InfoTagMusic.h"
-#include "InfoTagPicture.h"
 #include "InfoTagVideo.h"
 #include "ListItem.h"
 #include "Tuple.h"
@@ -1278,56 +1275,8 @@ namespace XBMCAddon
       xbmc::InfoTagVideo* getVideoInfoTag();
 #endif
 
-#ifdef DOXYGEN_SHOULD_USE_THIS
-      ///
-      /// \ingroup python_xbmcgui_listitem
-      /// @brief \python_func{ getMusicInfoTag() }
-      /// Returns the MusicInfoTag for this item.
-      ///
-      /// @return     music info tag
-      ///
-      ///
-      ///-----------------------------------------------------------------------
-      /// @python_v15 New function added.
-      ///
-      getMusicInfoTag();
-#else
-      xbmc::InfoTagMusic* getMusicInfoTag();
-#endif
 
-#ifdef DOXYGEN_SHOULD_USE_THIS
-      ///
-      /// \ingroup python_xbmcgui_listitem
-      /// @brief \python_func{ getPictureInfoTag() }
-      /// Returns the InfoTagPicture for this item.
-      ///
-      /// @return     picture info tag
-      ///
-      ///
-      ///-----------------------------------------------------------------------
-      /// @python_v20 New function added.
-      ///
-      getPictureInfoTag();
-#else
-      xbmc::InfoTagPicture* getPictureInfoTag();
-#endif
 
-#ifdef DOXYGEN_SHOULD_USE_THIS
-      ///
-      /// \ingroup python_xbmcgui_listitem
-      /// @brief \python_func{ getGameInfoTag() }
-      /// Returns the InfoTagGame for this item.
-      ///
-      /// @return     game info tag
-      ///
-      ///
-      ///-----------------------------------------------------------------------
-      /// @python_v20 New function added.
-      ///
-      getGameInfoTag();
-#else
-      xbmc::InfoTagGame* getGameInfoTag();
-#endif
 
 private:
       std::vector<std::string> getStringArray(const InfoLabelValue& alt,
@@ -1337,15 +1286,10 @@ private:
       std::vector<std::string> getVideoStringArray(const InfoLabelValue& alt,
                                                    const std::string& tag,
                                                    std::string value = "");
-      std::vector<std::string> getMusicStringArray(const InfoLabelValue& alt,
-                                                   const std::string& tag,
-                                                   std::string value = "");
 
       CVideoInfoTag* GetVideoInfoTag();
       const CVideoInfoTag* GetVideoInfoTag() const;
 
-      MUSIC_INFO::CMusicInfoTag* GetMusicInfoTag();
-      const MUSIC_INFO::CMusicInfoTag* GetMusicInfoTag() const;
 
       void setTitleRaw(const std::string& title);
       void setPathRaw(const std::string& path);

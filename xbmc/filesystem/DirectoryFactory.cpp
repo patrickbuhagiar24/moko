@@ -13,7 +13,6 @@
 #include "BlurayDirectory.h"
 #endif
 #ifdef HAS_OPTICAL_DRIVE
-#include "CDDADirectory.h"
 #include "DVDDirectory.h"
 #endif
 #include "DAVDirectory.h"
@@ -29,12 +28,9 @@
 #endif
 #include "LibraryDirectory.h"
 #include "MultiPathDirectory.h"
-#include "MusicDatabaseDirectory.h"
-#include "MusicSearchDirectory.h"
 #ifdef HAS_FILESYSTEM_NFS
 #include "NFSDirectory.h"
 #endif
-#include "PVRDirectory.h"
 #include "PlatformFileSystem.h"
 #include "PlaylistDirectory.h"
 #include "PluginDirectory.h"
@@ -147,7 +143,6 @@ IDirectory* CDirectoryFactory::Create(const CURL& url)
   if (url.IsProtocol("sources")) return new CSourcesDirectory();
   if (url.IsProtocol("addons")) return new CAddonsDirectory();
 #if defined(HAS_OPTICAL_DRIVE)
-  if (url.IsProtocol("cdda")) return new CCDDADirectory();
 #endif
 #if defined(HAS_ISO9660PP)
   if (url.IsProtocol("iso9660")) return new CISO9660Directory();
@@ -163,8 +158,6 @@ IDirectory* CDirectoryFactory::Create(const CURL& url)
   if (url.IsProtocol("stack")) return new CStackDirectory();
   if (url.IsProtocol("playlistmusic")) return new CPlaylistDirectory();
   if (url.IsProtocol("playlistvideo")) return new CPlaylistDirectory();
-  if (url.IsProtocol("musicdb")) return new CMusicDatabaseDirectory();
-  if (url.IsProtocol("musicsearch")) return new CMusicSearchDirectory();
   if (url.IsProtocol("videodb")) return new CVideoDatabaseDirectory();
   if (url.IsProtocol("library")) return new CLibraryDirectory();
   if (url.IsProtocol("favourites"))
@@ -198,8 +191,6 @@ IDirectory* CDirectoryFactory::Create(const CURL& url)
     return new CDVDDirectory();
 #endif
 
-  if (url.IsProtocol("pvr"))
-    return new CPVRDirectory();
 
   CLog::Log(LOGWARNING, "{} - unsupported protocol({}) in {}", __FUNCTION__, url.GetProtocol(),
             url.GetRedacted());

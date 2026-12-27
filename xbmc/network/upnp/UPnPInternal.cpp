@@ -14,17 +14,12 @@
 #include "UPnPServer.h"
 #include "URL.h"
 #include "Util.h"
-#include "filesystem/MusicDatabaseDirectory.h"
-#include "filesystem/MusicDatabaseDirectory/DirectoryNode.h"
 #include "filesystem/StackDirectory.h"
 #include "filesystem/VideoDatabaseDirectory.h"
 #include "filesystem/VideoDatabaseDirectory/DirectoryNode.h"
 #include "imagefiles/ImageFileURL.h"
 #include "language/Language.h"
 #include "language/LanguageTag.h"
-#include "music/MusicDbPaths.h"
-#include "music/MusicFileItemClassify.h"
-#include "music/tags/MusicInfoTag.h"
 #include "playlists/PlayListFileItemClassify.h"
 #include "settings/AdvancedSettings.h"
 #include "settings/Settings.h"
@@ -52,7 +47,6 @@
 #include <Platinum/Source/Platinum/Platinum.h>
 
 using namespace KODI;
-using namespace MUSIC_INFO;
 using namespace XFILE;
 
 namespace
@@ -124,11 +118,6 @@ std::vector<std::string> GenresOf(const PLT_MediaObject& object)
   if (genres.GetItemCount() == 1 && *genres.GetFirstItem() == "Unknown")
     return {};
   return StringsOf(genres);
-}
-
-std::string AlbumArtistOrArtist(const CMusicInfoTag& tag)
-{
-  return tag.GetAlbumArtistString().empty() ? tag.GetArtistString() : tag.GetAlbumArtistString();
 }
 
 void AddArtistRoles(PLT_PersonRoles& roles,
@@ -243,10 +232,6 @@ NPT_String GetMimeType(const CFileItem& item, const PLT_HttpRequestContext* cont
   {
     path = item.GetVideoInfoTag()->GetPath();
   }
-  else if (item.HasMusicInfoTag() && !item.GetMusicInfoTag()->GetURL().empty())
-  {
-    path = item.GetMusicInfoTag()->GetURL();
-  }
 
   if (URIUtils::IsStack(path))
     path = XFILE::CStackDirectory::GetFirstStackedFile(path);
@@ -291,7 +276,7 @@ NPT_String GetMimeType(const CFileItem& item, const PLT_HttpRequestContext* cont
   {
     if (VIDEO::IsVideo(item) || VIDEO::IsVideoDb(item))
       mime = "video/" + ext;
-    else if (MUSIC::IsAudio(item) || MUSIC::IsMusicDb(item))
+    else if ((item).IsAudio())
       mime = "audio/" + ext;
     else if (item.IsPicture())
       mime = "image/" + ext;
@@ -358,45 +343,6 @@ bool CResourceFinder::operator()(const PLT_MediaItemResource& resource) const
   return resource.m_ProtocolInfo.GetProtocol().Compare(m_Protocol, true) == 0 &&
          (m_Content.IsEmpty() ||
           resource.m_ProtocolInfo.GetContentType().StartsWith(m_Content, true));
-}
-
-NPT_Result PopulateObjectFromTag(CMusicInfoTag& tag,
-                                 PLT_MediaObject& object,
-                                 NPT_String* file_path,
-                                 PLT_MediaItemResource* resource,
-                                 EClientQuirks quirks,
-                                 UPnPService service /* = UPnPServiceNone */)
-{
-  if (!tag.GetURL().empty() && file_path)
-    *file_path = tag.GetURL().c_str();
-
-  AddAll(object.m_Affiliation.genres, tag.GetGenre());
-  object.m_Title = tag.GetTitle().c_str();
-  object.m_Affiliation.album = tag.GetAlbum().c_str();
-  for (const std::string& artist : tag.GetArtist())
-  {
-    object.m_People.artists.Add(artist.c_str());
-    object.m_People.artists.Add(artist.c_str(), "Performer");
-  }
-  object.m_People.artists.Add(AlbumArtistOrArtist(tag).c_str(), "AlbumArtist");
-  object.m_Creator = AlbumArtistOrArtist(tag).c_str();
-  object.m_MiscInfo.original_track_number = tag.GetTrackNumber();
-  if (tag.GetDatabaseId() >= 0)
-  {
-    object.m_ReferenceID =
-        EncodeObjectId(StringUtils::Format("{}{}{}", MUSIC::DB_PATH::SONGS, tag.GetDatabaseId(),
-                                           URIUtils::GetExtension(tag.GetURL())));
-  }
-  if (object.m_ReferenceID == object.m_ObjectID)
-    object.m_ReferenceID = "";
-
-  object.m_MiscInfo.last_time = tag.GetLastPlayed().GetAsW3CDateTime().c_str();
-  object.m_MiscInfo.play_count = tag.GetPlayCount();
-
-  if (resource)
-    resource->m_Duration = tag.GetDuration();
-
-  return NPT_SUCCESS;
 }
 
 NPT_Result PopulateObjectFromTag(CVideoInfoTag& tag,
@@ -583,15 +529,10 @@ PLT_MediaObject* BuildObject(CFileItem& item,
     object->m_ObjectID = EncodeObjectId(item.GetPath());
 
     /* Setup object type */
-    if (MUSIC::IsMusicDb(item) || MUSIC::IsAudio(item))
+    if (item.IsAudio())
     {
       object->m_ObjectClass.type = "object.item.audioItem.musicTrack";
-
-      if (item.HasMusicInfoTag())
-      {
-        CMusicInfoTag* tag = item.GetMusicInfoTag();
-        PopulateObjectFromTag(*tag, *object, &file_path, &resource, quirks, upnp_service);
-      }
+      object->m_Title = item->GetLabel().c_str();
     }
     else if (VIDEO::IsVideoDb(item) || VIDEO::IsVideo(item))
     {
@@ -676,36 +617,7 @@ PLT_MediaObject* BuildObject(CFileItem& item,
     container->m_ChildrenCount = -1;
 
     /* this might be overkill, but hey */
-    if (MUSIC::IsMusicDb(item))
-    {
-      const auto node = CMusicDatabaseDirectory::GetDirectoryType(item.GetPath());
-      switch (node)
-      {
-        case MUSICDATABASEDIRECTORY::NodeType::ARTIST:
-        case MUSICDATABASEDIRECTORY::NodeType::ALBUM:
-        case MUSICDATABASEDIRECTORY::NodeType::ALBUM_RECENTLY_ADDED:
-        {
-          const bool artist{node == MUSICDATABASEDIRECTORY::NodeType::ARTIST};
-          container->m_ObjectClass.type += artist ? ".person.musicArtist" : ".album.musicAlbum";
-          // albums carry their artists for Sonos
-          if (const CMusicInfoTag* tag = item.GetMusicInfoTag(); tag)
-          {
-            AddArtistRoles(container->m_People.artists,
-                           CorrectAllItemsSortHack(tag->GetArtistString()),
-                           CorrectAllItemsSortHack(AlbumArtistOrArtist(*tag)));
-            if (!artist)
-              container->m_Affiliation.album = CorrectAllItemsSortHack(tag->GetAlbum()).c_str();
-          }
-          break;
-        }
-        case MUSICDATABASEDIRECTORY::NodeType::GENRE:
-          container->m_ObjectClass.type += ".genre.musicGenre";
-          break;
-        default:
-          break;
-      }
-    }
-    else if (VIDEO::IsVideoDb(item))
+    if (VIDEO::IsVideoDb(item))
     {
       const auto node = CVideoDatabaseDirectory::GetDirectoryType(item.GetPath());
       CVideoInfoTag& tag = *item.GetVideoInfoTag();
@@ -922,42 +834,6 @@ const std::string& CorrectAllItemsSortHack(const std::string& item)
   return item;
 }
 
-int PopulateTagFromObject(CMusicInfoTag& tag,
-                          PLT_MediaObject& object,
-                          PLT_MediaItemResource* resource /* = NULL */,
-                          UPnPService service /* = UPnPServiceNone */)
-{
-  tag.SetTitle((const char*)object.m_Title);
-  tag.SetArtist((const char*)object.m_Creator);
-
-  // An artist is listed under no role and again as a performer
-  std::vector<std::string> artists;
-  std::vector<std::string> albumArtists;
-  for (auto it = object.m_People.artists.GetFirstItem(); it; ++it)
-  {
-    std::vector<std::string>& names{it->role == "AlbumArtist" ? albumArtists : artists};
-    if ((it->role.IsEmpty() || it->role == "Performer" || it->role == "AlbumArtist") &&
-        std::ranges::find(names, it->name.GetChars()) == names.end())
-      names.emplace_back(it->name.GetChars());
-  }
-  if (!artists.empty())
-    tag.SetArtist(artists, true);
-  if (!albumArtists.empty())
-    tag.SetAlbumArtist(albumArtists, true);
-  tag.SetTrackNumber(object.m_MiscInfo.original_track_number);
-  tag.SetGenre(GenresOf(object));
-
-  tag.SetAlbum((const char*)object.m_Affiliation.album);
-  CDateTime last;
-  last.SetFromW3CDateTime((const char*)object.m_MiscInfo.last_time);
-  tag.SetLastPlayed(last);
-  tag.SetPlayCount(object.m_MiscInfo.play_count);
-  if (resource)
-    tag.SetDuration(resource->m_Duration);
-  tag.SetLoaded();
-  return NPT_SUCCESS;
-}
-
 int PopulateTagFromObject(CVideoInfoTag& tag,
                           PLT_MediaObject& object,
                           PLT_MediaItemResource* resource /* = NULL */,
@@ -1112,22 +988,12 @@ std::shared_ptr<CFileItem> BuildObject(PLT_MediaObject* entry,
       pItem->SetLabelPreformatted(false);
       UPNP::PopulateTagFromObject(*pItem->GetVideoInfoTag(), *entry, NULL, upnp_service);
     }
-    else if (ObjectClass.StartsWith("object.container.album.photoalbum"))
-    {
-      //CPictureInfoTag* tag = pItem->GetPictureInfoTag();
-    }
-    else if (ObjectClass.StartsWith("object.container.album"))
-    {
-      pItem->SetLabelPreformatted(false);
-      UPNP::PopulateTagFromObject(*pItem->GetMusicInfoTag(), *entry, NULL, upnp_service);
-    }
   }
   else
   {
     const char* content{ContentOfClass(entry->m_ObjectClass.type)};
     const std::string_view contentView{content ? content : ""};
     const bool video{contentView == "video"};
-    const bool audio{contentView == "audio"};
     const bool image{contentView == "image"};
     if (content)
       pItem->SetMimeType(StringUtils::Format("{}/octet-stream", content));
@@ -1150,11 +1016,6 @@ std::shared_ptr<CFileItem> BuildObject(PLT_MediaObject* entry,
     {
       pItem->SetLabelPreformatted(false);
       UPNP::PopulateTagFromObject(*pItem->GetVideoInfoTag(), *entry, res, upnp_service);
-    }
-    else if (audio)
-    {
-      pItem->SetLabelPreformatted(false);
-      UPNP::PopulateTagFromObject(*pItem->GetMusicInfoTag(), *entry, res, upnp_service);
     }
     else if (image)
     {

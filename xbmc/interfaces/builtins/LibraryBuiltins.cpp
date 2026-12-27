@@ -18,10 +18,6 @@
 #include "guilib/GUIWindowManager.h"
 #include "messaging/helpers/DialogHelper.h"
 #include "messaging/helpers/DialogOKHelper.h"
-#include "music/MusicDbPaths.h"
-#include "music/MusicDbUrl.h"
-#include "music/MusicLibraryQueue.h"
-#include "music/infoscanner/MusicInfoScanner.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/LibExportSettings.h"
@@ -97,16 +93,6 @@ static int CleanLibrary(const std::vector<std::string>& params)
     else
       CLog::Log(LOGERROR, "CleanLibrary is not possible while scanning or cleaning");
   }
-  else if (StringUtils::EqualsNoCase(params[0], "music"))
-  {
-    if (!CMusicLibraryQueue::GetInstance().IsScanningLibrary())
-    {
-      if (!(userInitiated && CMusicLibraryQueue::GetInstance().IsRunning()))
-        CMusicLibraryQueue::GetInstance().CleanLibrary(userInitiated);
-    }
-    else
-      CLog::Log(LOGERROR, "CleanLibrary is not possible while scanning for media info");
-  }
   else
     CLog::Log(LOGERROR, "Unknown content type '{}' passed to CleanLibrary, ignoring", params[0]);
 
@@ -124,8 +110,6 @@ static int CleanLibrary(const std::vector<std::string>& params)
 static int ExportLibrary(const std::vector<std::string>& params)
 {
   int iHeading = 647;
-  if (StringUtils::EqualsNoCase(params[0], "music"))
-    iHeading = 20196;
   std::string path;
   std::vector<CMediaSource> shares;
   CServiceBroker::GetMediaManager().GetLocalDrives(shares);
@@ -219,18 +203,6 @@ static int ExportLibrary(const std::vector<std::string>& params)
     {
       KODI::VIDEO::LIBRARY::ExportToXML(path, singleFile, thumbs, actorThumbs, overwrite);
     }
-    else
-    {
-      CLibExportSettings settings;
-      // ELIBEXPORT_SINGLEFILE, ELIBEXPORT_ALBUMS + ELIBEXPORT_ALBUMARTISTS by default
-      settings.SetPath(path);
-      if (!singleFile)
-        settings.SetExportType(ELIBEXPORT_TOLIBRARYFOLDER);
-      settings.SetArtwork(thumbs);
-      settings.SetOverwrite(overwrite);
-      // Export music library (not showing progress dialog)
-      CMusicLibraryQueue::GetInstance().ExportLibrary(settings, false);
-    }
   }
 
   return 0;
@@ -288,17 +260,9 @@ static int ExportLibrary2(const std::vector<std::string>& params)
     else if (StringUtils::EqualsNoCase(params[i], "actorthumbs"))
       settings.AddItem(ELIBEXPORT_ACTORTHUMBS);
   }
-  if (StringUtils::EqualsNoCase(params[0], "music"))
-  {
-    // Export music library (not showing progress dialog)
-    CMusicLibraryQueue::GetInstance().ExportLibrary(settings, false);
-  }
-  else
-  {
-    KODI::VIDEO::LIBRARY::ExportToXML(
-        settings.GetPath(), settings.IsSingleFile(), settings.IsArtwork(),
-        settings.IsItemExported(ELIBEXPORT_ACTORTHUMBS), settings.IsOverwrite());
-  }
+  KODI::VIDEO::LIBRARY::ExportToXML(
+      settings.GetPath(), settings.IsSingleFile(), settings.IsArtwork(),
+      settings.IsItemExported(ELIBEXPORT_ACTORTHUMBS), settings.IsOverwrite());
   return 0;
 }
 
@@ -313,16 +277,7 @@ static int UpdateLibrary(const std::vector<std::string>& params)
   bool userInitiated = true;
   if (params.size() > 2)
     userInitiated = StringUtils::EqualsNoCase(params[2], "true");
-  if (StringUtils::EqualsNoCase(params[0], "music"))
-  {
-    if (CMusicLibraryQueue::GetInstance().IsScanningLibrary())
-      CMusicLibraryQueue::GetInstance().StopLibraryScanning();
-    else
-      CMusicLibraryQueue::GetInstance().ScanLibrary(params.size() > 1 ? params[1] : "",
-                                                    MUSIC_INFO::CMusicInfoScanner::SCAN_NORMAL,
-                                                    userInitiated);
-  }
-  else if (StringUtils::EqualsNoCase(params[0], "video"))
+  if (StringUtils::EqualsNoCase(params[0], "video"))
   {
     if (CVideoLibraryQueue::GetInstance().IsScanningLibrary())
       CVideoLibraryQueue::GetInstance().StopLibraryScanning();
@@ -349,46 +304,10 @@ static int SearchVideoLibrary(const std::vector<std::string>& params)
  *  \params params The parameters.
  *  \details params[0] = "artist id"
  */
-static int RefreshArtist(const std::vector<std::string>& params)
-{
-  // Checking if the artist id is passed
-  if (params.empty())
-    return -1;
-
-  // Set the artist id on the musicdb url
-  CMusicDbUrl musicUrl;
-  if (!musicUrl.FromString(KODI::MUSIC::DB_PATH::ARTISTS))
-    return -1;
-  musicUrl.AddOption("artistid", params.front());
-
-  // Start rescraping additional information for the given artist
-  CMusicLibraryQueue::GetInstance().StartScan(ADDON::ContentType::ARTISTS, musicUrl.ToString(),
-                                              true);
-  return 0;
-}
-
 /*! \brief Rescrapes additional information for a given album
  *  \params params The parameters.
  *  \details params[0] = "album id"
  */
-static int RefreshAlbum(const std::vector<std::string>& params)
-{
-  // Checking if the album id is passed
-  if (params.empty())
-    return -1;
-
-  // Set the album id on the musicdb url
-  CMusicDbUrl musicUrl;
-  if (!musicUrl.FromString(KODI::MUSIC::DB_PATH::ALBUMS))
-    return -1;
-  musicUrl.AddOption("albumid", params.front());
-
-  // Start rescraping additional information for the given album
-  CMusicLibraryQueue::GetInstance().StartScan(ADDON::ContentType::ALBUMS, musicUrl.ToString(),
-                                              true);
-  return 0;
-}
-
 // Note: For new Texts with comma add a "\" before!!! Is used for table text.
 //
 /// \page page_List_of_built_in_functions
@@ -468,9 +387,5 @@ CBuiltins::CommandMap CLibraryBuiltins::GetOperations() const
           {"exportlibrary2", {"Export the video/music library", 1, ExportLibrary2}},
           {"updatelibrary", {"Update the selected library (music or video)", 1, UpdateLibrary}},
           {"videolibrary.search",
-           {"Brings up a search dialog which will search the library", 0, SearchVideoLibrary}},
-          {"musiclibrary.refreshartist",
-           {"Rescrapes additional information for a given artist", 1, RefreshArtist}},
-          {"musiclibrary.refreshalbum",
-           {"Rescrapes additional information for a given album", 1, RefreshAlbum}}};
+           {"Brings up a search dialog which will search the library", 0, SearchVideoLibrary}}};
 }

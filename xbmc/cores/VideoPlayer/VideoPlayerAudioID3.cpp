@@ -15,7 +15,6 @@
 #include "application/Application.h"
 #include "filesystem/File.h"
 #include "guilib/GUIComponent.h"
-#include "music/tags/MusicInfoTag.h"
 #include "utils/ArtTypes.h"
 #include "utils/Digest.h"
 #include "utils/StringUtils.h"
@@ -196,146 +195,18 @@ void CVideoPlayerAudioID3::ProcessID3(const unsigned char* data, unsigned int le
   }
 }
 
-void CVideoPlayerAudioID3::ProcessID3v1(const ID3v1::Tag* tag) const
+void CVideoPlayerAudioID3::ProcessID3v1(const ID3v1::Tag* /*tag*/) const
 {
-  if (tag != nullptr && !tag->isEmpty())
-  {
-    MUSIC_INFO::CMusicInfoTag* currentMusic = g_application.CurrentFileItem().GetMusicInfoTag();
-    if (currentMusic)
-    {
-      bool changed = false;
-
-      const String title = tag->title();
-      if (!title.isEmpty())
-      {
-        currentMusic->SetTitle(title.to8Bit(true));
-        changed = true;
-      }
-
-      const String artist = tag->artist();
-      if (!artist.isEmpty())
-      {
-        currentMusic->SetArtist(artist.to8Bit(true));
-        changed = true;
-      }
-
-      const String album = tag->album();
-      if (!album.isEmpty())
-      {
-        currentMusic->SetAlbum(album.to8Bit(true));
-        changed = true;
-      }
-
-      const String comment = tag->comment();
-      if (!comment.isEmpty())
-      {
-        currentMusic->SetComment(comment.to8Bit(true));
-        changed = true;
-      }
-
-      const String genre = tag->genre();
-      if (!genre.isEmpty())
-      {
-        currentMusic->SetGenre(genre.to8Bit(true));
-        changed = true;
-      }
-
-      const unsigned int year = tag->year();
-      if (year != 0)
-      {
-        currentMusic->SetYear(year);
-        changed = true;
-      }
-
-      const unsigned int track = tag->track();
-      if (track != 0)
-      {
-        currentMusic->SetTrackNumber(track);
-        changed = true;
-      }
-
-      if (changed)
-        CServiceBroker::GetGUI()->GetInfoManager().SetCurrentItem(g_application.CurrentFileItem());
-    }
-  }
 }
 
 void CVideoPlayerAudioID3::ProcessID3v2(const ID3v2::Tag* tag)
 {
   if (tag != nullptr && !tag->isEmpty())
   {
-    MUSIC_INFO::CMusicInfoTag* currentMusic = g_application.CurrentFileItem().GetMusicInfoTag();
-    if (currentMusic)
+    const ID3v2::FrameListMap& frameListMap = tag->frameListMap();
+    for (const auto& it : frameListMap)
     {
-      bool changed = false;
-
-      const ID3v2::FrameListMap& frameListMap = tag->frameListMap();
-      for (const auto& it : frameListMap)
-      {
-        if (!it.second.isEmpty())
-        {
-          if (it.first == "TIT2")
-          {
-            currentMusic->SetTitle(it.second.front()->toString().to8Bit(true));
-            changed = true;
-          }
-
-          else if (it.first == "TPE1")
-          {
-            currentMusic->SetArtist(GetID3v2StringList(it.second), true);
-            changed = true;
-          }
-
-          else if (it.first == "TALB")
-          {
-            currentMusic->SetAlbum(it.second.front()->toString().to8Bit(true));
-            changed = true;
-          }
-
-          else if (it.first == "COMM")
-          {
-            // Loop through and look for the main (no description) comment
-            for (const auto& ct : it.second)
-            {
-              auto commentsFrame = dynamic_cast<const ID3v2::CommentsFrame*>(ct);
-              if (commentsFrame && commentsFrame->description().isEmpty())
-              {
-                currentMusic->SetComment(commentsFrame->text().to8Bit(true));
-                changed = true;
-                break;
-              }
-            }
-          }
-
-          else if (it.first == "TCON")
-          {
-            currentMusic->SetGenre(GetID3v2StringList(it.second));
-            changed = true;
-          }
-
-          else if (it.first == "TYER")
-          {
-            currentMusic->SetYear(static_cast<int>(
-                strtol(it.second.front()->toString().toCString(true), nullptr, 10)));
-            changed = true;
-          }
-
-          else if (it.first == "TRCK")
-          {
-            currentMusic->SetTrackNumber(static_cast<int>(
-                strtol(it.second.front()->toString().toCString(true), nullptr, 10)));
-            changed = true;
-          }
-
-          else if (it.first == "APIC")
-          {
-            if (ProcessID3v2Picture(it.second))
-              changed = true;
-          }
-        }
-      }
-
-      if (changed)
+      if (!it.second.isEmpty() && it.first == "APIC" && ProcessID3v2Picture(it.second))
         CServiceBroker::GetGUI()->GetInfoManager().SetCurrentItem(g_application.CurrentFileItem());
     }
   }

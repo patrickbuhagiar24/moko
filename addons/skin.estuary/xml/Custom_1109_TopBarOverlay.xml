@@ -92,26 +92,12 @@
 				<visible>VideoPlayer.Content(LiveTV)</visible>
 				<control type="group">
 					<visible>Player.SeekEnabled + VideoPlayer.HasEPG</visible>
-					<include content="PVRProgress">
-						<param name="ts_bar_top" value="55"/>
-						<param name="epg_bar_top" value="63"/>
-						<param name="ts_bar_height" value="8"/>
-						<param name="epg_bar_height" value="8"/>
-					</include>
 				</control>
 				<control type="group">
 					<visible>Player.SeekEnabled + !VideoPlayer.HasEPG</visible>
-					<include content="PVRProgress">
-						<param name="ts_bar_top" value="55"/>
-						<param name="ts_bar_height" value="16"/>
-					</include>
 				</control>
 				<control type="group">
 					<visible>!Player.SeekEnabled + VideoPlayer.HasEPG</visible>
-					<include content="PVRProgress">
-						<param name="epg_bar_top" value="55"/>
-						<param name="epg_bar_height" value="16"/>
-					</include>
 				</control>
 			</control>
 			<control type="slider">

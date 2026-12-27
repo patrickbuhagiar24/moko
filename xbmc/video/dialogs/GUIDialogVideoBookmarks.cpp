@@ -23,7 +23,7 @@
 #include "input/actions/Action.h"
 #include "input/actions/ActionIDs.h"
 #include "messaging/ApplicationMessenger.h"
-#include "pictures/Picture.h"
+#include "Picture.h"
 #include "profiles/ProfileManager.h"
 #include "rendering/capture/CaptureConvert.h"
 #include "rendering/capture/CaptureHandle.h"

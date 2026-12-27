@@ -16,7 +16,6 @@ set(SOURCES Addon.cpp
             FontResource.cpp
             FilesystemInstaller.cpp
             GameResource.cpp
-            ImageDecoder.cpp
             ImageResource.cpp
             LanguageResource.cpp
             SkinResource.cpp
@@ -26,7 +25,6 @@ set(SOURCES Addon.cpp
             Scraper.cpp
             ScreenSaver.cpp
             Service.cpp
-            ShaderPreset.cpp
             Skin.cpp
             UISoundsResource.cpp
             VFSEntry.cpp
@@ -58,7 +56,6 @@ set(HEADERS Addon.h
             IAddonManagerCallback.h
             IAddonSupportCheck.h
             IAddonSupportList.h
-            ImageDecoder.h
             ImageResource.h
             LanguageResource.h
             SkinResource.h
@@ -69,7 +66,6 @@ set(HEADERS Addon.h
             Scraper.h
             ScreenSaver.h
             Service.h
-            ShaderPreset.h
             Skin.h
             UISoundsResource.h
             VFSEntry.h

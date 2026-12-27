@@ -43,18 +43,13 @@
 #include "messaging/ApplicationMessenger.h"
 #include "messaging/ThreadMessage.h"
 #include "messaging/helpers/DialogOKHelper.h"
-#include "music/MusicFileItemClassify.h"
 #include "network/Network.h"
-#include "pictures/SlideShowDelegator.h"
 #include "playlists/PlayList.h"
 #include "playlists/PlayListFileItemClassify.h"
 #include "playlists/PlayListTypes.h"
 #include "powermanagement/PowerManager.h"
 #include "profiles/Profile.h"
 #include "profiles/ProfileManager.h"
-#include "pvr/PVRManager.h"
-#include "pvr/guilib/PVRGUIActionsPowerManagement.h"
-#include "pvr/guilib/PVRGUIActionsRecordings.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/Settings.h"
@@ -94,10 +89,7 @@ public:
 
   bool HandlePlaycountIncremented() const
   {
-    return m_item.GetProperty(ITEM::PROPERTY::PLAYCOUNT_INCREMENTED).asBoolean(false) &&
-           m_item.IsPVRRecording() &&
-           CServiceBroker::GetPVRManager().Get<PVR::GUI::Recordings>().ProcessDeleteAfterWatch(
-               m_item);
+    return false;
   }
 
 private:
@@ -143,7 +135,7 @@ MEDIA::Streams PlayingStreams(const CFileItem& item)
 {
   const PLAYLIST::Id id = CServiceBroker::GetPlaylistPlayer().GetCurrentPlaylist();
   if (id == PLAYLIST::Id::TYPE_NONE)
-    return MUSIC::IsAudio(item) ? MEDIA::Streams::Audio : MEDIA::Streams::Video;
+    return (item).IsAudio() ? MEDIA::Streams::Audio : MEDIA::Streams::Video;
   return PLAYLIST::StreamsFromId(id);
 }
 } // unnamed namespace
@@ -208,10 +200,7 @@ void CApplicationMessageHandling::OnApplicationMessage(MESSAGING::ThreadMessage*
   uint32_t msg = pMsg->dwMessage;
   if (msg == TMSG_SYSTEM_POWERDOWN)
   {
-    if (CServiceBroker::GetPVRManager().Get<PVR::GUI::PowerManagement>().CanSystemPowerdown())
       msg = pMsg->param1; // perform requested shutdown action
-    else
-      return; // no shutdown
   }
 
   const auto appPlayer = m_app.GetComponent<CApplicationPlayer>();
@@ -401,93 +390,6 @@ void CApplicationMessageHandling::OnApplicationMessage(MESSAGING::ThreadMessage*
       CBuiltins::GetInstance().Execute(pMsg->strParam);
       break;
 
-    case TMSG_PICTURE_SHOW:
-    {
-      CSlideShowDelegator& slideShow = CServiceBroker::GetSlideShowDelegator();
-
-      // stop playing file
-      if (appPlayer->IsPlayingVideo() || appPlayer->HasNextVideo())
-        m_app.StopPlaying();
-
-      if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_FULLSCREEN_VIDEO)
-        CServiceBroker::GetGUI()->GetWindowManager().PreviousWindow();
-
-      const auto appPower = m_app.GetComponent<CApplicationPowerHandling>();
-      appPower->ResetScreenSaver();
-      appPower->WakeUpScreenSaverAndDPMS();
-
-      if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() != WINDOW_SLIDESHOW)
-        CServiceBroker::GetGUI()->GetWindowManager().ActivateWindow(WINDOW_SLIDESHOW);
-      if (URIUtils::IsZIP(pMsg->strParam) || URIUtils::IsRAR(pMsg->strParam)) // actually a cbz/cbr
-      {
-        CFileItemList items;
-        CURL pathToUrl;
-        if (URIUtils::IsZIP(pMsg->strParam))
-          pathToUrl = URIUtils::CreateArchivePath("zip", CURL(pMsg->strParam), "");
-        else
-          pathToUrl = URIUtils::CreateArchivePath("rar", CURL(pMsg->strParam), "");
-
-        CUtil::GetRecursiveListing(
-            pathToUrl.Get(), items,
-            CServiceBroker::GetFileExtensionProvider().GetPictureExtensions(),
-            XFILE::DIR_FLAG_NO_FILE_DIRS);
-        if (!items.IsEmpty())
-        {
-          slideShow.Reset();
-          for (const auto& item : items)
-          {
-            slideShow.Add(item.get());
-          }
-          slideShow.Select(items[0]->GetPath());
-        }
-      }
-      else
-      {
-        CFileItem item(pMsg->strParam, false);
-        slideShow.Reset();
-        slideShow.Add(&item);
-        slideShow.Select(pMsg->strParam);
-      }
-    }
-    break;
-
-    case TMSG_PICTURE_SLIDESHOW:
-    {
-      CSlideShowDelegator& slideShow = CServiceBroker::GetSlideShowDelegator();
-
-      if (appPlayer->IsPlayingVideo() || appPlayer->HasNextVideo())
-        m_app.StopPlaying();
-
-      slideShow.Reset();
-
-      CFileItemList items;
-      std::string strPath = pMsg->strParam;
-      std::string extensions = CServiceBroker::GetFileExtensionProvider().GetPictureExtensions();
-      if (pMsg->param1)
-        extensions += "|.tbn";
-      CUtil::GetRecursiveListing(strPath, items, extensions);
-
-      if (!items.IsEmpty())
-      {
-        for (const auto& item : items)
-          slideShow.Add(item.get());
-        slideShow.StartSlideShow(); //Start the slideshow!
-      }
-
-      if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() != WINDOW_SLIDESHOW)
-      {
-        if (items.IsEmpty())
-        {
-          CServiceBroker::GetSettingsComponent()->GetSettings()->SetString(
-              CSettings::SETTING_SCREENSAVER_MODE, "screensaver.xbmc.builtin.dim");
-          m_app.GetComponent<CApplicationPowerHandling>()->ActivateScreenSaver();
-        }
-        else
-          CServiceBroker::GetGUI()->GetWindowManager().ActivateWindow(WINDOW_SLIDESHOW);
-      }
-    }
-    break;
-
     case TMSG_LOADPROFILE:
     {
       const int profile = pMsg->param1;
@@ -563,8 +465,6 @@ void CApplicationMessageHandling::OnApplicationMessage(MESSAGING::ThreadMessage*
 
 bool CApplicationMessageHandling::OnMessage(const CGUIMessage& message)
 {
-  auto& pvrManager{CServiceBroker::GetPVRManager()};
-
   switch (message.GetMessage())
   {
     case GUI_MSG_NOTIFY_ALL:
@@ -631,7 +531,6 @@ bool CApplicationMessageHandling::OnMessage(const CGUIMessage& message)
           std::make_shared<CFileItem>(*std::static_pointer_cast<CFileItem>(message.GetItem())));
       m_app.ResetPlayerEvent();
 
-      pvrManager.OnPlaybackStarted(m_app.CurrentFileItem());
 
       PLAYLIST::CPlayList playList = CServiceBroker::GetPlaylistPlayer().GetPlaylist(
           CServiceBroker::GetPlaylistPlayer().GetCurrentPlaylist());
@@ -705,7 +604,7 @@ bool CApplicationMessageHandling::OnMessage(const CGUIMessage& message)
       const auto appPlayer = m_app.GetComponent<CApplicationPlayer>();
       if (!VIDEO::IsVideo(file) && appPlayer->IsPlayingVideo())
         bNothingToQueue = true;
-      else if ((!MUSIC::IsAudio(file) || VIDEO::IsVideo(file)) && appPlayer->IsPlayingAudio())
+      else if ((!(file).IsAudio() || VIDEO::IsVideo(file)) && appPlayer->IsPlayingAudio())
         bNothingToQueue = true;
 
       if (bNothingToQueue)
@@ -768,7 +667,6 @@ bool CApplicationMessageHandling::OnMessage(const CGUIMessage& message)
     {
       ScheduleSkinReloadAfterPlayback();
 
-      pvrManager.OnPlaybackStopped(m_app.CurrentFileItem());
       CServiceBroker::GetFavouritesService().OnPlaybackStopped(m_app.CurrentFileItem());
 
       CServiceBroker::GetAnnouncementManager()->Announce(ANNOUNCEMENT::PlayerEvent{
@@ -792,7 +690,6 @@ bool CApplicationMessageHandling::OnMessage(const CGUIMessage& message)
     {
       ScheduleSkinReloadAfterPlayback();
 
-      pvrManager.OnPlaybackEnded(m_app.CurrentFileItem());
       CServiceBroker::GetFavouritesService().OnPlaybackEnded(m_app.CurrentFileItem());
 
       CServiceBroker::GetAnnouncementManager()->Announce(ANNOUNCEMENT::PlayerEvent{
@@ -919,8 +816,7 @@ bool CApplicationMessageHandling::OnMessage(const CGUIMessage& message)
 
     case GUI_MSG_PLAYBACK_ERROR:
       // The slideshow skips a video that won't play
-      if (!CServiceBroker::GetGUI()->GetWindowManager().IsWindowActive(WINDOW_SLIDESHOW))
-        MESSAGING::HELPERS::ShowOKDialogText(CVariant{16026}, CVariant{16027});
+      MESSAGING::HELPERS::ShowOKDialogText(CVariant{16026}, CVariant{16027});
       return true;
 
     case GUI_MSG_PLAYLISTPLAYER_STARTED:

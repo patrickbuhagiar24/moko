@@ -15,7 +15,6 @@
 #include "media/LibraryQuery.h"
 #include "media/LibraryQueryType.h"
 #include "media/MediaSection.h"
-#include "music/MusicLibraryQuery.h"
 #include "utils/StringUtils.h"
 #include "utils/URIUtils.h"
 #include "utils/XBMCTinyXML2.h"
@@ -50,8 +49,7 @@ TEST(TestLibraryPaths, EveryPathIsAShippedNode)
   for (const char* path : {MEDIA::LIBRARY_PATH::VIDEO, MEDIA::LIBRARY_PATH::VIDEO_FLAT,
                            MEDIA::LIBRARY_PATH::VIDEO_FILES, MEDIA::LIBRARY_PATH::MOVIE_TITLES,
                            MEDIA::LIBRARY_PATH::TVSHOW_TITLES, MEDIA::LIBRARY_PATH::MUSICVIDEOS,
-                           MEDIA::LIBRARY_PATH::MUSICVIDEO_TITLES, MEDIA::LIBRARY_PATH::MUSIC,
-                           MEDIA::LIBRARY_PATH::MUSIC_FILES, MEDIA::LIBRARY_PATH::MUSIC_PLAYLISTS})
+                           MEDIA::LIBRARY_PATH::MUSICVIDEO_TITLES})
     EXPECT_TRUE(IsShippedNode(path)) << path;
 }
 
@@ -92,11 +90,9 @@ TEST(TestLibraryPaths, EveryShippedFilterNodeIsAQueryItsLibraryCanList)
     }
     for (const MEDIA::LIBRARY_QUERY::Source& source : MEDIA::LIBRARY_QUERY::SourcesOf(*type))
     {
-      EXPECT_TRUE(source.section == MEDIA::MediaSection::MUSIC
-                      ? MUSIC::LIBRARY_QUERY::ListingPath(source.itemType, query.GetGroup())
-                      : VIDEO::LIBRARY_QUERY::ListingPath(source.itemType, query.GetGroup()))
+      EXPECT_TRUE(MEDIA::LIBRARY_QUERY::ListingPath(source, query.GetGroup()))
           << path << " groups by what its library has no list of";
     }
   }
-  EXPECT_GE(filters, 40) << "the walk found fewer filter nodes than are shipped";
+  EXPECT_GE(filters, 27) << "the walk found fewer filter nodes than are shipped";
 }

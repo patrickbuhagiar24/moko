@@ -13,7 +13,6 @@
 #include "addons/AddonManager.h"
 #include "addons/AudioDecoder.h"
 #include "addons/ExtsMimeSupportList.h"
-#include "addons/ImageDecoder.h"
 #include "addons/addoninfo/AddonInfo.h"
 #include "addons/addoninfo/AddonType.h"
 #include "settings/AdvancedSettings.h"
@@ -32,7 +31,7 @@
 using namespace ADDON;
 using namespace KODI::ADDONS;
 
-constexpr std::array ADDON_TYPES{AddonType::VFS, AddonType::IMAGEDECODER, AddonType::AUDIODECODER};
+constexpr std::array ADDON_TYPES{AddonType::VFS, AddonType::AUDIODECODER};
 
 void CFileExtensionProvider::Initialize(ADDON::CAddonMgr& addonManager)
 {
@@ -186,8 +185,7 @@ std::string CFileExtensionProvider::GetPictureExtensions() const
                        [this]()
                        {
                          return m_advancedSettings->m_pictureExtensions + '|' +
-                                GetAddonExtensions(AddonType::VFS) + '|' +
-                                GetAddonExtensions(AddonType::IMAGEDECODER);
+                                GetAddonExtensions(AddonType::VFS);
                        });
 }
 
@@ -324,9 +322,6 @@ bool CFileExtensionProvider::CanOperateExtension(const std::string& path)
         case AddonType::AUDIODECODER:
           supportList.emplace_back(new CAudioDecoder(addonInfo.second));
           break;
-        case AddonType::IMAGEDECODER:
-          supportList.emplace_back(new CImageDecoder(addonInfo.second, ""));
-          break;
         default:
           break;
       }
@@ -396,7 +391,7 @@ void CFileExtensionProvider::SetAddonExtensions(AddonType type)
   std::vector<std::string> extensions;
   std::vector<std::string> fileFolderExtensions;
 
-  if (type == AddonType::AUDIODECODER || type == AddonType::IMAGEDECODER)
+  if (type == AddonType::AUDIODECODER)
   {
     auto addonInfos = CServiceBroker::GetExtsMimeSupportList().GetSupportedAddonInfos(
         CExtsMimeSupportList::FilterSelect::all);

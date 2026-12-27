@@ -45,10 +45,6 @@ KODI_CONSTRUCT(XBMCAddon::xbmc, Monitor)
 KODI_CONSTRUCT(XBMCAddon::xbmc, Keyboard)
 KODI_CONSTRUCT(XBMCAddon::xbmc, PlayList)
 KODI_CONSTRUCT(XBMCAddon::xbmc, RenderCapture)
-KODI_CONSTRUCT(XBMCAddon::xbmc, InfoTagGame)
-KODI_CONSTRUCT(XBMCAddon::xbmc, InfoTagMusic)
-KODI_CONSTRUCT(XBMCAddon::xbmc, InfoTagPicture)
-KODI_CONSTRUCT(XBMCAddon::xbmc, InfoTagRadioRDS)
 KODI_CONSTRUCT(XBMCAddon::xbmc, InfoTagVideo)
 KODI_CONSTRUCT(XBMCAddon::xbmc, Actor)
 KODI_CONSTRUCT(XBMCAddon::xbmc, VideoStreamDetail)
@@ -64,7 +60,7 @@ namespace XBMCAddon { namespace xbmc { class PlayList; class Actor; class Conten
 // mints "InfoTagVideo", which matches nothing any module registers, and the
 // getter silently returns an opaque object that also never refcounts.
 namespace XBMCAddon { namespace xbmc {
-  class InfoTagVideo; class InfoTagMusic; class InfoTagGame; class InfoTagRadioRDS;
+  class InfoTagVideo;
   class ContentGeometry;
 } }
 %traits_swigtype(XBMCAddon::xbmc::PlayList);
@@ -101,10 +97,6 @@ namespace XBMCAddon { namespace xbmc {
 
 %include "interfaces/legacy/RenderCapture.h"
 
-%include "interfaces/legacy/InfoTagGame.h"
-%include "interfaces/legacy/InfoTagMusic.h"
-%include "interfaces/legacy/InfoTagPicture.h"
-%include "interfaces/legacy/InfoTagRadioRDS.h"
 %include "interfaces/legacy/InfoTagVideo.h"
 %include "interfaces/legacy/Keyboard.h"
 // -builtin dispatches these through type slots; a method merely named __len__

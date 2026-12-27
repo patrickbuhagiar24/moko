@@ -11,9 +11,7 @@
 #include "FileItem.h"
 #include "FileItemList.h"
 #include "URL.h"
-#include "music/MusicFileItemClassify.h"
 #include "playlists/PlayListFactory.h"
-#include "pvr/PVRItem.h"
 #include "utils/ItemProperties.h"
 #include "utils/URIUtils.h"
 #include "utils/Variant.h"
@@ -44,7 +42,7 @@ std::optional<Type> TypeSaidBy(const CFileItemList& items)
 {
   if (std::ranges::any_of(items, [](const auto& item) { return VIDEO::IsVideo(*item); }))
     return Video;
-  if (std::ranges::any_of(items, [](const auto& item) { return MUSIC::IsAudio(*item); }))
+  if (std::ranges::any_of(items, [](const auto& item) { return item->IsAudio(); }))
     return Audio;
   return std::nullopt;
 }
@@ -69,14 +67,11 @@ Type TypeFor(const CFileItem& item)
 
 std::optional<MEDIA::Streams> StreamsOf(const CFileItem& item)
 {
-  // a PVR item answers from its tag: a radio channel or recording can carry a video stream
-  if (item.IsPVRChannel() || item.IsPVRRecording() || item.IsEPG())
-    return PVR::CPVRItem(item).IsRadio() ? MEDIA::Streams::Audio : MEDIA::Streams::VideoAndAudio;
   if (item.IsPicture())
     return MEDIA::Streams::Video;
-  if (VIDEO::IsVideo(item) || item.HasGameInfoTag())
+  if (VIDEO::IsVideo(item))
     return MEDIA::Streams::VideoAndAudio;
-  if (MUSIC::IsAudio(item))
+  if ((item).IsAudio())
     return MEDIA::Streams::Audio;
   return std::nullopt;
 }
@@ -88,9 +83,7 @@ bool YieldsNoEntries(const CFileItem& item)
 
 bool HoldsEntries(const CFileItem& item)
 {
-  // a game's list of discs is known by its tag; IsGame() would also claim any .m3u that some
-  // installable emulator accepts
-  return IsSmartPlayList(item) || (IsPlayList(item) && !item.HasGameInfoTag());
+  return IsSmartPlayList(item) || IsPlayList(item);
 }
 
 bool CanBeEntry(const CFileItem& item)

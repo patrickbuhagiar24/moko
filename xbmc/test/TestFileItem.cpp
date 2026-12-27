@@ -14,9 +14,6 @@
 #include "filesystem/Directory.h"
 #include "language/LanguageLoader.h"
 #include "media/MediaType.h"
-#include "music/Artist.h"
-#include "music/Song.h"
-#include "music/tags/MusicInfoTag.h"
 #include "platform/Filesystem.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
@@ -1112,20 +1109,6 @@ TEST(TestFileItem, SetFromVideoInfoTagKeepsThePathOfAnItem)
   EXPECT_FALSE(newItem.IsFolder());
 }
 
-TEST(TestFileItem, SetFromSongKeepsThePathOfAnItem)
-{
-  CSong song;
-  song.idSong = 1;
-  song.strFileName = "/music/song.mp3";
-
-  CFileItem item{"/music/song.mp3", false};
-  item.SetFromSong(song);
-  EXPECT_EQ("/music/song.mp3", item.GetPath());
-
-  const CFileItem newItem{song};
-  EXPECT_EQ("musicdb://songs/1.mp3", newItem.GetPath());
-}
-
 TEST(TestFileItem, GetSubtitleAnchorPathUsesDynPathForRegularFiles)
 {
   CFileItem item{"/local/path/video.mkv", false};
@@ -1200,19 +1183,6 @@ TEST(TestFileItem, VideoTagUnderAnotherPath)
   EXPECT_EQ(CFileItem{tag}.GetMimeType(), item.GetMimeType());
   EXPECT_EQ(CFileItem{tag}.GetArt(KODI::ART::TYPE::ICON), item.GetArt(KODI::ART::TYPE::ICON));
   EXPECT_EQ("/movies/movie.mkv", item.GetVideoInfoTag()->m_strFileNameAndPath);
-}
-
-TEST(TestFileItem, ArtistUnderAPath)
-{
-  CArtist artist;
-  artist.strArtist = "Artist";
-
-  const CFileItem item{"musicdb://artists/1/", artist};
-
-  EXPECT_EQ("musicdb://artists/1/", item.GetPath());
-  EXPECT_EQ("Artist", item.GetLabel());
-  EXPECT_TRUE(item.IsFolder());
-  EXPECT_EQ("Artist", item.GetMusicInfoTag()->GetArtistString());
 }
 
 TEST(TestFileItem, CopyUnderAnotherPath)
@@ -1424,12 +1394,12 @@ TEST(TestFileItemList, StackSkipsUnchangedFolders)
 
 TEST(TestFileItemList, UpdateItemLeavesTheParentFolderItemAlone)
 {
-  CFileItemList items("musicdb://artists/1/2/");
-  auto parent{std::make_shared<CFileItem>("musicdb://artists/1/", true)};
+  CFileItemList items("videodb://movies/1/2/");
+  auto parent{std::make_shared<CFileItem>("videodb://movies/1/", true)};
   parent->SetLabel("..");
   items.Add(parent);
 
-  CFileItem artist{"musicdb://artists/1/", true};
+  CFileItem artist{"videodb://movies/1/", true};
   artist.SetLabel("Artist");
 
   EXPECT_FALSE(items.UpdateItem(&artist));
@@ -1616,16 +1586,6 @@ TEST(TestFileItemIsSamePath, VideoDbItemResolvesThroughItsFile)
   EXPECT_TRUE(Same(dbItem, MakeItem("/shows/s01e05.mkv")));
   EXPECT_TRUE(Same(MakeItem("/shows/s01e05.mkv"), dbItem));
   EXPECT_FALSE(Same(dbItem, MakeItem("/shows/s01e06.mkv")));
-}
-
-TEST(TestFileItemIsSamePath, MusicDbItemResolvesThroughItsFile)
-{
-  CFileItem dbItem{MakeItem("musicdb://songs/12")};
-  dbItem.GetMusicInfoTag()->SetURL("/music/a.mp3");
-
-  EXPECT_TRUE(Same(dbItem, MakeItem("/music/a.mp3")));
-  EXPECT_TRUE(Same(MakeItem("/music/a.mp3"), dbItem));
-  EXPECT_FALSE(Same(dbItem, MakeItem("/music/b.mp3")));
 }
 
 TEST(TestFileItemIsSamePath, AResolvedDiscIsTheDiscItWasResolvedFrom)

@@ -14,7 +14,6 @@
 #include "Util.h"
 #include "favourites/FavouritesURL.h"
 #include "input/WindowTranslator.h"
-#include "music/MusicFileItemClassify.h"
 #include "profiles/ProfileManager.h"
 #include "settings/SettingsComponent.h"
 #include "utils/ArtTypes.h"
@@ -85,7 +84,7 @@ bool IsMediasourceOfFavItemUnlocked(const std::shared_ptr<CFileItem>& item)
 
       return false;
     }
-    else if (MUSIC::IsAudio(itemToCheck))
+    else if ((itemToCheck).IsAudio())
     {
       if (!profileManager->GetCurrentProfile().musicLocked())
         return g_passwordManager.IsMediaFileUnlocked(MediaSection::MUSIC, itemToCheck.GetPath());
@@ -277,7 +276,6 @@ std::shared_ptr<CFileItem> CFavouritesService::GetFavourite(const CFileItem& ite
 
   const CFavouritesURL favURL{item, contextWindow};
   const bool isVideoDb{URIUtils::IsVideoDb(favURL.GetTarget())};
-  const bool isMusicDb{URIUtils::IsMusicDb(favURL.GetTarget())};
 
   for (const auto& favItem : m_favourites)
   {
@@ -295,11 +293,8 @@ std::shared_ptr<CFileItem> CFavouritesService::GetFavourite(const CFileItem& ite
       if (favItemURL.GetTarget() == favURL.GetTarget())
         return favItem;
 
-      // Check videodb and musicdb paths. Might be different strings pointing to same resource!
-      // Example: "musicdb://recentlyaddedalbums/4711/" and "musicdb://recentlyplayedalbums/4711/",
-      // both pointing to same album with db id 4711.
-      if ((isVideoDb && URIUtils::IsVideoDb(favItemURL.GetTarget())) ||
-          (isMusicDb && URIUtils::IsMusicDb(favItemURL.GetTarget())))
+      // Check videodb paths. Might be different strings pointing to same resource!
+      if (isVideoDb && URIUtils::IsVideoDb(favItemURL.GetTarget()))
       {
         const std::shared_ptr<CFileItem> targetItem{ResolveFavourite(*favItem)};
         if (targetItem && targetItem->IsSamePath(&item))

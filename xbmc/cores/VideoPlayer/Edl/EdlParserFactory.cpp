@@ -11,7 +11,6 @@
 #include "EdlParsers/BeyondTVParser.h"
 #include "EdlParsers/ComskipParser.h"
 #include "EdlParsers/EdlFileParser.h"
-#include "EdlParsers/PvrEdlParser.h"
 #include "EdlParsers/VideoReDoParser.h"
 #include "FileItem.h"
 #include "utils/URIUtils.h"
@@ -34,11 +33,6 @@ std::vector<std::unique_ptr<IEdlParser>> CEdlParserFactory::GetEdlParsersForItem
       parsers.emplace_back(std::make_unique<CEdlFileParser>());
     parsers.emplace_back(std::make_unique<CComskipParser>());
     parsers.emplace_back(std::make_unique<CBeyondTVParser>());
-  }
-  else
-  {
-    // Metadata-based parsers for other items (PVR, streams, etc.)
-    parsers.emplace_back(std::make_unique<CPvrEdlParser>());
   }
 
   return parsers;

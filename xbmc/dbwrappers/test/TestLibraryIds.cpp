@@ -8,7 +8,6 @@
 
 #include "dbwrappers/test/DatabaseTestUtils.h"
 #include "filesystem/File.h"
-#include "music/MusicDatabase.h"
 #include "utils/StringUtils.h"
 #include "video/VideoDatabase.h"
 #if defined(HAS_MYSQL) || defined(HAS_MARIADB)
@@ -38,10 +37,6 @@ constexpr std::array VIDEO_TABLES{
     IdTable{"genre", "genre_id"},      IdTable{"tag", "tag_id"},
 };
 
-constexpr std::array MUSIC_TABLES{
-    IdTable{"artist", "idArtist"}, IdTable{"album", "idAlbum"}, IdTable{"song", "idSong"},
-    IdTable{"genre", "idGenre"},   IdTable{"role", "idRole"},   IdTable{"source", "idSource"},
-};
 
 int InsertRow(CDatabase& db, const IdTable& table)
 {
@@ -135,7 +130,6 @@ protected:
 };
 
 using TestVideoLibraryIds = TestLibraryIds<CVideoDatabase>;
-using TestMusicLibraryIds = TestLibraryIds<CMusicDatabase>;
 
 } // unnamed namespace
 
@@ -145,20 +139,9 @@ TEST_F(TestVideoLibraryIds, ANewDatabaseNeverReusesAnId)
     ExpectADeletedIdIsNeverHandedOutAgain(m_db, table);
 }
 
-TEST_F(TestMusicLibraryIds, ANewDatabaseNeverReusesAnId)
-{
-  for (const auto& table : MUSIC_TABLES)
-    ExpectADeletedIdIsNeverHandedOutAgain(m_db, table);
-}
-
 TEST(TestLibraryIdsMigration, TheVideoRebuildKeepsRowsAndStopsIdReuse)
 {
   ExpectTheRebuildStopsIdReuse<CVideoDatabase>("MyVideosLibraryIds", VIDEO_TABLES);
-}
-
-TEST(TestLibraryIdsMigration, TheMusicRebuildKeepsRowsAndStopsIdReuse)
-{
-  ExpectTheRebuildStopsIdReuse<CMusicDatabase>("MyMusicLibraryIds", MUSIC_TABLES);
 }
 
 #if defined(HAS_MYSQL) || defined(HAS_MARIADB)
@@ -219,8 +202,4 @@ TEST(TestLibraryIdsMySql, ANewVideoDatabaseNeverReusesAnId)
   ExpectAMySqlDatabaseNeverReusesAnId<CVideoDatabase>("kodi_test_libraryids_video", VIDEO_TABLES);
 }
 
-TEST(TestLibraryIdsMySql, ANewMusicDatabaseNeverReusesAnId)
-{
-  ExpectAMySqlDatabaseNeverReusesAnId<CMusicDatabase>("kodi_test_libraryids_music", MUSIC_TABLES);
-}
 #endif

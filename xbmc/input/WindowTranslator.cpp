@@ -14,8 +14,6 @@
 #include "application/ApplicationComponents.h"
 #include "application/ApplicationPlayer.h"
 #include "guilib/WindowIDs.h"
-#include "pvr/PVRManager.h"
-#include "pvr/guilib/PVRGUIActionsChannels.h"
 #include "utils/StringUtils.h"
 #include "utils/log.h"
 
@@ -26,46 +24,17 @@
 const CWindowTranslator::WindowMapByName CWindowTranslator::WindowMappingByName = {
     {"home", WINDOW_HOME},
     {"programs", WINDOW_PROGRAMS},
-    {"pictures", WINDOW_PICTURES},
     {"filemanager", WINDOW_FILES},
     {"settings", WINDOW_SETTINGS_MENU},
-    {"music", WINDOW_MUSIC_NAV},
     {"videos", WINDOW_VIDEO_NAV},
-    {"tvchannels", WINDOW_TV_CHANNELS},
-    {"tvrecordings", WINDOW_TV_RECORDINGS},
-    {"tvguide", WINDOW_TV_GUIDE},
-    {"tvtimers", WINDOW_TV_TIMERS},
-    {"tvsearch", WINDOW_TV_SEARCH},
-    {"tvproviders", WINDOW_TV_PROVIDERS},
-    {"radiochannels", WINDOW_RADIO_CHANNELS},
-    {"radiorecordings", WINDOW_RADIO_RECORDINGS},
-    {"radioguide", WINDOW_RADIO_GUIDE},
-    {"radiotimers", WINDOW_RADIO_TIMERS},
-    {"radiosearch", WINDOW_RADIO_SEARCH},
-    {"radioproviders", WINDOW_RADIO_PROVIDERS},
     {"gamecontrollers", WINDOW_DIALOG_GAME_CONTROLLERS},
     {"gameports", WINDOW_DIALOG_GAME_PORTS},
-    {"games", WINDOW_GAMES},
-    {"pvrguidecontrols", WINDOW_DIALOG_PVR_GUIDE_CONTROLS},
-    {"pvrguideinfo", WINDOW_DIALOG_PVR_GUIDE_INFO},
-    {"pvrrecordinginfo", WINDOW_DIALOG_PVR_RECORDING_INFO},
-    {"pvrradiordsinfo", WINDOW_DIALOG_PVR_RADIO_RDS_INFO},
-    {"pvrtimersetting", WINDOW_DIALOG_PVR_TIMER_SETTING},
-    {"pvrgroupmanager", WINDOW_DIALOG_PVR_GROUP_MANAGER},
-    {"pvrchannelmanager", WINDOW_DIALOG_PVR_CHANNEL_MANAGER},
-    {"pvrguidesearch", WINDOW_DIALOG_PVR_GUIDE_SEARCH},
-    {"pvrchannelscan", WINDOW_DIALOG_PVR_CHANNEL_SCAN},
-    {"pvrupdateprogress", WINDOW_DIALOG_PVR_UPDATE_PROGRESS},
-    {"pvrosdchannels", WINDOW_DIALOG_PVR_OSD_CHANNELS},
-    {"pvrchannelguide", WINDOW_DIALOG_PVR_CHANNEL_GUIDE},
-    {"pvrosdguide", WINDOW_DIALOG_PVR_CHANNEL_GUIDE}, // backward compatibility to v17
     {"pvrosdteletext", WINDOW_DIALOG_OSD_TELETEXT},
     {"systeminfo", WINDOW_SYSTEM_INFORMATION},
     {"screencalibration", WINDOW_SCREEN_CALIBRATION},
     {"screenalignment", WINDOW_SCREEN_ALIGNMENT},
     {"systemsettings", WINDOW_SETTINGS_SYSTEM},
     {"servicesettings", WINDOW_SETTINGS_SERVICE},
-    {"pvrsettings", WINDOW_SETTINGS_MYPVR},
     {"playersettings", WINDOW_SETTINGS_PLAYER},
     {"mediasettings", WINDOW_SETTINGS_MEDIA},
     {"interfacesettings", WINDOW_SETTINGS_INTERFACE},
@@ -89,9 +58,7 @@ const CWindowTranslator::WindowMapByName CWindowTranslator::WindowMappingByName 
     {"playercontrols", WINDOW_DIALOG_PLAYER_CONTROLS},
     {"playerprocessinfo", WINDOW_DIALOG_PLAYER_PROCESS_INFO},
     {"seekbar", WINDOW_DIALOG_SEEK_BAR},
-    {"musicosd", WINDOW_DIALOG_MUSIC_OSD},
     {"addonsettings", WINDOW_DIALOG_ADDON_SETTINGS},
-    {"visualisationpresetlist", WINDOW_DIALOG_VIS_PRESET_LIST},
     {"osdcmssettings", WINDOW_DIALOG_CMS_OSD_SETTINGS},
     {"osdvideosettings", WINDOW_DIALOG_VIDEO_OSD_SETTINGS},
     {"osdaudiosettings", WINDOW_DIALOG_AUDIO_OSD_SETTINGS},
@@ -109,17 +76,13 @@ const CWindowTranslator::WindowMapByName CWindowTranslator::WindowMappingByName 
     {"smartplaylistrule", WINDOW_DIALOG_SMART_PLAYLIST_RULE},
     {"busydialog", WINDOW_DIALOG_BUSY},
     {"busydialognocancel", WINDOW_DIALOG_BUSY_NOCANCEL},
-    {"pictureinfo", WINDOW_DIALOG_PICTURE_INFO},
     {"fullscreeninfo", WINDOW_DIALOG_FULLSCREEN_INFO},
     {"sliderdialog", WINDOW_DIALOG_SLIDER},
     {"addoninformation", WINDOW_DIALOG_ADDON_INFO},
     {"subtitlesearch", WINDOW_DIALOG_SUBTITLES},
-    {"musicplaylist", WINDOW_MUSIC_PLAYLIST},
-    {"musicplaylisteditor", WINDOW_MUSIC_PLAYLIST_EDITOR},
     {"infoprovidersettings", WINDOW_DIALOG_INFOPROVIDER_SETTINGS},
     {"teletext", WINDOW_DIALOG_OSD_TELETEXT},
     {"selectdialog", WINDOW_DIALOG_SELECT},
-    {"musicinformation", WINDOW_DIALOG_MUSIC_INFO},
     {"okdialog", WINDOW_DIALOG_OK},
     {"movieinformation", WINDOW_DIALOG_VIDEO_INFO},
     {"managevideoversions", WINDOW_DIALOG_MANAGE_VIDEO_VERSIONS},
@@ -128,7 +91,6 @@ const CWindowTranslator::WindowMapByName CWindowTranslator::WindowMappingByName 
     {"fullscreenvideo", WINDOW_FULLSCREEN_VIDEO},
     {"dialogcolorpicker", WINDOW_DIALOG_COLOR_PICKER},
 
-    // Virtual window for fullscreen radio, uses WINDOW_FULLSCREEN_VIDEO as
     // fallback
     {"fullscreenlivetv", WINDOW_FULLSCREEN_LIVETV},
 
@@ -138,18 +100,9 @@ const CWindowTranslator::WindowMapByName CWindowTranslator::WindowMappingByName 
     // Live TV direct channel number input
     {"fullscreenlivetvinput", WINDOW_FULLSCREEN_LIVETV_INPUT},
 
-    // Virtual window for fullscreen radio, uses WINDOW_VISUALISATION as fallback
-    {"fullscreenradio", WINDOW_FULLSCREEN_RADIO},
 
-    // PVR Radio channel preview
-    {"fullscreenradiopreview", WINDOW_FULLSCREEN_RADIO_PREVIEW},
 
-    // PVR radio direct channel number input
-    {"fullscreenradioinput", WINDOW_FULLSCREEN_RADIO_INPUT},
 
-    {"fullscreengame", WINDOW_FULLSCREEN_GAME},
-    {"visualisation", WINDOW_VISUALISATION},
-    {"slideshow", WINDOW_SLIDESHOW},
     {"weather", WINDOW_WEATHER},
     {"screensaver", WINDOW_SCREENSAVER},
     {"videoosd", WINDOW_DIALOG_VIDEO_OSD},
@@ -165,9 +118,6 @@ const CWindowTranslator::WindowMapByName CWindowTranslator::WindowMappingByName 
     {"addon", WINDOW_ADDON_START},
     {"eventlog", WINDOW_EVENT_LOG},
     {"favouritesbrowser", WINDOW_FAVOURITES},
-    {"tvtimerrules", WINDOW_TV_TIMER_RULES},
-    {"radiotimerrules", WINDOW_RADIO_TIMER_RULES},
-    {"gameosd", WINDOW_DIALOG_GAME_OSD},
     {"gamevideofilter", WINDOW_DIALOG_GAME_VIDEO_FILTER},
     {"gamestretchmode", WINDOW_DIALOG_GAME_STRETCH_MODE},
     {"gamevolume", WINDOW_DIALOG_GAME_VOLUME},
@@ -195,14 +145,7 @@ struct FallbackWindowMapping
   int target;
 };
 
-static const std::vector<FallbackWindowMapping> FallbackWindows = {
-    {WINDOW_FULLSCREEN_LIVETV, WINDOW_FULLSCREEN_VIDEO},
-    {WINDOW_FULLSCREEN_LIVETV_INPUT, WINDOW_FULLSCREEN_LIVETV},
-    {WINDOW_FULLSCREEN_LIVETV_PREVIEW, WINDOW_FULLSCREEN_LIVETV},
-    {WINDOW_FULLSCREEN_RADIO, WINDOW_VISUALISATION},
-    {WINDOW_FULLSCREEN_RADIO_INPUT, WINDOW_FULLSCREEN_RADIO},
-    {WINDOW_FULLSCREEN_RADIO_PREVIEW, WINDOW_FULLSCREEN_RADIO},
-};
+static const std::vector<FallbackWindowMapping> FallbackWindows = {};
 } // anonymous namespace
 
 bool CWindowTranslator::WindowNameCompare::operator()(const WindowMapItem& lhs,
@@ -307,23 +250,6 @@ int CWindowTranslator::GetVirtualWindow(int windowId)
 {
   if (windowId == WINDOW_FULLSCREEN_VIDEO)
   {
-    if (g_application.CurrentFileItem().HasPVRChannelInfoTag())
-    {
-      // special casing for Live TV
-      if (CServiceBroker::GetPVRManager()
-              .Get<PVR::GUI::Channels>()
-              .GetChannelNumberInputHandler()
-              .HasChannelNumber())
-        return WINDOW_FULLSCREEN_LIVETV_INPUT;
-      else if (CServiceBroker::GetPVRManager()
-                   .Get<PVR::GUI::Channels>()
-                   .GetChannelNavigator()
-                   .IsPreview())
-        return WINDOW_FULLSCREEN_LIVETV_PREVIEW;
-      else
-        return WINDOW_FULLSCREEN_LIVETV;
-    }
-    else
     {
       const auto& components = CServiceBroker::GetAppComponents();
       const auto appPlayer = components.GetComponent<CApplicationPlayer>();
@@ -338,31 +264,12 @@ int CWindowTranslator::GetVirtualWindow(int windowId)
   }
   else if (windowId == WINDOW_VISUALISATION)
   {
-    if (g_application.CurrentFileItem().HasPVRChannelInfoTag())
-    {
-      // special casing for PVR radio
-      if (CServiceBroker::GetPVRManager()
-              .Get<PVR::GUI::Channels>()
-              .GetChannelNumberInputHandler()
-              .HasChannelNumber())
-        return WINDOW_FULLSCREEN_RADIO_INPUT;
-      else if (CServiceBroker::GetPVRManager()
-                   .Get<PVR::GUI::Channels>()
-                   .GetChannelNavigator()
-                   .IsPreview())
-        return WINDOW_FULLSCREEN_RADIO_PREVIEW;
-      else
-        return WINDOW_FULLSCREEN_RADIO;
-    }
-    else
-    {
-      const auto& components = CServiceBroker::GetAppComponents();
-      const auto appPlayer = components.GetComponent<CApplicationPlayer>();
+    const auto& components = CServiceBroker::GetAppComponents();
+    const auto appPlayer = components.GetComponent<CApplicationPlayer>();
 
-      // special casing for numeric seek
-      if (appPlayer->GetSeekHandler().HasTimeCode())
-        return WINDOW_VIDEO_TIME_SEEK;
-    }
+    // special casing for numeric seek
+    if (appPlayer->GetSeekHandler().HasTimeCode())
+      return WINDOW_VIDEO_TIME_SEEK;
   }
 
   return windowId;

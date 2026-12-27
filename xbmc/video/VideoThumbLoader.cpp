@@ -22,8 +22,6 @@
 #include "guilib/GUIComponent.h"
 #include "guilib/StereoscopicsManager.h"
 #include "imagefiles/ImageFileURL.h"
-#include "music/MusicDatabase.h"
-#include "music/tags/MusicInfoTag.h"
 #include "network/NetworkFileItemClassify.h"
 #include "playlists/PlayListFileItemClassify.h"
 #include "settings/AdvancedSettings.h"
@@ -633,57 +631,6 @@ int CVideoThumbLoader::SetDetailsForItem(CVideoInfoTag& details, const KODI::ART
 bool CVideoThumbLoader::FillLibraryArt(CFileItem &item)
 {
   CVideoInfoTag &tag = *item.GetVideoInfoTag();
-  KODI::ART::Artwork artwork;
-  // Video item can be an album - either a 
-  // a) search result with full details including music library album id, or 
-  // b) musicvideo album that needs matching to a music album, storing id as well as fetch art.
-  if (tag.GetMediaType() == MEDIA::TYPE::ALBUM)
-  {
-    int idAlbum = -1;
-    if (item.HasMusicInfoTag()) // Album is a search result
-      idAlbum = item.GetMusicInfoTag()->GetAlbumId();
-    CMusicDatabase database;
-    database.Open();
-    if (idAlbum < 0 && !tag.m_strAlbum.empty() &&
-        item.GetProperty(ITEM::PROPERTY::MUSICVIDEO_MEDIA_TYPE) == NameOf(MEDIA::TYPE::ALBUM))
-    {
-      // Musicvideo album - try to match album in music db on artist(s) and album name.
-      // Get review if available and save the matching music library album id.
-      std::string strArtist = StringUtils::Join(
-          tag.m_artist,
-          CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_videoItemSeparator);
-      std::string strReview;
-      if (database.GetMatchingMusicVideoAlbum(
-          tag.m_strAlbum, strArtist, idAlbum, strReview))
-      {
-        item.SetProperty(ITEM::PROPERTY::ALBUM_MUSICID, idAlbum);
-        item.SetProperty("album_description", strReview);
-      }
-    }
-    // Get album art only (not related artist art)
-    if (database.GetArtForItem(idAlbum, MEDIA::TYPE::ALBUM, artwork))
-      item.SetArt(artwork);
-    database.Close();
-  }
-  else if (tag.GetMediaType() == MEDIA::TYPE::ACTOR && !tag.m_artist.empty() &&
-           item.GetProperty(ITEM::PROPERTY::MUSICVIDEO_MEDIA_TYPE) == NameOf(MEDIA::TYPE::ARTIST))
-  {
-    // Try to match artist in music db on name, get bio if available and fetch artist art
-    // Save the matching music library artist id.
-    CMusicDatabase database;
-    database.Open();
-    CArtist artist;
-    int idArtist = database.GetArtistByName(tag.m_artist[0]);
-    if (idArtist > 0)
-    {
-      database.GetArtist(idArtist, artist);
-      tag.m_strPlot = artist.strBiography;
-      item.SetProperty(ITEM::PROPERTY::ARTIST_MUSICID, idArtist);
-      if (database.GetArtForItem(idArtist, MEDIA::TYPE::ARTIST, artwork))
-        item.SetArt(artwork);
-    }
-    database.Close();
-  }
 
   if (tag.m_iDbId > -1 && !tag.m_type.empty())
   {
@@ -705,17 +652,6 @@ bool CVideoThumbLoader::FillLibraryArt(CFileItem &item)
     else if (GetItemArt(tag, artwork) && !artwork.empty())
     {
       item.AppendArt(artwork);
-    }
-    else if (tag.GetMediaType() == MEDIA::TYPE::ACTOR && !tag.m_artist.empty() &&
-             item.GetProperty(ITEM::PROPERTY::MUSICVIDEO_MEDIA_TYPE) != NameOf(MEDIA::TYPE::ARTIST))
-    {
-      // Fallback to music library for actors without art
-      //! @todo Is m_artist set other than musicvideo? Remove this fallback if not.
-      CMusicDatabase database;
-      database.Open();
-      if (database.GetArtistArtByName(item.GetLabel(), artwork))
-        item.SetArt(artwork);
-      database.Close();
     }
 
     const MEDIA::TYPE mediaType = tag.GetMediaType();

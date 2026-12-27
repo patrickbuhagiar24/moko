@@ -15,7 +15,6 @@
 #include "Util.h"
 #include "guilib/TextureManager.h"
 #include "media/MediaLockState.h"
-#include "music/MusicFileItemClassify.h"
 #include "network/NetworkFileItemClassify.h"
 #include "profiles/ProfileManager.h"
 #include "settings/MediaSourceSettings.h"
@@ -69,8 +68,6 @@ bool CSourcesDirectory::GetDirectory(const std::vector<CMediaSource>& sources, C
   {
     const CMediaSource& share = sources[i];
     CFileItemPtr pItem(new CFileItem(share));
-    if (URIUtils::IsProtocol(pItem->GetPath(), "musicsearch"))
-      pItem->SetCanQueue(false);
 
     std::string strIcon;
     // We have the real DVD-ROM, set icon on disktype
@@ -87,8 +84,7 @@ bool CSourcesDirectory::GetDirectory(const std::vector<CMediaSource>& sources, C
     else if (pItem->IsPath(CUtil::PlaylistsPathOf(KODI::MEDIA::MediaSection::MUSIC)) ||
              pItem->IsPath(CUtil::PlaylistsPathOf(KODI::MEDIA::MediaSection::VIDEO)))
       strIcon = ART::DEFAULT::PLAYLIST;
-    else if (VIDEO::IsVideoDb(*pItem) || MUSIC::IsMusicDb(*pItem) || pItem->IsPlugin() ||
-             pItem->IsPath(ITEM::PLACEHOLDER::MUSIC_SEARCH))
+    else if (VIDEO::IsVideoDb(*pItem) || pItem->IsPlugin())
       strIcon = ART::DEFAULT::FOLDER;
     else if (NETWORK::IsRemote(*pItem))
       strIcon = ART::DEFAULT::NETWORK;
@@ -98,7 +94,7 @@ bool CSourcesDirectory::GetDirectory(const std::vector<CMediaSource>& sources, C
       strIcon = ART::DEFAULT::DVD_FULL;
     else if (pItem->IsBluray())
       strIcon = ART::DEFAULT::BLURAY;
-    else if (MUSIC::IsCDDA(*pItem))
+    else if ((*pItem).GetURL().IsCDDA())
       strIcon = ART::DEFAULT::CDDA;
     else if (pItem->IsRemovable() &&
              CServiceBroker::GetGUI()->GetTextureManager().HasTexture(ART::DEFAULT::REMOVABLE_DISK))

@@ -27,7 +27,6 @@
 #include "jobs/JobManager.h"
 #include "messaging/ApplicationMessenger.h"
 #include "peripherals/Peripherals.h"
-#include "pictures/GUIWindowSlideShow.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "utils/log.h"
@@ -1345,22 +1344,12 @@ void CPeripheralCecAdapter::CecSourceActivated(void* cbParam,
 
   if (adapter->GetSettingInt("pause_or_stop_playback_on_deactivate") != LOCALISED_ID_NONE)
   {
-    bool bShowingSlideshow =
-        (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_SLIDESHOW);
-    CGUIWindowSlideShow* pSlideShow =
-        bShowingSlideshow
-            ? CServiceBroker::GetGUI()->GetWindowManager().GetWindow<CGUIWindowSlideShow>(
-                  WINDOW_SLIDESHOW)
-            : nullptr;
-
     const auto& components = CServiceBroker::GetAppComponents();
     const auto appPlayer = components.GetComponent<CApplicationPlayer>();
 
-    bool bPlayingAndDeactivated = activated == 0 && ((pSlideShow && pSlideShow->IsPlaying()) ||
-                                                     !appPlayer->IsPausedPlayback());
+    bool bPlayingAndDeactivated = activated == 0 && !appPlayer->IsPausedPlayback();
     bool bPausedAndActivated =
-        activated == 1 && adapter->m_bPlaybackPaused &&
-        ((pSlideShow && pSlideShow->IsPaused()) || (appPlayer && appPlayer->IsPausedPlayback()));
+        activated == 1 && adapter->m_bPlaybackPaused && appPlayer->IsPausedPlayback();
     if (bPlayingAndDeactivated)
       adapter->m_bPlaybackPaused = true;
     else if (bPausedAndActivated)
@@ -1369,20 +1358,12 @@ void CPeripheralCecAdapter::CecSourceActivated(void* cbParam,
     if ((bPlayingAndDeactivated || bPausedAndActivated) &&
         adapter->GetSettingInt("pause_or_stop_playback_on_deactivate") == LOCALISED_ID_PAUSE)
     {
-      if (pSlideShow)
-        // pause/resume slideshow
-        pSlideShow->OnAction(CAction(ACTION_PAUSE));
-      else
-        // pause/resume player
-        CServiceBroker::GetAppMessenger()->SendMsg(TMSG_MEDIA_PAUSE);
+      CServiceBroker::GetAppMessenger()->SendMsg(TMSG_MEDIA_PAUSE);
     }
     else if (bPlayingAndDeactivated &&
              adapter->GetSettingInt("pause_or_stop_playback_on_deactivate") == LOCALISED_ID_STOP)
     {
-      if (pSlideShow)
-        pSlideShow->OnAction(CAction(ACTION_STOP));
-      else
-        CServiceBroker::GetAppMessenger()->SendMsg(TMSG_MEDIA_STOP);
+      CServiceBroker::GetAppMessenger()->SendMsg(TMSG_MEDIA_STOP);
     }
   }
 }

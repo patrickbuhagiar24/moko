@@ -1043,11 +1043,6 @@ int CAirPlayServer::CTCPClient::ProcessRequest( std::string& responseHeader,
         CServiceBroker::GetAppMessenger()->SendMsg(TMSG_MEDIA_STOP);
         CAirPlayServer::m_isPlaying--;
       }
-      else //if we are not playing and get the stop request - we just wanna stop picture streaming
-      {
-        CServiceBroker::GetAppMessenger()->SendMsg(TMSG_GUI_ACTION, WINDOW_SLIDESHOW, -1,
-                                                   static_cast<void*>(new CAction(ACTION_STOP)));
-      }
     }
     ClearPhotoAssetCache();
   }

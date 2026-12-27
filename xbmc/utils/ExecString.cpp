@@ -12,8 +12,6 @@
 #include "ServiceBroker.h"
 #include "URL.h"
 #include "Util.h"
-#include "music/MusicFileItemClassify.h"
-#include "music/tags/MusicInfoTag.h"
 #include "playlists/PlayListFileItemClassify.h"
 #include "settings/AdvancedSettings.h"
 #include "settings/SettingsComponent.h"
@@ -130,10 +128,6 @@ bool CExecString::Parse(const CFileItem& item, const std::string& contextWindow)
   {
     if (VIDEO::IsVideoDb(item) && item.HasVideoInfoTag())
       BuildPlayMedia(item, StringUtils::Paramify(item.GetVideoInfoTag()->m_strFileNameAndPath));
-    else if (MUSIC::IsMusicDb(item) && item.HasMusicInfoTag())
-      BuildPlayMedia(item, StringUtils::Paramify(item.GetMusicInfoTag()->GetURL()));
-    else if (item.IsPicture())
-      Build("ShowPicture", {StringUtils::Paramify(item.GetPath())});
     else
     {
       // Everything else will be treated as PlayMedia for item's path

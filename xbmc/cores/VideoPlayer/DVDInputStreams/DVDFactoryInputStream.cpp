@@ -19,8 +19,6 @@
 #include "FileItem.h"
 #include "InputStreamAddon.h"
 #include "InputStreamMultiSource.h"
-#include "InputStreamPVRChannel.h"
-#include "InputStreamPVRRecording.h"
 #include "ServiceBroker.h"
 #include "URL.h"
 #include "Util.h"
@@ -111,10 +109,6 @@ std::shared_ptr<CDVDInputStream> CDVDFactoryInputStream::CreateInputStream(
 
   if (VIDEO::IsDVDFile(fileitem, false, true))
     return std::make_shared<CDVDInputStreamNavigator>(pPlayer, fileitem);
-  else if (URIUtils::IsPVRChannel(file))
-    return std::make_shared<CInputStreamPVRChannel>(fileitem);
-  else if (URIUtils::IsPVRRecording(file))
-    return std::make_shared<CInputStreamPVRRecording>(fileitem);
 #ifdef HAVE_LIBBLURAY
   else if (fileitem.IsType(".bdmv") || fileitem.IsType(".mpls")
           || fileitem.IsType(".bdm") || fileitem.IsType(".mpl")

@@ -72,7 +72,7 @@ Policy GetPolicy(std::string_view scheme)
       "upnp",       "file",     "special", "resource",    "stack",    "multipath", "virtualpath",
       "zip",        "rar",      "apk",     "xbt",         "archive",  "image",     "udf",
       "iso9660",    "bluray",   "cdda",    "dvd",         "plugin",   "script",    "addons",
-      "sources",    "musicdb",  "videodb", "musicsearch", "pvr",      "library",   "favourites",
+      "sources",    "videodb", "pvr",      "library",   "favourites",
       "androidapp", "episodes", "pipe",    "win-lib",     "zeroconf", "events",    "sacd"};
   if (std::ranges::any_of(filesystemSchemes,
                           [scheme](auto candidate) { return SchemeEquals(scheme, candidate); }))

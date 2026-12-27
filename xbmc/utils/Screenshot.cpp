@@ -15,7 +15,7 @@
 #include "filesystem/Directory.h"
 #include "filesystem/File.h"
 #include "guilib/TextureFormats.h"
-#include "pictures/Picture.h"
+#include "Picture.h"
 #include "rendering/capture/CaptureHandle.h"
 #include "rendering/capture/CapturePixels.h"
 #include "rendering/capture/CaptureService.h"

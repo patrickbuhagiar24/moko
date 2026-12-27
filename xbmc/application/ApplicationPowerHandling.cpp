@@ -24,13 +24,9 @@
 #include "interfaces/AnnouncementManager.h"
 #include "interfaces/generic/ScriptInvocationManager.h"
 #include "messaging/ApplicationMessenger.h"
-#include "music/MusicLibraryQueue.h"
 #include "powermanagement/DPMSSupport.h"
 #include "powermanagement/PowerTypes.h"
 #include "profiles/ProfileManager.h"
-#include "pvr/PVRManager.h"
-#include "pvr/guilib/PVRGUIActionsChannels.h"
-#include "pvr/guilib/PVRGUIActionsPowerManagement.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
 #include "utils/AlarmClock.h"
@@ -212,9 +208,6 @@ bool CApplicationPowerHandling::WakeUpScreenSaver(bool bPowerOffKeyPressed /* = 
       }
       if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_SCREENSAVER)
         CServiceBroker::GetGUI()->GetWindowManager().PreviousWindow(); // show the previous window
-      else if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_SLIDESHOW)
-        CServiceBroker::GetAppMessenger()->SendMsg(TMSG_GUI_ACTION, WINDOW_SLIDESHOW, -1,
-                                                   static_cast<void*>(new CAction(ACTION_STOP)));
     }
     return true;
   }
@@ -392,8 +385,6 @@ void CApplicationPowerHandling::ActivateScreenSaver(bool forceType /*= false */)
     if (appPlayer && appPlayer->IsPlayingVideo() &&
         settings->GetBool(CSettings::SETTING_SCREENSAVER_USEDIMONPAUSE))
       bUseDim = true;
-    else if (CServiceBroker::GetPVRManager().Get<PVR::GUI::Channels>().IsRunningChannelScan())
-      bUseDim = true;
 
     if (bUseDim)
       m_screensaverIdInUse = "screensaver.xbmc.builtin.dim";
@@ -510,13 +501,10 @@ void CApplicationPowerHandling::CheckShutdown()
     return;
 
   if (m_bInhibitIdleShutdown || appPlayer->IsPlaying() ||
-      appPlayer->IsPausedPlayback() // is something playing?
-      || CMusicLibraryQueue::GetInstance().IsRunning() ||
+      appPlayer->IsPausedPlayback() || // is something playing?
       CVideoLibraryQueue::GetInstance().IsRunning() ||
       CServiceBroker::GetGUI()->GetWindowManager().IsWindowActive(
-          WINDOW_DIALOG_PROGRESS) // progress dialog is onscreen
-      ||
-      !CServiceBroker::GetPVRManager().Get<PVR::GUI::PowerManagement>().CanSystemPowerdown(false))
+          WINDOW_DIALOG_PROGRESS)) // progress dialog is onscreen
   {
     m_shutdownTimer.StartZero();
     return;

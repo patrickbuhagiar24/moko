@@ -11,9 +11,6 @@
 #include "FileItem.h"
 #include "interfaces/AnnouncementManager.h"
 #include "interfaces/PlaybackValues.h"
-#include "music/MusicDatabase.h"
-#include "music/tags/MusicInfoTag.h"
-#include "pvr/channels/PVRChannel.h"
 #include "settings/lib/SettingLevel.h"
 #include "utils/DatabaseUtils.h"
 #include "utils/StringUtils.h"
@@ -283,25 +280,6 @@ CVariant DataOfEvent(const InputEvent& event)
   return data;
 }
 
-CVariant DataOfEvent(const PVREvent& event)
-{
-  using namespace EVENT::PVR;
-  CVariant data(CVariant::VariantTypeObject);
-  std::visit(Overloaded{[&data](const RadioTrafficAnnouncement& e) { data["on"] = e.on; },
-                        [&data](const RadioClock& e) { data["dateTime"] = e.dateTime; },
-                        [&data](const RadioTrafficMessage& e)
-                        {
-                          data["channel"] = e.channel;
-                          data["ident"] = e.ident;
-                          data["flags"] = e.flags;
-                          data["x"] = e.x;
-                          data["y"] = e.y;
-                          data["z"] = e.z;
-                        }},
-             static_cast<const PVREvent::variant&>(event));
-  return data;
-}
-
 CVariant DataOfEvent(const InfoEvent&)
 {
   return CVariant{};
@@ -342,17 +320,6 @@ CVariant DataOfEvent(const SettingsEvent& event)
 CVariant DataOfEvent(const OtherEvent& event)
 {
   return event.data;
-}
-
-void CopyPVRTagInfoToObject(const PVR::CPVRChannel& channel, CVariant& object)
-{
-  auto& objItem = object["item"];
-
-  objItem["type"] = "channel";
-  objItem["title"] = channel.ChannelName();
-  objItem["channelType"] = channel.IsRadio() ? "radio" : "tv";
-
-  objItem["id"] = channel.ChannelID();
 }
 
 void CopyVideoTagInfoToObject(const CFileItem& item, CVariant& object)
@@ -406,33 +373,6 @@ void CopyVideoTagInfoToObject(const CFileItem& item, CVariant& object)
   }
 }
 
-void CopyMusicTagInfoToObject(const CFileItem& item, CVariant& object)
-{
-  const MUSIC_INFO::CMusicInfoTag& tag = *item.GetMusicInfoTag();
-
-  auto& objItem = object["item"];
-  const int id = tag.GetDatabaseId();
-  objItem["type"] = KODI::MEDIA::NameOf(KODI::MEDIA::TYPE::SONG);
-
-  if (id <= 0)
-  {
-    objItem["title"] = tag.GetTitle();
-    if (objItem["title"].empty())
-      objItem["title"] = item.GetLabel();
-
-    if (tag.GetTrackNumber() > 0)
-      objItem["track"] = tag.GetTrackNumber();
-    if (!tag.GetAlbum().empty())
-      objItem["album"] = tag.GetAlbum();
-    if (!tag.GetArtist().empty())
-      objItem["artist"] = tag.GetArtist();
-  }
-  else
-  {
-    objItem["id"] = id;
-  }
-}
-
 CVariant CreateDataObjectFromItem(const CFileItem& item, const CVariant& data)
 {
   CVariant object;
@@ -441,17 +381,9 @@ CVariant CreateDataObjectFromItem(const CFileItem& item, const CVariant& data)
   else
     object = CVariant::VariantTypeObject;
 
-  if (item.HasPVRChannelInfoTag())
-  {
-    CopyPVRTagInfoToObject(*item.GetPVRChannelInfoTag(), object);
-  }
-  else if (item.HasVideoInfoTag() && !item.HasPVRRecordingInfoTag())
+  if (item.HasVideoInfoTag())
   {
     CopyVideoTagInfoToObject(item, object);
-  }
-  else if (item.HasMusicInfoTag())
-  {
-    CopyMusicTagInfoToObject(item, object);
   }
   else if (KODI::VIDEO::IsVideo(item))
   {
@@ -459,7 +391,7 @@ CVariant CreateDataObjectFromItem(const CFileItem& item, const CVariant& data)
     object["item"]["type"] = "movie";
     object["item"]["title"] = item.GetLabel();
   }
-  else if (item.HasPictureInfoTag())
+  else if (item.IsPicture())
   {
     object["item"]["type"] = "picture";
     object["item"]["file"] = item.GetPath();
@@ -474,9 +406,7 @@ CVariant CreateDataObjectFromItem(const CFileItem& item, const CVariant& data)
 
 bool EVENT::PLAYER::IsPicture(const CFileItem* item)
 {
-  return item && !item->HasPVRChannelInfoTag() &&
-         !(item->HasVideoInfoTag() && !item->HasPVRRecordingInfoTag()) &&
-         !item->HasMusicInfoTag() && !KODI::VIDEO::IsVideo(*item) && item->HasPictureInfoTag();
+  return item && !item->HasVideoInfoTag() && !KODI::VIDEO::IsVideo(*item) && item->IsPicture();
 }
 
 bool IsTransaction(const LibraryEvent& event)
@@ -555,11 +485,11 @@ CVariant NotificationDataOf(const Announcement& announcement)
 Announcement WithLibraryDetails(Announcement announcement)
 {
   const std::shared_ptr<const CFileItem> item = ItemOf(announcement);
-  if (!item || item->GetPath().empty() || item->HasPVRChannelInfoTag())
+  if (!item || item->GetPath().empty())
     return announcement;
 
   //! @todo Can be removed once this is properly handled when starting playback of a file
-  if (item->HasVideoInfoTag() && !item->HasPVRRecordingInfoTag())
+  if (item->HasVideoInfoTag())
   {
     if (item->GetVideoInfoTag()->GetDatabaseId() > 0)
       return announcement;
@@ -573,27 +503,6 @@ Announcement WithLibraryDetails(Announcement announcement)
 
     auto loaded = std::make_shared<CFileItem>(*item);
     *loaded->GetVideoInfoTag() = std::move(tag);
-    return WithItem(std::move(announcement), std::move(loaded));
-  }
-
-  if (item->HasMusicInfoTag())
-  {
-    if (item->GetMusicInfoTag()->GetDatabaseId() > 0)
-      return announcement;
-
-    CMusicDatabase musicdatabase;
-    if (!musicdatabase.Open())
-    {
-      CLog::LogFC(LOGWARNING, LOGANNOUNCE,
-                  "Unable to open music database. Can not load song tag for announcement!");
-      return announcement;
-    }
-    CSong song;
-    if (!musicdatabase.GetSongByFileName(item->GetPath(), song, item->GetStartOffset()))
-      return announcement;
-
-    auto loaded = std::make_shared<CFileItem>(*item);
-    loaded->GetMusicInfoTag()->SetSong(song);
     return WithItem(std::move(announcement), std::move(loaded));
   }
 

@@ -26,7 +26,6 @@
 #include "guilib/guiinfo/GUIInfoLabels.h"
 #include "input/actions/Action.h"
 #include "input/actions/ActionIDs.h"
-#include "music/tags/MusicInfoTag.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/AdvancedSettings.h"
@@ -274,41 +273,7 @@ void CGUIVisualisationControl::UpdateTrack()
   if (!m_instance || !m_alreadyStarted)
     return;
 
-  // get the current album art filename
-  m_albumThumb = CSpecialProtocol::TranslatePath(
-      CServiceBroker::GetGUI()->GetInfoManager().GetImage(MUSICPLAYER_COVER, WINDOW_INVALID));
-  if (m_albumThumb == KODI::ART::DEFAULT::ALBUM_COVER)
-    m_albumThumb = "";
-  else
-    CLog::Log(LOGDEBUG, "Updating visualization albumart: {}", m_albumThumb);
-
-  m_instance->UpdateAlbumart(m_albumThumb.c_str());
-
-  const MUSIC_INFO::CMusicInfoTag* tag =
-      CServiceBroker::GetGUI()->GetInfoManager().GetCurrentSongTag();
-  if (!tag)
-    return;
-
-  const std::string artist(tag->GetArtistString());
-  const std::string albumArtist(tag->GetAlbumArtistString());
-  const std::string genre(StringUtils::Join(
-      tag->GetGenre(),
-      CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_musicItemSeparator));
-
   KODI_ADDON_VISUALIZATION_TRACK track = {};
-  track.title = tag->GetTitle().c_str();
-  track.artist = artist.c_str();
-  track.album = tag->GetAlbum().c_str();
-  track.albumArtist = albumArtist.c_str();
-  track.genre = genre.c_str();
-  track.comment = tag->GetComment().c_str();
-  track.lyrics = tag->GetLyrics().c_str();
-  track.trackNumber = tag->GetTrackNumber();
-  track.discNumber = tag->GetDiscNumber();
-  track.duration = tag->GetDuration();
-  track.year = tag->GetYear();
-  track.rating = tag->GetUserrating();
-
   m_instance->UpdateTrack(&track);
 }
 

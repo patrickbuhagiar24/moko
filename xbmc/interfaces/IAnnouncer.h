@@ -83,7 +83,6 @@ struct GUIEvent;
 struct SystemEvent;
 struct LibraryEvent;
 struct VideoLibraryEvent;
-struct AudioLibraryEvent;
 struct InputEvent;
 struct PVREvent;
 struct InfoEvent;
@@ -110,7 +109,6 @@ public:
   virtual void OnGUIEvent(const GUIEvent& event) {}
   virtual void OnSystemEvent(const SystemEvent& event) {}
   virtual void OnVideoLibraryEvent(const VideoLibraryEvent& event) {}
-  virtual void OnAudioLibraryEvent(const AudioLibraryEvent& event) {}
   virtual void OnInputEvent(const InputEvent& event) {}
   virtual void OnPVREvent(const PVREvent& event) {}
   virtual void OnInfoEvent(const InfoEvent& event) {}

@@ -15,11 +15,6 @@
 #include "guilib/GUIWindow.h"
 #include "guilib/GUIWindowManager.h"
 #include "guilib/WindowIDs.h"
-#include "music/MusicDatabase.h"
-#include "music/MusicDbPaths.h"
-#include "music/MusicDbUrl.h"
-#include "music/MusicThumbLoader.h"
-#include "music/tags/MusicInfoTag.h"
 #include "settings/AdvancedSettings.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
@@ -200,133 +195,6 @@ bool CRecentlyAddedJob::UpdateVideo()
   return true;
 }
 
-bool CRecentlyAddedJob::UpdateMusic()
-{
-  auto home = CServiceBroker::GetGUI()->GetWindowManager().GetWindow(WINDOW_HOME);
-
-  if ( home == nullptr )
-    return false;
-
-  CLog::Log(LOGDEBUG, "CRecentlyAddedJob::UpdateMusic() - Running RecentlyAdded home screen update");
-
-  int            i = 0;
-  CFileItemList  musicItems;
-  CMusicDatabase musicdatabase;
-  CMusicThumbLoader loader;
-  loader.OnLoaderStart();
-
-  musicdatabase.Open();
-
-  if (musicdatabase.GetRecentlyAddedAlbumSongs(KODI::MUSIC::DB_PATH::SONGS, musicItems, NUM_ITEMS))
-  {
-    int idAlbum = -1;
-    std::string strAlbumThumb;
-    std::string strAlbumFanart;
-    for (; i < musicItems.Size(); ++i)
-    {
-      auto item = musicItems.Get(i);
-      std::string value = std::to_string(i + 1);
-
-      std::string   strRating;
-      std::string   strAlbum  = item->GetMusicInfoTag()->GetAlbum();
-      std::string   strArtist = item->GetMusicInfoTag()->GetArtistString();
-
-      if (idAlbum != item->GetMusicInfoTag()->GetAlbumId())
-      {
-        strAlbumThumb.clear();
-        strAlbumFanart.clear();
-        idAlbum = item->GetMusicInfoTag()->GetAlbumId();
-
-        if (loader.LoadItem(item.get()))
-        {
-          strAlbumThumb = item->GetArt(KODI::ART::TYPE::THUMB);
-          strAlbumFanart = item->GetArt(KODI::ART::TYPE::FANART);
-        }
-      }
-
-      strRating = std::to_string(item->GetMusicInfoTag()->GetUserrating());
-
-      home->SetProperty("LatestSong." + value + ".Title"   , item->GetMusicInfoTag()->GetTitle());
-      home->SetProperty("LatestSong." + value + ".Year"    , item->GetMusicInfoTag()->GetYear());
-      home->SetProperty("LatestSong." + value + ".Artist"  , strArtist);
-      home->SetProperty("LatestSong." + value + ".Album"   , strAlbum);
-      home->SetProperty("LatestSong." + value + ".Rating"  , strRating);
-      home->SetProperty("LatestSong." + value + ".Path"    , item->GetMusicInfoTag()->GetURL());
-      home->SetProperty("LatestSong." + value + ".Thumb"   , strAlbumThumb);
-      home->SetProperty("LatestSong." + value + ".Fanart"  , strAlbumFanart);
-    }
-  }
-  for (; i < NUM_ITEMS; ++i)
-  {
-    std::string value = std::to_string(i + 1);
-    home->SetProperty("LatestSong." + value + ".Title"   , "");
-    home->SetProperty("LatestSong." + value + ".Year"    , "");
-    home->SetProperty("LatestSong." + value + ".Artist"  , "");
-    home->SetProperty("LatestSong." + value + ".Album"   , "");
-    home->SetProperty("LatestSong." + value + ".Rating"  , "");
-    home->SetProperty("LatestSong." + value + ".Path"    , "");
-    home->SetProperty("LatestSong." + value + ".Thumb"   , "");
-    home->SetProperty("LatestSong." + value + ".Fanart"  , "");
-  }
-
-  i = 0;
-  std::vector<CAlbum> albums;
-
-  if (musicdatabase.GetRecentlyAddedAlbums(albums, NUM_ITEMS))
-  {
-    size_t j = 0;
-    for (; j < albums.size(); ++j)
-    {
-      auto& album=albums[j];
-      std::string value = std::to_string(j + 1);
-      std::string strThumb;
-      std::string strFanart;
-      bool artfound = false;
-      std::vector<ArtForThumbLoader> art;
-      // Get album thumb and fanart for first album artist
-      artfound = musicdatabase.GetArtForItem(-1, album.idAlbum, -1, true, art);
-      if (artfound)
-      {
-        for (const auto& artitem : art)
-        {
-          if (artitem.mediaType == NameOf(KODI::MEDIA::TYPE::ALBUM) &&
-              artitem.artType == KODI::ART::TYPE::THUMB)
-            strThumb = artitem.url;
-          else if (artitem.mediaType == NameOf(KODI::MEDIA::TYPE::ARTIST) &&
-                   artitem.artType == KODI::ART::TYPE::FANART)
-            strFanart = artitem.url;
-        }
-      }
-
-      std::string strDBpath =
-          StringUtils::Format("{}{}/", KODI::MUSIC::DB_PATH::ALBUMS, album.idAlbum);
-
-      home->SetProperty("LatestAlbum." + value + ".Title"   , album.strAlbum);
-      home->SetProperty("LatestAlbum." + value + ".Year"    , album.strReleaseDate);
-      home->SetProperty("LatestAlbum." + value + ".Artist"  , album.GetAlbumArtistString());
-      home->SetProperty("LatestAlbum." + value + ".Rating"  , album.fRating);
-      home->SetProperty("LatestAlbum." + value + ".Path"    , strDBpath);
-      home->SetProperty("LatestAlbum." + value + ".Thumb"   , strThumb);
-      home->SetProperty("LatestAlbum." + value + ".Fanart"  , strFanart);
-    }
-    i = j;
-  }
-  for (; i < NUM_ITEMS; ++i)
-  {
-    std::string value = std::to_string(i + 1);
-    home->SetProperty("LatestAlbum." + value + ".Title"   , "");
-    home->SetProperty("LatestAlbum." + value + ".Year"    , "");
-    home->SetProperty("LatestAlbum." + value + ".Artist"  , "");
-    home->SetProperty("LatestAlbum." + value + ".Rating"  , "");
-    home->SetProperty("LatestAlbum." + value + ".Path"    , "");
-    home->SetProperty("LatestAlbum." + value + ".Thumb"   , "");
-    home->SetProperty("LatestAlbum." + value + ".Fanart"  , "");
-  }
-
-  musicdatabase.Close();
-  return true;
-}
-
 bool CRecentlyAddedJob::UpdateTotal()
 {
   auto home = CServiceBroker::GetGUI()->GetWindowManager().GetWindow(WINDOW_HOME);
@@ -337,24 +205,6 @@ bool CRecentlyAddedJob::UpdateTotal()
   CLog::Log(LOGDEBUG, "CRecentlyAddedJob::UpdateTotal() - Running RecentlyAdded home screen update");
 
   CVideoDatabase videodatabase;
-  CMusicDatabase musicdatabase;
-
-  musicdatabase.Open();
-
-  CMusicDbUrl musicUrl;
-  musicUrl.FromString(KODI::MUSIC::DB_PATH::ARTISTS);
-  musicUrl.AddOption("albumartistsonly", !CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(CSettings::SETTING_MUSICLIBRARY_SHOWCOMPILATIONARTISTS));
-
-  CFileItemList items;
-  CDatabase::Filter filter;
-  musicdatabase.GetArtistsByWhere(musicUrl.ToString(), items, SortDescription(), filter, true);
-  int MusArtistTotals = 0;
-  if (items.Size() == 1 && items.Get(0)->HasProperty("total"))
-    MusArtistTotals = static_cast<int>(items.Get(0)->GetProperty("total").asInteger());
-
-  int MusSongTotals   = musicdatabase.GetSongsCount();
-  int MusAlbumTotals  = musicdatabase.GetAlbumNamesCount();
-  musicdatabase.Close();
 
   videodatabase.Open();
   const CVideoDatabase::Totals video{videodatabase.GetTotals()};
@@ -372,9 +222,6 @@ bool CRecentlyAddedJob::UpdateTotal()
   home->SetProperty("MusicVideos.Count"     , video.musicVideos);
   home->SetProperty("MusicVideos.Watched"   , video.musicVideosWatched);
   home->SetProperty("MusicVideos.UnWatched" , video.musicVideos - video.musicVideosWatched);
-  home->SetProperty("Music.SongsCount"      , MusSongTotals);
-  home->SetProperty("Music.AlbumsCount"     , MusAlbumTotals);
-  home->SetProperty("Music.ArtistsCount"    , MusArtistTotals);
 
   return true;
 }
@@ -383,8 +230,6 @@ bool CRecentlyAddedJob::UpdateTotal()
 bool CRecentlyAddedJob::DoWork()
 {
   bool ret = true;
-  if (m_flag & Audio)
-    ret &= UpdateMusic();
 
   if (m_flag & Video)
     ret &= UpdateVideo();

@@ -8,7 +8,6 @@
 
 #include "FileDirectoryFactory.h"
 
-#include "AudioBookFileDirectory.h"
 #include "Directory.h"
 #include "EpisodesDirectory.h"
 #include "FileItem.h"
@@ -30,8 +29,6 @@
 #include "addons/ExtsMimeSupportList.h"
 #include "addons/VFSEntry.h"
 #include "addons/addoninfo/AddonInfo.h"
-#include "music/MusicDatabase.h"
-#include "music/MusicFileItemClassify.h"
 #if defined(TARGET_ANDROID)
 #include "platform/android/filesystem/APKDirectory.h"
 #endif
@@ -51,42 +48,12 @@ using KODI::MEDIA::MediaSection;
 
 namespace
 {
-bool IsUnderMusicSource(const std::string& path)
-{
-  bool isSourceName = false;
-  return CUtil::GetMatchingSource(
-             path, CMediaSourceSettings::GetInstance().GetSources(MediaSection::MUSIC),
-             isSourceName) > -1;
-}
-
 /*!
  * Return true if the file already has multiple chapter/song rows in the music DB
  * (i.e. has been scanned by CAudioBookFileDirectory previously). Used to skip the
  * FFmpeg probe in ContainsFiles() that otherwise stalls Play() for several seconds,
  * especially over SMB/NFS.
  */
-bool HasChaptersInMusicDb(const CURL& url)
-{
-  CMusicDatabase db;
-  if (!db.Open())
-    return false;
-
-  const std::string strPath = URIUtils::GetDirectory(url.Get());
-  const std::string strFileName = URIUtils::GetFileName(url.Get());
-
-  // PrepareSQL uses mprintf-style %s substitution that escapes single quotes
-  // (and other SQL metacharacters) safely, so apostrophes in paths or filenames
-  // are handled and there is no SQL injection surface here.
-  const std::string sql = db.PrepareSQL("SELECT COUNT(*) FROM song "
-                                        "JOIN path ON song.idPath = path.idPath "
-                                        "WHERE path.strPath = '%s' AND song.strFileName = '%s'",
-                                        strPath.c_str(), strFileName.c_str());
-
-  const int count = db.GetSingleValueInt(sql);
-  db.Close();
-  return count > 1;
-}
-
 //! A folder without a directory, which the listing drops
 std::shared_ptr<CFileItem> FolderToRemove(const CFileItem& item)
 {
@@ -286,34 +253,6 @@ CFileDirectoryFactory::FileDirectory CFileDirectoryFactory::Create(const CURL& u
     return {};
   }
 
-  if (MUSIC::IsAudioBook(item))
-  {
-    // .mkv doubles as a video container — only treat a chaptered .mkv as an
-    // audiobook when browsed from a Music source, or a chaptered movie in a
-    // Video source would be expanded into chapter items.
-    if (strExtension == ".mkv" && !IsUnderMusicSource(url.Get()))
-      return {};
-
-    // Already-expanded chapter rows (have a music tag and a play range of their
-    // own) are going to return nullptr regardless, so skip the music-DB open for
-    // them and only consult the DB on the not-yet-expanded path where it gates
-    // the expensive FFmpeg ContainsFiles() probe.
-    //
-    // A last chapter nothing could close carries no end offset, so a positive end
-    // alone does not spot every expanded row: such a row is never the first, and
-    // so always carries a start.
-    const bool expandedRow =
-        item.HasMusicInfoTag() && (item.GetEndOffset() > 0 || item.GetStartOffset() > 0);
-    if (!expandedRow)
-    {
-      if (HasChaptersInMusicDb(url))
-        return {};
-      auto pDir = std::make_unique<CAudioBookFileDirectory>();
-      if (pDir->ContainsFiles(url))
-        return {std::move(pDir), nullptr};
-    }
-    return {};
-  }
   return {};
 }
 

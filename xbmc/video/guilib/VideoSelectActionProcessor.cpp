@@ -55,7 +55,6 @@ bool CVideoSelectActionProcessor::Process(Action action)
     {
       const auto item{GetItem()};
       if (GetDefaultAction() == ACTION_INFO && !KODI::VIDEO::IsVideoDb(*item) &&
-          !item->IsPlugin() && !item->IsScript() && !item->IsPVR() &&
           !KODI::VIDEO::LIBRARY::HasVideoInfo(*item))
       {
         // For items without info fall back to default play action.

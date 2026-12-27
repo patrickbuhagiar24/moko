@@ -20,15 +20,8 @@
 
 #include <fmt/format.h>
 
-class CAlbum;
-class CArtist;
 class CVideoInfoTag;
 
-namespace MUSIC_GRABBER
-{
-class CMusicAlbumInfo;
-class CMusicArtistInfo;
-}
 
 namespace ADDON
 {
@@ -114,9 +107,6 @@ public:
    \throws CScraperError if a search fails
    */
   std::vector<CScraperUrl> FindMovie(const std::string& movieTitle, int movieYear);
-  std::vector<MUSIC_GRABBER::CMusicAlbumInfo> FindAlbum(const std::string& sAlbum,
-                                                        const std::string& sArtist = "");
-  std::vector<MUSIC_GRABBER::CMusicArtistInfo> FindArtist(const std::string& sArtist);
   KODI::VIDEO::EPISODELIST GetEpisodeList(const CScraperUrl& scurl);
 
   struct StringHash
@@ -134,8 +124,6 @@ public:
                        const CScraperUrl& scurl,
                        bool fMovie /*else episode*/,
                        CVideoInfoTag& video);
-  bool GetAlbumDetails(const CScraperUrl& scurl, CAlbum& album);
-  bool GetArtistDetails(const CScraperUrl& scurl, CArtist& artist);
   bool GetArtwork(CVideoInfoTag& details);
 
 private:

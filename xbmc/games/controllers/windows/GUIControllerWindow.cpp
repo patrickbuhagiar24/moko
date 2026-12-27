@@ -17,9 +17,6 @@
 #include "addons/IAddon.h"
 #include "addons/addoninfo/AddonType.h"
 #include "addons/gui/GUIWindowAddonBrowser.h"
-#include "cores/RetroPlayer/guibridge/GUIGameRenderManager.h"
-#include "cores/RetroPlayer/guibridge/GUIGameSettingsHandle.h"
-#include "games/addons/GameClient.h"
 #include "games/controllers/dialogs/ControllerInstaller.h"
 #include "games/controllers/dialogs/GUIDialogIgnoreInput.h"
 #include "guilib/GUIButtonControl.h"
@@ -200,26 +197,12 @@ bool CGUIControllerWindow::OnMessage(CGUIMessage& message)
 
 void CGUIControllerWindow::OnInitWindow(void)
 {
-  // Get active game add-on
-  GameClientPtr gameClient;
-  {
-    auto gameSettingsHandle = CServiceBroker::GetGameRenderManager().RegisterGameSettingsDialog();
-    if (gameSettingsHandle)
-    {
-      ADDON::AddonPtr addon;
-      if (CServiceBroker::GetAddonMgr().GetAddon(gameSettingsHandle->GameClientID(), addon,
-                                                 ADDON::AddonType::GAMEDLL,
-                                                 ADDON::OnlyEnabled::CHOICE_YES))
-        gameClient = std::static_pointer_cast<CGameClient>(addon);
-    }
-  }
-  m_gameClient = std::move(gameClient);
 
   CGUIDialog::OnInitWindow();
 
   if (!m_featureList)
   {
-    m_featureList = new CGUIFeatureList(this, m_gameClient);
+    m_featureList = new CGUIFeatureList(this);
     if (!m_featureList->Initialize())
     {
       delete m_featureList;
@@ -229,7 +212,7 @@ void CGUIControllerWindow::OnInitWindow(void)
 
   if (!m_controllerList && m_featureList)
   {
-    m_controllerList = new CGUIControllerList(this, m_featureList, m_gameClient, m_controllerId);
+    m_controllerList = new CGUIControllerList(this, m_featureList, m_controllerId);
     if (!m_controllerList->Initialize())
     {
       delete m_controllerList;

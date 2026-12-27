@@ -158,14 +158,6 @@
 							<property name="path">addons://sources/video/</property>
 							<property name="menu_id">$NUMBER[500]</property>
 						</item>
-						<item id="2">
-							<label>$LOCALIZE[1038]</label>
-							<onclick>ActivateWindow(music,addons://sources/audio/,return)</onclick>
-							<thumb>icons/sidemenu/music.png</thumb>
-							<property name="id">music</property>
-							<property name="path">addons://sources/audio/</property>
-							<property name="menu_id">$NUMBER[501]</property>
-						</item>
 						<item id="3">
 							<label>$LOCALIZE[1043]</label>
 							<onclick>ActivateWindow(programs,addons://sources/executable/,return)</onclick>
@@ -182,14 +174,6 @@
 							<property name="path">androidapp://sources/apps/</property>
 							<property name="menu_id">$NUMBER[506]</property>
 							<visible>System.Platform.Android</visible>
-						</item>
-						<item id="5">
-							<label>$LOCALIZE[1039]</label>
-							<onclick>ActivateWindow(pictures,addons://sources/image/,return)</onclick>
-							<thumb>icons/sidemenu/pictures.png</thumb>
-							<property name="id">pictures</property>
-							<property name="path">addons://sources/image/</property>
-							<property name="menu_id">$NUMBER[503]</property>
 						</item>
 						<item id="7">
 							<label>$LOCALIZE[24998]</label>

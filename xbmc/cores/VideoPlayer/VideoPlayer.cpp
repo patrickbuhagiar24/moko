@@ -22,7 +22,6 @@
 #include "DVDInputStreams/DVDInputStreamBluray.h"
 #endif
 #include "DVDInputStreams/DVDInputStreamNavigator.h"
-#include "DVDInputStreams/InputStreamPVRBase.h"
 #include "DVDMessage.h"
 #include "FileItem.h"
 #include "LiveGeometryMonitor.h"
@@ -30,7 +29,6 @@
 #include "URL.h"
 #include "Util.h"
 #include "VideoPlayerAudio.h"
-#include "VideoPlayerRadioRDS.h"
 #include "VideoPlayerVideo.h"
 #include "application/Application.h"
 #include "application/ApplicationComponents.h"
@@ -772,7 +770,6 @@ void CVideoPlayer::CreatePlayers()
   m_VideoPlayerSubtitle =
       std::make_unique<CVideoPlayerSubtitle>(&m_overlayContainer, *m_processInfo);
   m_VideoPlayerTeletext = std::make_unique<CDVDTeletextData>(*m_processInfo);
-  m_VideoPlayerRadioRDS = std::make_unique<CDVDRadioRDSData>(*m_processInfo);
   m_VideoPlayerAudioID3 = std::make_unique<CVideoPlayerAudioID3>(*m_processInfo);
   m_players_created = true;
 }
@@ -786,7 +783,6 @@ void CVideoPlayer::DestroyPlayers()
   m_VideoPlayerAudio.reset();
   m_VideoPlayerSubtitle.reset();
   m_VideoPlayerTeletext.reset();
-  m_VideoPlayerRadioRDS.reset();
   m_VideoPlayerAudioID3.reset();
 
   m_players_created = false;
@@ -799,7 +795,6 @@ CVideoPlayer::CVideoPlayer(IPlayerCallback& callback)
     m_CurrentVideo(StreamType::VIDEO, VideoPlayer_VIDEO),
     m_CurrentSubtitle(StreamType::SUBTITLE, VideoPlayer_SUBTITLE),
     m_CurrentTeletext(StreamType::TELETEXT, VideoPlayer_TELETEXT),
-    m_CurrentRadioRDS(StreamType::RADIO_RDS, VideoPlayer_RDS),
     m_CurrentAudioID3(StreamType::AUDIO_ID3, VideoPlayer_ID3),
     m_messenger("player"),
     m_outboundEvents(std::make_unique<CJobQueue>(false, 1, CJob::PRIORITY_NORMAL)),
@@ -950,7 +945,6 @@ void CVideoPlayer::OnStartup()
   m_CurrentAudio.Clear();
   m_CurrentSubtitle.Clear();
   m_CurrentTeletext.Clear();
-  m_CurrentRadioRDS.Clear();
   m_CurrentAudioID3.Clear();
 
   UTILS::FONT::ClearTemporaryFonts();
@@ -1232,19 +1226,6 @@ void CVideoPlayer::OpenDefaultStreams(bool reset)
   if(!valid)
     CloseStream(m_CurrentTeletext, false);
 
-  // open RDS stream
-  valid   = false;
-  for (const auto& stream : m_SelectionStreams.Get(StreamType::RADIO_RDS))
-  {
-    if (OpenStream(m_CurrentRadioRDS, stream.demuxerId, stream.id, stream.source))
-    {
-      valid = true;
-      break;
-    }
-  }
-  if(!valid)
-    CloseStream(m_CurrentRadioRDS, false);
-
   // open ID3 stream
   valid = false;
   for (const auto& stream : m_SelectionStreams.Get(StreamType::AUDIO_ID3))
@@ -1267,7 +1248,7 @@ void CVideoPlayer::OpenDefaultStreams(bool reset)
       {
         if (stream.id != m_CurrentVideo.id && stream.id != m_CurrentAudio.id &&
             stream.id != m_CurrentSubtitle.id && stream.id != m_CurrentTeletext.id &&
-            stream.id != m_CurrentRadioRDS.id && stream.id != m_CurrentAudioID3.id)
+            stream.id != m_CurrentAudioID3.id)
         {
           m_pDemuxer->EnableStream(stream.demuxerId, stream.id, false);
         }
@@ -1487,7 +1468,6 @@ void CVideoPlayer::Prepare()
   m_CurrentAudio.hint.Clear();
   m_CurrentSubtitle.hint.Clear();
   m_CurrentTeletext.hint.Clear();
-  m_CurrentRadioRDS.hint.Clear();
   m_CurrentAudioID3.hint.Clear();
   m_SpeedState.Reset(DVD_NOPTS_VALUE);
   m_offset_pts = 0;
@@ -1907,7 +1887,6 @@ void CVideoPlayer::Process()
       m_CurrentVideo.inited = false;
       m_CurrentSubtitle.inited = false;
       m_CurrentTeletext.inited = false;
-      m_CurrentRadioRDS.inited = false;
       m_CurrentAudioID3.inited = false;
 
       // if we are caching, start playing it again
@@ -1939,7 +1918,6 @@ void CVideoPlayer::Process()
     CheckBetterStream(m_CurrentVideo,    pStream);
     CheckBetterStream(m_CurrentSubtitle, pStream);
     CheckBetterStream(m_CurrentTeletext, pStream);
-    CheckBetterStream(m_CurrentRadioRDS, pStream);
     CheckBetterStream(m_CurrentAudioID3, pStream);
 
     // demux video stream
@@ -2046,8 +2024,6 @@ void CVideoPlayer::ProcessPacket(CDemuxStream* pStream, DemuxPacket* pPacket)
     ProcessSubData(pStream, pPacket);
   else if (CheckIsCurrent(m_CurrentTeletext, pStream, pPacket))
     ProcessTeletextData(pStream, pPacket);
-  else if (CheckIsCurrent(m_CurrentRadioRDS, pStream, pPacket))
-    ProcessRadioRDSData(pStream, pPacket);
   else if (CheckIsCurrent(m_CurrentAudioID3, pStream, pPacket))
     ProcessAudioID3Data(pStream, pPacket);
   else
@@ -2170,22 +2146,6 @@ void CVideoPlayer::ProcessTeletextData(CDemuxStream* pStream, DemuxPacket* pPack
     drop = true;
 
   m_VideoPlayerTeletext->SendMessage(std::make_shared<CDVDMsgDemuxerPacket>(pPacket, drop));
-}
-
-void CVideoPlayer::ProcessRadioRDSData(CDemuxStream* pStream, DemuxPacket* pPacket)
-{
-  CheckStreamChanges(m_CurrentRadioRDS, pStream);
-
-  UpdateTimestamps(m_CurrentRadioRDS, pPacket);
-
-  bool drop = false;
-  if (CheckPlayerInit(m_CurrentRadioRDS))
-    drop = true;
-
-  if (CheckSceneSkip(m_CurrentRadioRDS))
-    drop = true;
-
-  m_VideoPlayerRadioRDS->SendMessage(std::make_shared<CDVDMsgDemuxerPacket>(pPacket, drop));
 }
 
 void CVideoPlayer::ProcessAudioID3Data(CDemuxStream* pStream, DemuxPacket* pPacket)
@@ -2728,8 +2688,6 @@ bool CVideoPlayer::CheckPlayerInit(CCurrentStream& current)
         m_CurrentSubtitle.startpts = current.dts;
       if(m_CurrentTeletext.startpts != DVD_NOPTS_VALUE)
         m_CurrentTeletext.startpts = current.dts;
-      if(m_CurrentRadioRDS.startpts != DVD_NOPTS_VALUE)
-        m_CurrentRadioRDS.startpts = current.dts;
       if (m_CurrentAudioID3.startpts != DVD_NOPTS_VALUE)
         m_CurrentAudioID3.startpts = current.dts;
     }
@@ -3146,8 +3104,6 @@ IDVDStreamPlayer* CVideoPlayer::GetStreamPlayer(unsigned int target)
     return m_VideoPlayerSubtitle.get();
   if(target == VideoPlayer_TELETEXT)
     return m_VideoPlayerTeletext.get();
-  if(target == VideoPlayer_RDS)
-    return m_VideoPlayerRadioRDS.get();
   if (target == VideoPlayer_ID3)
     return m_VideoPlayerAudioID3.get();
   return NULL;
@@ -3208,7 +3164,6 @@ void CVideoPlayer::OnExit()
 
   CloseStreamPlayers(!m_bAbortRequest);
   CloseStream(m_CurrentTeletext,!m_bAbortRequest);
-  CloseStream(m_CurrentRadioRDS, !m_bAbortRequest);
   CloseStream(m_CurrentAudioID3, !m_bAbortRequest);
   // the generalization principle was abused for subtitle player. actually it is not a stream player like
   // video and audio. subtitle player does not run on its own thread, hence waitForBuffers makes
@@ -3793,12 +3748,6 @@ void CVideoPlayer::HandleMessages()
         m_processInfo->SeekFinished(0);
       }
 
-      if (m_pInputStream->IsStreamType(DVDSTREAM_TYPE_PVRMANAGER) && speed != m_playSpeed)
-      {
-        std::shared_ptr<CInputStreamPVRBase> pvrinputstream = std::static_pointer_cast<CInputStreamPVRBase>(m_pInputStream);
-        pvrinputstream->Pause(speed == 0);
-      }
-
       const bool isTempoSpeed = msg->IsTempo();
       assert(!(isTempoSpeed &&
                !m_processInfo->IsTempoAllowed(static_cast<float>(speed) / DVD_PLAYSPEED_NORMAL)));
@@ -4034,11 +3983,6 @@ bool CVideoPlayer::HasVideo() const
 bool CVideoPlayer::HasAudio() const
 {
   return m_HasAudio;
-}
-
-bool CVideoPlayer::HasRDS() const
-{
-  return m_CurrentRadioRDS.id >= 0;
 }
 
 bool CVideoPlayer::HasID3() const
@@ -4749,9 +4693,6 @@ bool CVideoPlayer::OpenStream(CCurrentStream& current, int64_t demuxerId, int iS
     case StreamType::TELETEXT:
       res = OpenTeletextStream(hint);
       break;
-    case StreamType::RADIO_RDS:
-      res = OpenRadioRDSStream(hint);
-      break;
     case StreamType::AUDIO_ID3:
       res = OpenAudioID3Stream(hint);
       break;
@@ -5019,25 +4960,6 @@ bool CVideoPlayer::OpenTeletextStream(CDVDStreamInfo& hint)
   return true;
 }
 
-bool CVideoPlayer::OpenRadioRDSStream(CDVDStreamInfo& hint)
-{
-  if (!m_VideoPlayerRadioRDS->CheckStream(hint))
-    return false;
-
-  IDVDStreamPlayer* player = GetStreamPlayer(m_CurrentRadioRDS.player);
-  if(player == nullptr)
-    return false;
-
-  if(m_CurrentRadioRDS.id < 0 ||
-     m_CurrentRadioRDS.hint != hint)
-  {
-    if (!player->OpenStream(hint))
-      return false;
-  }
-
-  return true;
-}
-
 bool CVideoPlayer::OpenAudioID3Stream(CDVDStreamInfo& hint)
 {
   if (!m_VideoPlayerAudioID3->CheckStream(hint))
@@ -5136,7 +5058,6 @@ void CVideoPlayer::FlushBuffers(const double pts,
     m_CurrentVideo.starttimePending = false;
     m_CurrentSubtitle.inited = false;
     m_CurrentTeletext.inited = false;
-    m_CurrentRadioRDS.inited  = false;
   }
 
   m_CurrentAudio.dts         = DVD_NOPTS_VALUE;
@@ -5157,10 +5078,6 @@ void CVideoPlayer::FlushBuffers(const double pts,
   m_CurrentTeletext.startpts = startpts;
   m_CurrentTeletext.packets = 0;
 
-  m_CurrentRadioRDS.dts      = DVD_NOPTS_VALUE;
-  m_CurrentRadioRDS.startpts = startpts;
-  m_CurrentRadioRDS.packets = 0;
-
   m_CurrentAudioID3.dts = DVD_NOPTS_VALUE;
   m_CurrentAudioID3.startpts = startpts;
   m_CurrentAudioID3.packets = 0;
@@ -5168,7 +5085,6 @@ void CVideoPlayer::FlushBuffers(const double pts,
   FlushStreamPlayers(sync, seekPts);
   m_VideoPlayerSubtitle->Flush();
   m_VideoPlayerTeletext->Flush();
-  m_VideoPlayerRadioRDS->Flush();
   m_VideoPlayerAudioID3->Flush();
 
   // drop queued pre-seek frames to avoid starving RenderManager's buffer pool so post-seek overlays/subtitles do not get dropped

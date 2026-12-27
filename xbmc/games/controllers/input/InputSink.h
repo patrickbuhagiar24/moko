@@ -14,7 +14,6 @@ namespace KODI
 {
 namespace GAME
 {
-class CGameClient;
 
 /*!
  * \ingroup games

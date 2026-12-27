@@ -17,13 +17,10 @@
 #include "URL.h"
 #include "Util.h"
 #include "filesystem/Directory.h"
-#include "filesystem/PVRDirectory.h"
 #include "guilib/GUIComponent.h"
 #include "guilib/GUIKeyboardFactory.h"
 #include "guilib/GUIWindowManager.h"
 #include "input/actions/ActionIDs.h"
-#include "music/windows/GUIWindowMusicBase.h"
-#include "pvr/recordings/PVRRecordingsPath.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/MediaSourceSettings.h"
@@ -224,8 +221,6 @@ void CGUIDialogMediaSource::OnMediaSourceChanged(MediaSection section,
     if (section == MediaSection::VIDEO && !URIUtils::IsLiveTV(share.strPath))
       // Assign content to a path, refresh scraper information optionally start a scan
       CGUIWindowVideoBase::OnAssignContent(share.strPath);
-    else if (section == MediaSection::MUSIC)
-      CGUIWindowMusicBase::OnAssignContent(oldName, share);
   }
 }
 
@@ -244,66 +239,7 @@ void CGUIDialogMediaSource::OnPathBrowse(int item)
 
   auto& localizeStrings = CServiceBroker::GetResourcesComponent().GetLocalizeStrings();
 
-  if (m_section == MediaSection::MUSIC)
-  {
-    CMediaSource share1;
-#if defined(TARGET_ANDROID)
-    // add the default android music directory
-    std::string path;
-    if (CAndroidStorageProvider::GetExternalStorage(path, "music") && !path.empty() &&
-        CDirectory::Exists(path))
-    {
-      share1.strPath = path;
-      share1.strName = localizeStrings.Get(20240);
-      share1.m_ignore = true;
-      extraShares.push_back(share1);
-    }
-#endif
-
-#if defined(TARGET_WINDOWS_STORE)
-    // add the default UWP music directory
-    std::string path;
-    if (XFILE::CWinLibraryDirectory::GetStoragePath("music", path) && !path.empty() &&
-        CDirectory::Exists(path))
-    {
-      share1.strPath = path;
-      share1.strName = localizeStrings.Get(20245);
-      share1.m_ignore = true;
-      extraShares.push_back(share1);
-    }
-#endif
-
-    // add the music playlist location
-    share1.strPath = CUtil::PlaylistsPathOf(MediaSection::MUSIC);
-    share1.strName = localizeStrings.Get(20011);
-    share1.m_ignore = true;
-    extraShares.push_back(share1);
-
-    // add the recordings dir as needed
-    if (CPVRDirectory::HasRadioRecordings())
-    {
-      share1.strPath = PVR::CPVRRecordingsPath::PATH_ACTIVE_RADIO_RECORDINGS;
-      share1.strName = localizeStrings.Get(19017); // Recordings
-      extraShares.push_back(share1);
-    }
-    if (CPVRDirectory::HasDeletedRadioRecordings())
-    {
-      share1.strPath = PVR::CPVRRecordingsPath::PATH_DELETED_RADIO_RECORDINGS;
-      share1.strName = localizeStrings.Get(19184); // Deleted recordings
-      extraShares.push_back(share1);
-    }
-
-    if (!CServiceBroker::GetSettingsComponent()
-             ->GetSettings()
-             ->GetString(CSettings::SETTING_AUDIOCDS_RECORDINGPATH)
-             .empty())
-    {
-      share1.strPath = "special://recordings/";
-      share1.strName = localizeStrings.Get(21883);
-      extraShares.push_back(share1);
-    }
-  }
-  else if (m_section == MediaSection::VIDEO)
+  if (m_section == MediaSection::VIDEO)
   {
     CMediaSource share1;
 #if defined(TARGET_ANDROID)
@@ -338,18 +274,6 @@ void CGUIDialogMediaSource::OnPathBrowse(int item)
     extraShares.push_back(share1);
 
     // add the recordings dir as needed
-    if (CPVRDirectory::HasTVRecordings())
-    {
-      share1.strPath = PVR::CPVRRecordingsPath::PATH_ACTIVE_TV_RECORDINGS;
-      share1.strName = localizeStrings.Get(19017); // Recordings
-      extraShares.push_back(share1);
-    }
-    if (CPVRDirectory::HasDeletedTVRecordings())
-    {
-      share1.strPath = PVR::CPVRRecordingsPath::PATH_DELETED_TV_RECORDINGS;
-      share1.strName = localizeStrings.Get(19184); // Deleted recordings
-      extraShares.push_back(share1);
-    }
   }
   else if (m_section == MediaSection::PICTURES)
   {

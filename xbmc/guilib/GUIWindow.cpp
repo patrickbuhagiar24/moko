@@ -394,8 +394,7 @@ void CGUIWindow::Close_Internal(bool forceClose /*= false*/, int nextWindowID /*
   if (!m_active)
     return;
 
-  forceClose |= (nextWindowID == WINDOW_FULLSCREEN_VIDEO ||
-                 nextWindowID == WINDOW_FULLSCREEN_GAME);
+  forceClose |= (nextWindowID == WINDOW_FULLSCREEN_VIDEO);
 
   if (!forceClose && HasAnimation(ANIM_TYPE_WINDOW_CLOSE))
   {

@@ -35,10 +35,8 @@
 #include "guilib/GUIWindowManager.h"
 #include "guilib/StereoscopicsManager.h" //! @todo Remove me
 #include "input/InputManager.h"
-#include "music/MusicLibraryQueue.h"
 #include "network/Network.h" //! @todo Remove me
 #include "network/NetworkServices.h" //! @todo Remove me
-#include "pvr/PVRManager.h" //! @todo Remove me
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/Settings.h"
@@ -257,15 +255,12 @@ void CProfileManager::PrepareLoadProfile(unsigned int profileIndex)
 {
   CContextMenuManager &contextMenuManager = CServiceBroker::GetContextMenuManager();
   ADDON::CServiceAddonManager &serviceAddons = CServiceBroker::GetServiceAddons();
-  PVR::CPVRManager &pvrManager = CServiceBroker::GetPVRManager();
   CNetworkBase &networkManager = CServiceBroker::GetNetwork();
 
   contextMenuManager.Deinit();
 
   serviceAddons.Stop();
 
-  // stop PVR related services
-  pvrManager.Stop();
 
   if (profileIndex != MASTER_PROFILE_ID || !IsMasterProfile())
     networkManager.NetworkMessage(CNetworkBase::SERVICES_DOWN, 1);
@@ -388,7 +383,6 @@ void CProfileManager::FinalizeLoadProfile()
 {
   CContextMenuManager &contextMenuManager = CServiceBroker::GetContextMenuManager();
   ADDON::CServiceAddonManager &serviceAddons = CServiceBroker::GetServiceAddons();
-  const PVR::CPVRManager& pvrManager = CServiceBroker::GetPVRManager();
   CNetworkBase &networkManager = CServiceBroker::GetNetwork();
   ADDON::CAddonMgr &addonManager = CServiceBroker::GetAddonMgr();
   CWeatherManager &weatherManager = CServiceBroker::GetWeatherManager();
@@ -429,7 +423,6 @@ void CProfileManager::FinalizeLoadProfile()
   if (!m_profileLoadedForLogin ||
       (m_profileLoadedForLogin && m_lastUsedProfile == MASTER_PROFILE_ID))
   {
-    pvrManager.Init();
     serviceAddons.Start();
     g_application.UpdateLibraries();
   }
@@ -453,13 +446,9 @@ void CProfileManager::LogOff()
 
   g_application.StopPlaying();
 
-  if (CMusicLibraryQueue::GetInstance().IsScanningLibrary())
-    CMusicLibraryQueue::GetInstance().StopLibraryScanning();
 
   CVideoLibraryQueue::GetInstance().CancelAllJobs();
 
-  // Stop PVR services
-  CServiceBroker::GetPVRManager().Stop();
 
   // Only stop the services when the profile switch that follows will start them again.
   if (m_currentProfile != MASTER_PROFILE_ID)

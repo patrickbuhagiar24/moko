@@ -24,9 +24,7 @@
 #include "addons/Webinterface.h"
 #include "addons/addoninfo/AddonInfo.h"
 #include "addons/addoninfo/AddonType.h"
-#include "games/addons/GameClient.h"
 #include "games/controllers/Controller.h"
-#include "pvr/addons/PVRClient.h"
 #include "utils/StringUtils.h"
 
 using namespace KODI;
@@ -68,13 +66,10 @@ AddonPtr CAddonBuilder::Generate(const AddonInfoPtr& info, AddonType type)
     case AddonType::IMAGEDECODER:
     case AddonType::INPUTSTREAM:
     case AddonType::PERIPHERALDLL:
-    case AddonType::PVRDLL:
     case AddonType::VFS:
     case AddonType::VISUALIZATION:
     case AddonType::SCREENSAVER:
       return std::make_shared<CAddonDll>(info, type);
-    case AddonType::GAMEDLL:
-      return std::make_shared<GAME::CGameClient>(info);
     case AddonType::SHADERDLL:
       return std::make_shared<CAddonDll>(info, type);
     case AddonType::PLUGIN:

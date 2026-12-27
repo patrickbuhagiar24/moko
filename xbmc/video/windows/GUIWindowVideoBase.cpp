@@ -39,7 +39,6 @@
 #include "input/actions/ActionIDs.h"
 #include "media/LibraryQuery.h"
 #include "messaging/helpers/DialogOKHelper.h"
-#include "music/dialogs/GUIDialogMusicInfo.h"
 #include "network/NetworkFileItemClassify.h"
 #include "playlists/PlayList.h"
 #include "playlists/PlayListFactory.h"
@@ -280,9 +279,6 @@ bool CGUIWindowVideoBase::OnItemInfo(const CFileItem& fileItem)
   if (fileItem.HasAddonInfo())
     return CGUIDialogAddonInfo::ShowForItem(std::make_shared<CFileItem>(fileItem));
 
-  if (URIUtils::IsPVR(fileItem.GetPath()))
-    return KODI::UTILS::GUILIB::CGUIContentUtils::ShowInfoForItem(fileItem);
-
   // Video version
   if (fileItem.HasVideoInfoTag() &&
       fileItem.GetVideoInfoTag()->GetMediaType() == MEDIA::TYPE::VIDEO_VERSION)
@@ -293,14 +289,6 @@ bool CGUIWindowVideoBase::OnItemInfo(const CFileItem& fileItem)
       fileItem.GetVideoContentType() == VideoDbContentType::MOVIE_SETS)
     return ShowInfoAndRefresh(std::make_shared<CFileItem>(fileItem), nullptr, fileItem.GetPath());
 
-  // Music video. Match visibility test of CMusicInfo::IsVisible
-  if (VIDEO::IsVideoDb(fileItem) && fileItem.HasVideoInfoTag() &&
-      (fileItem.HasProperty(ITEM::PROPERTY::ARTIST_MUSICID) ||
-       fileItem.HasProperty(ITEM::PROPERTY::ALBUM_MUSICID)))
-  {
-    CGUIDialogMusicInfo::ShowFor(std::make_shared<CFileItem>(fileItem).get());
-    return true;
-  }
 
   std::string strDir;
   if (VIDEO::IsVideoDb(fileItem) && fileItem.HasVideoInfoTag() &&

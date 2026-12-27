@@ -50,21 +50,6 @@ const auto s_videoDbTranslator = std::vector<std::pair<std::string, std::string>
     {"videodb://5", "videodb://recentlyaddedepisodes"},
     {"videodb://6", "videodb://recentlyaddedmusicvideos"}};
 
-// ATTENTION: Make sure the longer match strings go first
-// because the string match is performed with ::starts_with()
-const auto s_musicDbTranslator = std::vector<std::pair<std::string, std::string>>{
-    {"musicdb://10", "musicdb://singles"},
-    {"musicdb://1", "musicdb://genres"},
-    {"musicdb://2", "musicdb://artists"},
-    {"musicdb://3", "musicdb://albums"},
-    {"musicdb://4", "musicdb://songs"},
-    {"musicdb://5/1", "musicdb://top100/albums"},
-    {"musicdb://5/2", "musicdb://top100/songs"},
-    {"musicdb://5", "musicdb://top100"},
-    {"musicdb://6", "musicdb://recentlyaddedalbums"},
-    {"musicdb://7", "musicdb://recentlyplayedalbums"},
-    {"musicdb://8", "musicdb://compilations"},
-    {"musicdb://9", "musicdb://years"}};
 
 std::string TranslatePath(const std::string& legacyPath,
                           const std::vector<std::pair<std::string, std::string>>& translationMap)
@@ -86,17 +71,8 @@ std::string CLegacyPathTranslation::TranslateVideoDbPath(const CURL& legacyPath)
   return TranslatePath(legacyPath.Get(), s_videoDbTranslator);
 }
 
-std::string CLegacyPathTranslation::TranslateMusicDbPath(const CURL& legacyPath)
-{
-  return TranslatePath(legacyPath.Get(), s_musicDbTranslator);
-}
-
 std::string CLegacyPathTranslation::TranslateVideoDbPath(const std::string& legacyPath)
 {
   return TranslatePath(legacyPath, s_videoDbTranslator);
 }
 
-std::string CLegacyPathTranslation::TranslateMusicDbPath(const std::string& legacyPath)
-{
-  return TranslatePath(legacyPath, s_musicDbTranslator);
-}

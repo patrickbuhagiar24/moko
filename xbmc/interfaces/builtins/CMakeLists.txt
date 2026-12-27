@@ -7,10 +7,8 @@ set(SOURCES AddonBuiltins.cpp
             GUIContainerBuiltins.cpp
             LibraryBuiltins.cpp
             OpticalBuiltins.cpp
-            PictureBuiltins.cpp
             PlayerBuiltins.cpp
             ProfileBuiltins.cpp
-            PVRBuiltins.cpp
             SkinBuiltins.cpp
             SystemBuiltins.cpp
             WeatherBuiltins.cpp)
@@ -25,10 +23,8 @@ set(HEADERS AddonBuiltins.h
             GUIControlBuiltins.h
             LibraryBuiltins.h
             OpticalBuiltins.h
-            PictureBuiltins.h
             PlayerBuiltins.h
             ProfileBuiltins.h
-            PVRBuiltins.h
             SkinBuiltins.h
             SystemBuiltins.h
             WeatherBuiltins.h)

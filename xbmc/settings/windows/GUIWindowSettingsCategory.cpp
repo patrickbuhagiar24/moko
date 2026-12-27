@@ -29,11 +29,9 @@ namespace
 {
 constexpr int SETTINGS_SYSTEM = WINDOW_SETTINGS_SYSTEM - WINDOW_SETTINGS_START;
 constexpr int SETTINGS_SERVICE = WINDOW_SETTINGS_SERVICE - WINDOW_SETTINGS_START;
-constexpr int SETTINGS_PVR = WINDOW_SETTINGS_MYPVR - WINDOW_SETTINGS_START;
 constexpr int SETTINGS_PLAYER = WINDOW_SETTINGS_PLAYER - WINDOW_SETTINGS_START;
 constexpr int SETTINGS_MEDIA = WINDOW_SETTINGS_MEDIA - WINDOW_SETTINGS_START;
 constexpr int SETTINGS_INTERFACE = WINDOW_SETTINGS_INTERFACE - WINDOW_SETTINGS_START;
-constexpr int SETTINGS_GAMES = WINDOW_SETTINGS_MYGAMES - WINDOW_SETTINGS_START;
 
 constexpr int CONTROL_BTN_LEVELS = 20;
 
@@ -44,14 +42,12 @@ struct SettingGroup
 };
 
 // clang-format off
-const std::array<SettingGroup, 7> s_settingGroupMap = {{
+const std::array<SettingGroup, 5> s_settingGroupMap = {{
   { SETTINGS_SYSTEM,      "system" },
   { SETTINGS_SERVICE,     "services" },
-  { SETTINGS_PVR,         "pvr" },
   { SETTINGS_PLAYER,      "player" },
   { SETTINGS_MEDIA,       "media" },
   { SETTINGS_INTERFACE,   "interface" },
-  { SETTINGS_GAMES,       "games" },
 }};
 // clang-format on
 } // unnamed namespace
@@ -64,11 +60,9 @@ CGUIWindowSettingsCategory::CGUIWindowSettingsCategory()
   m_idRange.clear();
   m_idRange.push_back(WINDOW_SETTINGS_SYSTEM);
   m_idRange.push_back(WINDOW_SETTINGS_SERVICE);
-  m_idRange.push_back(WINDOW_SETTINGS_MYPVR);
   m_idRange.push_back(WINDOW_SETTINGS_PLAYER);
   m_idRange.push_back(WINDOW_SETTINGS_MEDIA);
   m_idRange.push_back(WINDOW_SETTINGS_INTERFACE);
-  m_idRange.push_back(WINDOW_SETTINGS_MYGAMES);
 }
 
 CGUIWindowSettingsCategory::~CGUIWindowSettingsCategory() = default;

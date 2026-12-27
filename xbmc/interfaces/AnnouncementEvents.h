@@ -458,11 +458,6 @@ struct VideoLibraryEvent : LibraryEvent
   static constexpr AnnouncementFlag FLAG = VideoLibrary;
 };
 
-struct AudioLibraryEvent : LibraryEvent
-{
-  using LibraryEvent::LibraryEvent;
-  static constexpr AnnouncementFlag FLAG = AudioLibrary;
-};
 
 //! Whether the event is part of a scan or clean, which announces its own end.
 bool IsTransaction(const LibraryEvent& event);
@@ -493,46 +488,6 @@ struct InputEvent : std::variant<EVENT::INPUT::Requested, EVENT::INPUT::Finished
   static constexpr AnnouncementFlag FLAG = Input;
 };
 
-namespace EVENT::PVR
-{
-//! A radio traffic announcement started or ended.
-struct RadioTrafficAnnouncement
-{
-  static constexpr const char* MESSAGE = ANNOUNCEMENT::MESSAGE::RDS_RADIO_TA;
-
-  bool on{false};
-};
-
-//! The time a radio station's RDS clock gives.
-struct RadioClock
-{
-  static constexpr const char* MESSAGE = ANNOUNCEMENT::MESSAGE::RDS_RADIO_RTC;
-
-  //! RFC 1123, or empty when the clock is invalid.
-  std::string dateTime;
-};
-
-//! A radio traffic message channel (RDS-TMC) message.
-struct RadioTrafficMessage
-{
-  static constexpr const char* MESSAGE = ANNOUNCEMENT::MESSAGE::RDS_RADIO_TMC;
-
-  std::string channel;
-  uint16_t ident{0};
-  unsigned int flags{0};
-  uint8_t x{0};
-  unsigned int y{0};
-  unsigned int z{0};
-};
-} // namespace EVENT::PVR
-
-struct PVREvent : std::variant<EVENT::PVR::RadioTrafficAnnouncement,
-                               EVENT::PVR::RadioClock,
-                               EVENT::PVR::RadioTrafficMessage>
-{
-  using variant::variant;
-  static constexpr AnnouncementFlag FLAG = ANNOUNCEMENT::PVR;
-};
 
 namespace EVENT::INFO
 {
@@ -637,9 +592,7 @@ struct Announcement : std::variant<PlayerEvent,
                                    GUIEvent,
                                    SystemEvent,
                                    VideoLibraryEvent,
-                                   AudioLibraryEvent,
                                    InputEvent,
-                                   PVREvent,
                                    InfoEvent,
                                    SourcesEvent,
                                    FilesEvent,

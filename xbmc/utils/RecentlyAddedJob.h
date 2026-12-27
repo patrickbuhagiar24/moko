@@ -12,7 +12,6 @@
 
 enum ERecentlyAddedFlag
 {
-  Audio = 0x1,
   Video = 0x2,
   Totals = 0x4
 };
@@ -22,7 +21,6 @@ class CRecentlyAddedJob : public CJob
 public:
   explicit CRecentlyAddedJob(int flag);
   static bool UpdateVideo();
-  static bool UpdateMusic();
   static bool UpdateTotal();
   bool DoWork() override;
 private:

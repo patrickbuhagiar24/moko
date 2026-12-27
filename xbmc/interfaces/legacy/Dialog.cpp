@@ -25,7 +25,6 @@
 #include "guilib/GUIKeyboardFactory.h"
 #include "guilib/GUIWindowManager.h"
 #include "messaging/helpers/DialogOKHelper.h"
-#include "music/dialogs/GUIDialogMusicInfo.h"
 #include "settings/MediaSourceSettings.h"
 #include "storage/MediaManager.h"
 #include "utils/StringUtils.h"
@@ -96,11 +95,6 @@ namespace XBMCAddon
       if (listitem->item->HasVideoInfoTag())
       {
         CGUIDialogVideoInfo::ShowFor(*listitem->item);
-        return true;
-      }
-      else if (listitem->item->HasMusicInfoTag())
-      {
-        CGUIDialogMusicInfo::ShowFor(listitem->item.get());
         return true;
       }
       return false;

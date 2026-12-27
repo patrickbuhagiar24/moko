@@ -314,13 +314,7 @@ public:
   static bool IsInAPK(const std::string& strFile);
   static bool IsInZIP(const std::string& strFile);
   static bool IsISO9660(const std::string& strFile);
-  static bool IsLiveTV(const std::string& strFile);
-  static bool IsPVRRecording(const std::string& strFile);
-  static bool IsPVRRecordingFileOrFolder(const std::string& strFile);
-  static bool IsPVRTVRecordingFileOrFolder(const std::string& strFile);
-  static bool IsPVRRadioRecordingFileOrFolder(const std::string& strFile);
   static bool IsMultiPath(const std::string& strPath);
-  static bool IsMusicDb(const std::string& strFile);
   static bool IsNfs(const std::string& strFile);
   static bool IsOnDVD(const std::string& strFile);
   static bool IsOnLAN(const std::string& strFile,
@@ -366,11 +360,6 @@ public:
   static bool IsAndroidApp(const std::string& strFile);
   static bool IsLibraryFolder(const std::string& strFile);
   static bool IsLibraryContent(const std::string& strFile);
-  static bool IsPVR(const std::string& strFile);
-  static bool IsPVRChannel(const std::string& strFile);
-  static bool IsPVRRadioChannel(const std::string& strFile);
-  static bool IsPVRChannelGroup(const std::string& strFile);
-  static bool IsPVRGuideItem(const std::string& strFile);
 
   static std::string AppendSlash(std::string strFolder);
   static void AddSlashAtEnd(std::string& strFolder);

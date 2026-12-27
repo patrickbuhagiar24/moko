@@ -16,38 +16,15 @@
 #include "filesystem/Directory.h"
 #include "filesystem/File.h"
 #include "filesystem/MultiPathDirectory.h"
-#include "filesystem/MusicDatabaseDirectory/DirectoryNode.h"
-#include "filesystem/MusicDatabaseDirectory/QueryParams.h"
 #include "filesystem/StackDirectory.h"
 #include "filesystem/VideoDatabaseDirectory.h"
 #include "filesystem/VideoDatabaseDirectory/DirectoryNode.h"
 #include "filesystem/VideoDatabaseDirectory/QueryParams.h"
-#include "games/GameUtils.h"
-#include "games/tags/GameInfoTag.h"
 #include "media/MediaType.h"
-#include "music/Album.h"
-#include "music/Artist.h"
-#include "music/MusicDatabase.h"
-#include "music/MusicDbPaths.h"
-#include "music/MusicFileItemClassify.h"
-#include "music/tags/MusicInfoTag.h"
-#include "music/tags/MusicInfoTagLoaderFactory.h"
 #include "network/NetworkFileItemClassify.h"
-#include "pictures/PictureInfoTag.h"
 #include "playlists/PlayList.h"
 #include "playlists/PlayListFactory.h"
 #include "playlists/PlayListFileItemClassify.h"
-#include "pvr/PVRManager.h"
-#include "pvr/channels/PVRChannel.h"
-#include "pvr/channels/PVRChannelGroupMember.h"
-#include "pvr/epg/EpgInfoTag.h"
-#include "pvr/epg/EpgSearchFilter.h"
-#include "pvr/guilib/PVRGUIActionsChannels.h"
-#include "pvr/guilib/PVRGUIActionsEPG.h"
-#include "pvr/guilib/PVRGUIActionsUtils.h"
-#include "pvr/providers/PVRProvider.h"
-#include "pvr/recordings/PVRRecording.h"
-#include "pvr/timers/PVRTimerInfoTag.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/AdvancedSettings.h"
@@ -86,8 +63,6 @@
 using namespace KODI;
 using namespace XFILE;
 using namespace PLAYLIST;
-using namespace MUSIC_INFO;
-using namespace PVR;
 using namespace GAME;
 using KODI::MEDIA::IsContainer;
 
@@ -105,38 +80,6 @@ bool HasNoLocalArtLocation(const CFileItem& item)
 }
 } // namespace
 
-CFileItem::CFileItem(const CSong& song)
-{
-  SetFromSong(song);
-}
-
-CFileItem::CFileItem(const CSong& song, const CMusicInfoTag& music)
-{
-  SetFromSong(song);
-  *GetMusicInfoTag() = music;
-}
-
-CFileItem::CFileItem(const CURL& url, const CAlbum& album) : m_strPath(url.Get())
-{
-  URIUtils::AddSlashAtEnd(m_strPath);
-  SetFromAlbum(album);
-}
-
-CFileItem::CFileItem(std::string_view path, const CAlbum& album) : m_strPath(path)
-{
-  URIUtils::AddSlashAtEnd(m_strPath);
-  SetFromAlbum(album);
-}
-
-CFileItem::CFileItem(const CMusicInfoTag& music) : m_strPath(music.GetURL())
-{
-  SetLabel(music.GetTitle());
-  SetFolder(URIUtils::HasSlashAtEnd(m_strPath));
-  *GetMusicInfoTag() = music;
-  ART::FillInDefaultIcon(*this);
-  FillInMimeType(false);
-}
-
 CFileItem::CFileItem(const CVideoInfoTag& movie)
 {
   SetFromVideoInfoTag(movie);
@@ -146,206 +89,6 @@ CFileItem::CFileItem(std::string_view path, const CVideoInfoTag& tag) : CFileIte
 {
   m_strPath = path;
   m_urlPathValid.store(false, std::memory_order_release);
-}
-
-void CFileItem::FillMusicInfoTag(const std::shared_ptr<const CPVREpgInfoTag>& tag)
-{
-  CMusicInfoTag* musictag = GetMusicInfoTag(); // create (!) the music tag.
-
-  musictag->SetTitle(CServiceBroker::GetPVRManager().Get<PVR::GUI::EPG>().GetTitleForEpgTag(tag));
-
-  if (tag)
-  {
-    musictag->SetGenre(tag->Genre());
-    musictag->SetDuration(tag->GetDuration());
-    musictag->SetURL(tag->Path());
-  }
-
-  musictag->SetLoaded(true);
-}
-
-CFileItem::CFileItem(const std::shared_ptr<CPVREpgInfoTag>& tag)
-  : m_strPath(tag->Path()), m_bCanQueue(false), m_epgInfoTag(tag)
-{
-  SetFolder(false);
-  SetLabel(CServiceBroker::GetPVRManager().Get<PVR::GUI::EPG>().GetTitleForEpgTag(tag));
-  m_dateTime = tag->StartAsLocalTime();
-
-  if (!tag->IconPath().empty())
-  {
-    SetArt(ART::TYPE::ICON, tag->IconPath());
-  }
-  else
-  {
-    const std::string iconPath = tag->ChannelIconPath();
-    if (!iconPath.empty())
-      SetArt(ART::TYPE::ICON, iconPath);
-    else if (tag->IsRadio())
-      SetArt(ART::TYPE::ICON, ART::DEFAULT::MUSIC_SONGS);
-    else
-      SetArt(ART::TYPE::ICON, ART::DEFAULT::TV_SHOWS);
-  }
-
-  // Speedup FillInDefaultIcon()
-  SetProperty(ITEM::PROPERTY::ICON_NEVER_OVERLAY, true);
-
-  if (tag->IsRadio() && !HasMusicInfoTag())
-    FillMusicInfoTag(tag);
-
-  FillInMimeType(false);
-}
-
-CFileItem::CFileItem(const std::shared_ptr<PVR::CPVREpgSearchFilter>& filter)
-  : m_strPath(filter->GetPath()), m_bCanQueue(false), m_epgSearchFilter(filter)
-{
-  SetFolder(true);
-  SetLabel(filter->GetTitle());
-
-  const CDateTime& lastExec = filter->GetLastExecutedDateTime();
-  if (lastExec.IsValid())
-    m_dateTime.SetFromUTCDateTime(lastExec);
-
-  const std::string& iconPath = filter->GetIconPath();
-  if (!iconPath.empty())
-    SetArt(ART::TYPE::ICON, iconPath);
-  else
-    SetArt(ART::TYPE::ICON, ART::DEFAULT::PVR_SEARCH);
-
-  // Speedup FillInDefaultIcon()
-  SetProperty(ITEM::PROPERTY::ICON_NEVER_OVERLAY, true);
-
-  FillInMimeType(false);
-}
-
-CFileItem::CFileItem(const std::shared_ptr<CPVRChannelGroupMember>& channelGroupMember)
-  : m_strPath(channelGroupMember->Path()),
-    m_bCanQueue(false),
-    m_pvrChannelGroupMemberInfoTag(channelGroupMember)
-{
-  SetFolder(false);
-  const std::shared_ptr<const CPVRChannel> channel = channelGroupMember->Channel();
-  SetLabel(channel->ChannelName());
-
-  if (!channel->IconPath().empty())
-    SetArt(ART::TYPE::ICON, channel->IconPath());
-  else if (channel->IsRadio())
-    SetArt(ART::TYPE::ICON, ART::DEFAULT::MUSIC_SONGS);
-  else
-    SetArt(ART::TYPE::ICON, ART::DEFAULT::TV_SHOWS);
-
-  SetProperty("channelid", channel->ChannelID());
-  SetProperty("path", channelGroupMember->Path());
-  SetArt(ART::TYPE::THUMB, channel->IconPath());
-
-  // Speedup FillInDefaultIcon()
-  SetProperty(ITEM::PROPERTY::ICON_NEVER_OVERLAY, true);
-
-  if (channel->IsRadio() && !HasMusicInfoTag())
-  {
-    const std::shared_ptr<const CPVREpgInfoTag> epgNow = channel->GetEPGNow();
-    FillMusicInfoTag(epgNow);
-  }
-  FillInMimeType(false);
-}
-
-CFileItem::CFileItem(const std::shared_ptr<CPVRRecording>& record)
-  : m_strPath(record->m_strFileNameAndPath), m_pvrRecordingInfoTag(record)
-{
-  SetFolder(false);
-  SetLabel(record->m_strTitle);
-  m_dateTime = record->RecordingTimeAsLocalTime();
-  m_dwSize = record->GetSizeInBytes();
-
-  // Set art
-  if (!record->IconPath().empty())
-    SetArt(ART::TYPE::ICON, record->IconPath());
-  else
-  {
-    const std::shared_ptr<const CPVRChannel> channel = record->Channel();
-    if (channel && !channel->IconPath().empty())
-      SetArt(ART::TYPE::ICON, channel->IconPath());
-    else if (record->IsRadio())
-      SetArt(ART::TYPE::ICON, ART::DEFAULT::MUSIC_SONGS);
-    else
-      SetArt(ART::TYPE::ICON, ART::DEFAULT::TV_SHOWS);
-  }
-
-  if (!record->ThumbnailPath().empty())
-    SetArt(ART::TYPE::THUMB, record->ThumbnailPath());
-
-  if (!record->FanartPath().empty())
-    SetArt(ART::TYPE::FANART, record->FanartPath());
-
-  // Speedup FillInDefaultIcon()
-  SetProperty(ITEM::PROPERTY::ICON_NEVER_OVERLAY, true);
-
-  FillInMimeType(false);
-}
-
-CFileItem::CFileItem(const std::shared_ptr<CPVRTimerInfoTag>& timer)
-  : CFileItem(timer->Path(), timer)
-{
-}
-
-CFileItem::CFileItem(std::string_view path, const std::shared_ptr<CPVRTimerInfoTag>& timer)
-  : m_strPath(path),
-    m_dateTime(timer->StartAsLocalTime()),
-    m_bCanQueue(false),
-    m_pvrTimerInfoTag(timer)
-{
-  SetFolder(timer->IsTimerRule());
-  SetLabel(timer->Title());
-
-  if (!timer->ChannelIcon().empty())
-    SetArt(ART::TYPE::ICON, timer->ChannelIcon());
-  else if (timer->IsRadio())
-    SetArt(ART::TYPE::ICON, ART::DEFAULT::MUSIC_SONGS);
-  else
-    SetArt(ART::TYPE::ICON, ART::DEFAULT::TV_SHOWS);
-
-  // Speedup FillInDefaultIcon()
-  SetProperty(ITEM::PROPERTY::ICON_NEVER_OVERLAY, true);
-
-  FillInMimeType(false);
-}
-
-CFileItem::CFileItem(std::string_view path, const std::shared_ptr<CPVRProvider>& provider)
-  : m_strPath(path), m_bCanQueue(false), m_pvrProviderInfoTag(provider)
-{
-  SetFolder(true);
-  SetLabel(provider->GetName());
-
-  // Set art
-  if (!provider->GetIconPath().empty())
-    SetArt(ART::TYPE::ICON, provider->GetIconPath());
-  else
-    SetArt(ART::TYPE::ICON, ART::DEFAULT::PVR_PROVIDER);
-
-  if (!provider->GetThumbPath().empty())
-    SetArt(ART::TYPE::THUMB, provider->GetThumbPath());
-
-  // Speedup FillInDefaultIcon()
-  SetProperty(ITEM::PROPERTY::ICON_NEVER_OVERLAY, true);
-
-  FillInMimeType(false);
-}
-
-CFileItem::CFileItem(std::string_view path, const CArtist& artist) : m_strPath(path)
-{
-  SetLabel(artist.strArtist);
-  SetFolder(true);
-  URIUtils::AddSlashAtEnd(m_strPath);
-  GetMusicInfoTag()->SetArtist(artist);
-  FillInMimeType(false);
-}
-
-CFileItem::CFileItem(const CGenre& genre) : m_strPath(genre.strGenre)
-{
-  SetLabel(genre.strGenre);
-  SetFolder(true);
-  URIUtils::AddSlashAtEnd(m_strPath);
-  GetMusicInfoTag()->SetGenre(genre.strGenre);
-  FillInMimeType(false);
 }
 
 CFileItem::CFileItem(const CFileItem& item) : CGUIListItem(item)
@@ -450,14 +193,8 @@ CFileItem::CFileItem(const std::shared_ptr<const IEvent>& eventLogEntry)
 
 CFileItem::~CFileItem()
 {
-  delete m_musicInfoTag;
-  m_musicInfoTag = nullptr;
   delete m_videoInfoTag;
   m_videoInfoTag = nullptr;
-  delete m_pictureInfoTag;
-  m_pictureInfoTag = nullptr;
-  delete m_gameInfoTag;
-  m_gameInfoTag = nullptr;
 }
 
 CFileItem& CFileItem::operator=(const CFileItem& item)
@@ -476,19 +213,6 @@ CFileItem& CFileItem::operator=(const CFileItem& item)
   m_dateTime = item.m_dateTime;
   m_dwSize = item.m_dwSize;
 
-  if (item.m_musicInfoTag)
-  {
-    if (m_musicInfoTag)
-      *m_musicInfoTag = *item.m_musicInfoTag;
-    else
-      m_musicInfoTag = new MUSIC_INFO::CMusicInfoTag(*item.m_musicInfoTag);
-  }
-  else
-  {
-    delete m_musicInfoTag;
-    m_musicInfoTag = nullptr;
-  }
-
   if (item.m_videoInfoTag)
   {
     if (m_videoInfoTag)
@@ -502,38 +226,6 @@ CFileItem& CFileItem::operator=(const CFileItem& item)
     m_videoInfoTag = nullptr;
   }
 
-  if (item.m_pictureInfoTag)
-  {
-    if (m_pictureInfoTag)
-      *m_pictureInfoTag = *item.m_pictureInfoTag;
-    else
-      m_pictureInfoTag = new CPictureInfoTag(*item.m_pictureInfoTag);
-  }
-  else
-  {
-    delete m_pictureInfoTag;
-    m_pictureInfoTag = nullptr;
-  }
-
-  if (item.m_gameInfoTag)
-  {
-    if (m_gameInfoTag)
-      *m_gameInfoTag = *item.m_gameInfoTag;
-    else
-      m_gameInfoTag = new CGameInfoTag(*item.m_gameInfoTag);
-  }
-  else
-  {
-    delete m_gameInfoTag;
-    m_gameInfoTag = nullptr;
-  }
-
-  m_epgInfoTag = item.m_epgInfoTag;
-  m_epgSearchFilter = item.m_epgSearchFilter;
-  m_pvrChannelGroupMemberInfoTag = item.m_pvrChannelGroupMemberInfoTag;
-  m_pvrRecordingInfoTag = item.m_pvrRecordingInfoTag;
-  m_pvrTimerInfoTag = item.m_pvrTimerInfoTag;
-  m_pvrProviderInfoTag = item.m_pvrProviderInfoTag;
   m_addonInfo = item.m_addonInfo;
   m_eventLogEntry = item.m_eventLogEntry;
 
@@ -549,7 +241,6 @@ CFileItem& CFileItem::operator=(const CFileItem& item)
   m_mimetype = item.m_mimetype;
   m_extrainfo = item.m_extrainfo;
   m_specialSort = item.m_specialSort;
-  m_bIsAlbum = item.m_bIsAlbum;
   m_doContentLookup = item.m_doContentLookup;
   return *this;
 }
@@ -584,31 +275,10 @@ void CFileItem::Archive(CArchive& ar)
     ar << static_cast<int>(m_specialSort);
     ar << m_doContentLookup;
 
-    if (m_musicInfoTag)
-    {
-      ar << 1;
-      ar << *m_musicInfoTag;
-    }
-    else
-      ar << 0;
     if (m_videoInfoTag)
     {
       ar << 1;
       ar << *m_videoInfoTag;
-    }
-    else
-      ar << 0;
-    if (m_pictureInfoTag)
-    {
-      ar << 1;
-      ar << *m_pictureInfoTag;
-    }
-    else
-      ar << 0;
-    if (m_gameInfoTag)
-    {
-      ar << 1;
-      ar << *m_gameInfoTag;
     }
     else
       ar << 0;
@@ -650,16 +320,7 @@ void CFileItem::Archive(CArchive& ar)
     int iType;
     ar >> iType;
     if (iType == 1)
-      ar >> *GetMusicInfoTag();
-    ar >> iType;
-    if (iType == 1)
       ar >> *GetVideoInfoTag();
-    ar >> iType;
-    if (iType == 1)
-      ar >> *GetPictureInfoTag();
-    ar >> iType;
-    if (iType == 1)
-      ar >> *GetGameInfoTag();
 
     InvalidateCachedURLs();
     SetInvalid();
@@ -677,17 +338,8 @@ void CFileItem::Serialize(CVariant& value) const
   value["mimetype"] = m_mimetype;
   value["extrainfo"] = m_extrainfo;
 
-  if (m_musicInfoTag)
-    (*m_musicInfoTag).Serialize(value["musicInfoTag"]);
-
   if (m_videoInfoTag)
     (*m_videoInfoTag).Serialize(value["videoInfoTag"]);
-
-  if (m_pictureInfoTag)
-    (*m_pictureInfoTag).Serialize(value["pictureInfoTag"]);
-
-  if (m_gameInfoTag)
-    (*m_gameInfoTag).Serialize(value["gameInfoTag"]);
 
   //! @todo Why is property map the only CGUIListItem property which gets serialized?
   //! Why is this implemented here and not in CGUIListItem?
@@ -738,23 +390,8 @@ void CFileItem::ToSortable(SortItem &sortable, Field field) const
       break;
   }
 
-  if (HasMusicInfoTag())
-    GetMusicInfoTag()->ToSortable(sortable, field);
-
   if (HasVideoInfoTag())
     GetVideoInfoTag()->ToSortable(sortable, field);
-
-  if (HasPictureInfoTag())
-    GetPictureInfoTag()->ToSortable(sortable, field);
-
-  if (HasPVRChannelInfoTag())
-    GetPVRChannelInfoTag()->ToSortable(sortable, field);
-
-  if (HasPVRChannelGroupMemberInfoTag())
-    GetPVRChannelGroupMemberInfoTag()->ToSortable(sortable, field);
-
-  if (HasPVRProviderInfoTag())
-    GetPVRProviderInfoTag()->ToSortable(sortable, field);
 
   if (HasAddonInfo())
   {
@@ -773,9 +410,6 @@ void CFileItem::ToSortable(SortItem &sortable, Field field) const
         break;
     }
   }
-
-  if (HasGameInfoTag())
-    GetGameInfoTag()->ToSortable(sortable, field);
 
   if (m_eventLogEntry)
     m_eventLogEntry->ToSortable(sortable, field);
@@ -803,7 +437,7 @@ bool CFileItem::Exists(bool bUseCache /* = true */) const
 {
   if (m_strPath.empty() || IsPath(ITEM::PLACEHOLDER::ADD_SOURCE) ||
       NETWORK::IsInternetStream(*this) || IsParentFolder() || IsVirtualDirectoryRoot() ||
-      IsPlugin() || IsPVR())
+      IsPlugin())
     return true;
 
   if (VIDEO::IsVideoDb(*this) && HasVideoInfoTag())
@@ -830,80 +464,17 @@ bool CFileItem::Exists(bool bUseCache /* = true */) const
   return false;
 }
 
-bool CFileItem::IsEPG() const
-{
-  return HasEPGInfoTag();
-}
-
-bool CFileItem::IsPVRChannel() const
-{
-  return HasPVRChannelInfoTag();
-}
-
-bool CFileItem::IsPVRChannelGroup() const
-{
-  return URIUtils::IsPVRChannelGroup(m_strPath);
-}
-
-bool CFileItem::IsPVRRecording() const
-{
-  return HasPVRRecordingInfoTag();
-}
-
-bool CFileItem::IsUsablePVRRecording() const
-{
-  return (m_pvrRecordingInfoTag && !m_pvrRecordingInfoTag->IsDeleted());
-}
-
-bool CFileItem::IsDeletedPVRRecording() const
-{
-  return (m_pvrRecordingInfoTag && m_pvrRecordingInfoTag->IsDeleted());
-}
-
-bool CFileItem::IsInProgressPVRRecording() const
-{
-  return (m_pvrRecordingInfoTag && m_pvrRecordingInfoTag->IsInProgress());
-}
-
-bool CFileItem::IsPVRTimer() const
-{
-  return HasPVRTimerInfoTag();
-}
-
-bool CFileItem::IsPVRProvider() const
-{
-  return HasPVRProviderInfoTag();
-}
-
 bool CFileItem::IsDeleted() const
 {
-  if (HasPVRRecordingInfoTag())
-    return GetPVRRecordingInfoTag()->IsDeleted();
-
   return false;
 }
 
-bool CFileItem::IsGame() const
+bool CFileItem::IsAudio() const
 {
-  if (HasGameInfoTag())
+  if (StringUtils::StartsWithNoCase(m_mimetype, "audio/"))
     return true;
 
-  if (HasVideoInfoTag())
-    return false;
-
-  if (HasMusicInfoTag())
-    return false;
-
-  if (HasPictureInfoTag())
-    return false;
-
-  if (IsPVR())
-    return false;
-
-  if (HasAddonInfo())
-    return CGameUtils::IsStandaloneGame(std::const_pointer_cast<ADDON::IAddon>(GetAddonInfo()));
-
-  return CGameUtils::HasGameExtension(m_strPath);
+  return GetURL().HasExtension(CServiceBroker::GetFileExtensionProvider().GetMusicExtensions());
 }
 
 bool CFileItem::IsPicture() const
@@ -911,22 +482,10 @@ bool CFileItem::IsPicture() const
   if (StringUtils::StartsWithNoCase(m_mimetype, "image/"))
     return true;
 
-  if (HasPictureInfoTag())
-    return true;
 
-  if (HasGameInfoTag())
-    return false;
 
-  if (HasMusicInfoTag())
-    return false;
 
-  if (HasVideoInfoTag())
-    return false;
 
-  if (HasPVRTimerInfoTag() || HasPVRChannelInfoTag() || HasPVRChannelGroupMemberInfoTag() ||
-      HasPVRRecordingInfoTag() || HasEPGInfoTag() || HasEPGSearchFilter() ||
-      HasPVRProviderInfoTag())
-    return false;
 
   if (!m_strPath.empty())
     return GetURL().IsPicture();
@@ -952,7 +511,6 @@ bool CFileItem::IsFileFolder(FileFolderType types) const
         (PLAYLIST::IsPlayList(*this) &&
          CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_playlistAsFolders) ||
         IsAPK() || IsZIP() || IsRAR() || IsRSS() || URIUtils::IsArchive(GetURL()) ||
-        MUSIC::IsAudioBook(*this) ||
 #if defined(TARGET_ANDROID)
         IsType(".apk") ||
 #endif
@@ -1125,16 +683,6 @@ bool CFileItem::IsURL() const
   return URIUtils::IsURL(m_strPath);
 }
 
-bool CFileItem::IsPVR() const
-{
-  return URIUtils::IsPVR(m_strPath);
-}
-
-bool CFileItem::IsLiveTV() const
-{
-  return URIUtils::IsLiveTV(m_strPath);
-}
-
 bool CFileItem::IsHD() const
 {
   return URIUtils::IsHD(m_strPath);
@@ -1147,7 +695,7 @@ bool CFileItem::IsVirtualDirectoryRoot() const
 
 bool CFileItem::IsRemovable() const
 {
-  return IsOnDVD() || MUSIC::IsCDDA(*this) || m_iDriveType == SourceType::REMOVABLE;
+  return IsOnDVD() || m_iDriveType == SourceType::REMOVABLE;
 }
 
 bool CFileItem::IsReadOnly() const
@@ -1173,9 +721,6 @@ void CFileItem::RemoveExtension()
 
 void CFileItem::CleanString()
 {
-  if (IsLiveTV())
-    return;
-
   std::string strLabel = GetLabel();
   std::string strTitle;
   std::string strTitleAndYear;
@@ -1226,8 +771,6 @@ void CFileItem::FillInMimeType(bool lookup /*= true*/)
   {
     if (IsFolder())
       m_mimetype = "x-directory/normal";
-    else if (HasPVRChannelInfoTag())
-      m_mimetype = GetPVRChannelInfoTag()->MimeType();
     else if (StringUtils::StartsWithNoCase(GetDynPath(), "shout://") ||
              StringUtils::StartsWithNoCase(GetDynPath(), "http://") ||
              StringUtils::StartsWithNoCase(GetDynPath(), "https://"))
@@ -1351,12 +894,6 @@ bool CFileItem::IsSamePath(const CFileItem *item) const
     }
     return true;
   }
-  if (HasMusicInfoTag() && item->HasMusicInfoTag())
-  {
-    if (GetMusicInfoTag()->GetDatabaseId() != -1 && item->GetMusicInfoTag()->GetDatabaseId() != -1)
-      return ((GetMusicInfoTag()->GetDatabaseId() == item->GetMusicInfoTag()->GetDatabaseId()) &&
-        (GetMusicInfoTag()->GetType() == item->GetMusicInfoTag()->GetType()));
-  }
   if (HasVideoInfoTag() && item->HasVideoInfoTag())
   {
     const CVideoInfoTag* myTag{GetVideoInfoTag()};
@@ -1364,26 +901,12 @@ bool CFileItem::IsSamePath(const CFileItem *item) const
     if (myTag->m_iDbId != -1 && otherTag->m_iDbId != -1)
       return IsSameLibraryItem(*this, *item);
   }
-  if (MUSIC::IsMusicDb(*this) && HasMusicInfoTag())
-  {
-    CFileItem dbItem(m_musicInfoTag->GetURL(), false);
-    if (HasProperty(ITEM::PROPERTY::ITEM_START))
-      dbItem.SetProperty(ITEM::PROPERTY::ITEM_START, GetProperty(ITEM::PROPERTY::ITEM_START));
-    return dbItem.IsSamePath(item);
-  }
   if (VIDEO::IsVideoDb(*this) && HasVideoInfoTag())
   {
     CFileItem dbItem(GetVideoInfoTag()->m_strFileNameAndPath, false);
     if (HasProperty(ITEM::PROPERTY::ITEM_START))
       dbItem.SetProperty(ITEM::PROPERTY::ITEM_START, GetProperty(ITEM::PROPERTY::ITEM_START));
     return dbItem.IsSamePath(item);
-  }
-  if (MUSIC::IsMusicDb(*item) && item->HasMusicInfoTag())
-  {
-    CFileItem dbItem(item->m_musicInfoTag->GetURL(), false);
-    if (item->HasProperty(ITEM::PROPERTY::ITEM_START))
-      dbItem.SetProperty(ITEM::PROPERTY::ITEM_START, item->GetProperty(ITEM::PROPERTY::ITEM_START));
-    return IsSamePath(&dbItem);
   }
   if (VIDEO::IsVideoDb(*item) && item->HasVideoInfoTag() &&
       !URIUtils::IsBlurayPath(item->GetDynPath()))
@@ -1399,11 +922,6 @@ bool CFileItem::IsSamePath(const CFileItem *item) const
   if (item->HasProperty(ITEM::PROPERTY::UNRESOLVED_PATH) && !URIUtils::IsPlugin(item->GetPath()))
     return (item->GetProperty(ITEM::PROPERTY::UNRESOLVED_PATH) == m_strPath);
   return false;
-}
-
-bool CFileItem::IsAlbum() const
-{
-  return m_bIsAlbum;
 }
 
 void CFileItem::UpdateInfo(const CFileItem& item,
@@ -1429,50 +947,9 @@ void CFileItem::UpdateInfo(const CFileItem& item,
       m_videoInfoTag = new CVideoInfoTag;
     }
 
-    m_pvrRecordingInfoTag = item.m_pvrRecordingInfoTag;
 
     SetOverlayImage(GetVideoInfoTag()->GetPlayCount() > 0 ? CGUIListItem::ICON_OVERLAY_WATCHED
                                                           : CGUIListItem::ICON_OVERLAY_UNWATCHED);
-    SetInvalid();
-  }
-  if (item.HasMusicInfoTag())
-  {
-    *GetMusicInfoTag() = *item.GetMusicInfoTag();
-    SetInvalid();
-  }
-  if (item.HasPictureInfoTag())
-  {
-    *GetPictureInfoTag() = *item.GetPictureInfoTag();
-    SetInvalid();
-  }
-  if (item.HasGameInfoTag())
-  {
-    *GetGameInfoTag() = *item.GetGameInfoTag();
-    SetInvalid();
-  }
-  if (item.HasPVRChannelGroupMemberInfoTag())
-  {
-    m_pvrChannelGroupMemberInfoTag = item.GetPVRChannelGroupMemberInfoTag();
-    SetInvalid();
-  }
-  if (item.HasPVRTimerInfoTag())
-  {
-    m_pvrTimerInfoTag = item.m_pvrTimerInfoTag;
-    SetInvalid();
-  }
-  if (item.HasPVRProviderInfoTag())
-  {
-    m_pvrProviderInfoTag = item.m_pvrProviderInfoTag;
-    SetInvalid();
-  }
-  if (item.HasEPGInfoTag())
-  {
-    m_epgInfoTag = item.m_epgInfoTag;
-    SetInvalid();
-  }
-  if (item.HasEPGSearchFilter())
-  {
-    m_epgSearchFilter = item.m_epgSearchFilter;
     SetInvalid();
   }
   if (item.HasDynPath())
@@ -1522,50 +999,9 @@ void CFileItem::MergeInfo(const CFileItem& item)
         m_videoInfoTag = new CVideoInfoTag(*item.m_videoInfoTag);
     }
 
-    m_pvrRecordingInfoTag = item.m_pvrRecordingInfoTag;
 
     SetOverlayImage(GetVideoInfoTag()->GetPlayCount() > 0 ? CGUIListItem::ICON_OVERLAY_WATCHED
                                                           : CGUIListItem::ICON_OVERLAY_UNWATCHED);
-    SetInvalid();
-  }
-  if (item.HasMusicInfoTag())
-  {
-    *GetMusicInfoTag() = *item.GetMusicInfoTag();
-    SetInvalid();
-  }
-  if (item.HasPictureInfoTag())
-  {
-    *GetPictureInfoTag() = *item.GetPictureInfoTag();
-    SetInvalid();
-  }
-  if (item.HasGameInfoTag())
-  {
-    *GetGameInfoTag() = *item.GetGameInfoTag();
-    SetInvalid();
-  }
-  if (item.HasPVRChannelGroupMemberInfoTag())
-  {
-    m_pvrChannelGroupMemberInfoTag = item.GetPVRChannelGroupMemberInfoTag();
-    SetInvalid();
-  }
-  if (item.HasPVRTimerInfoTag())
-  {
-    m_pvrTimerInfoTag = item.m_pvrTimerInfoTag;
-    SetInvalid();
-  }
-  if (item.HasPVRProviderInfoTag())
-  {
-    m_pvrProviderInfoTag = item.m_pvrProviderInfoTag;
-    SetInvalid();
-  }
-  if (item.HasEPGInfoTag())
-  {
-    m_epgInfoTag = item.m_epgInfoTag;
-    SetInvalid();
-  }
-  if (item.HasEPGSearchFilter())
-  {
-    m_epgSearchFilter = item.m_epgSearchFilter;
     SetInvalid();
   }
   if (item.HasDynPath())
@@ -1662,77 +1098,6 @@ private:
 };
 } // unnamed namespace
 
-void CFileItem::SetFromMusicInfoTag(const MUSIC_INFO::CMusicInfoTag& music)
-{
-  const std::string path = GetPath();
-  if (path.empty())
-  {
-    SetPath(music.GetURL());
-  }
-  else
-  {
-    const CPropertySaveHelper dynpath(*this, "OriginalDynPath", music.GetURL());
-    if (dynpath.NeedsSave())
-      SetDynPath(dynpath.GetValueToSave(m_strDynPath));
-  }
-
-  const CPropertySaveHelper label(*this, "OriginalLabel", music.GetTitle());
-  if (label.NeedsSave())
-    SetLabel(label.GetValueToSave(GetLabel()));
-
-  const CPropertySaveHelper thumb(*this, "OriginalThumb", music.GetStationArt());
-  if (thumb.NeedsSave())
-    SetArt(ART::TYPE::THUMB, thumb.GetValueToSave(GetArt(ART::TYPE::THUMB)));
-
-  *GetMusicInfoTag() = music;
-  ART::FillInDefaultIcon(*this);
-  FillInMimeType(false);
-}
-
-void CFileItem::SetFromAlbum(const CAlbum &album)
-{
-  if (!album.strAlbum.empty())
-    SetLabel(album.strAlbum);
-  SetFolder(true);
-  SetLabel2(album.GetAlbumArtistString());
-  GetMusicInfoTag()->SetAlbum(album);
-
-  if (album.art.empty())
-    SetArt(ART::TYPE::ICON, ART::DEFAULT::ALBUM_COVER);
-  else
-    SetArt(album.art);
-
-  m_bIsAlbum = true;
-  CMusicDatabase::SetPropertiesFromAlbum(*this,album);
-  FillInMimeType(false);
-}
-
-void CFileItem::SetFromSong(const CSong &song)
-{
-  if (!song.strTitle.empty())
-    SetLabel(song.strTitle);
-  if (m_strPath.empty())
-  {
-    if (song.idSong > 0)
-    {
-      std::string strExt = URIUtils::GetExtension(song.strFileName);
-      SetPath(StringUtils::Format("{}{}{}", MUSIC::DB_PATH::SONGS, song.idSong, strExt));
-    }
-    else if (!song.strFileName.empty())
-    {
-      SetPath(song.strFileName);
-    }
-  }
-  GetMusicInfoTag()->SetSong(song);
-  m_lStartOffset = song.iStartOffset;
-  m_lStartPartNumber = 1;
-  SetProperty(ITEM::PROPERTY::ITEM_START, song.iStartOffset);
-  m_lEndOffset = song.iEndOffset;
-  if (!song.strThumb.empty())
-    SetArt(ART::TYPE::THUMB, song.strThumb);
-  FillInMimeType(false);
-}
-
 const std::string& CFileItem::GetPath() const
 {
   return m_strPath;
@@ -1823,25 +1188,6 @@ void CFileItem::SetCueDocument(const std::shared_ptr<CCueDocument>& cuePtr)
 
 void CFileItem::LoadEmbeddedCue()
 {
-  CMusicInfoTag& tag = *GetMusicInfoTag();
-  if (!tag.Loaded())
-    return;
-
-  const std::string embeddedCue = tag.GetCueSheet();
-  if (!embeddedCue.empty())
-  {
-    const auto cuesheet{std::make_shared<CCueDocument>()};
-    if (cuesheet->ParseTag(embeddedCue))
-    {
-      std::vector<std::string> mediaFiles;
-      cuesheet->GetMediaFiles(mediaFiles);
-      for (const auto& mediaFile : mediaFiles)
-        cuesheet->UpdateMediaFile(mediaFile, GetPath());
-      SetCueDocument(cuesheet);
-    }
-    // Clear cuesheet tag having added it to item
-    tag.SetCueSheet("");
-  }
 }
 
 bool CFileItem::HasCueDocument() const
@@ -1860,73 +1206,9 @@ bool CFileItem::LoadTracksFromCueDocument(CFileItemList& scannedItems)
   return result;
 }
 
-std::string CFileItem::GetUserMusicThumb(bool alwaysCheckRemote /* = false */, bool fallbackToFolder /* = false */) const
-{
-  if (HasNoLocalArtLocation(*this) || MUSIC::IsMusicDb(*this))
-    return "";
-
-  // we first check for <filename>.tbn or <foldername>.tbn
-  std::string fileThumb(ART::GetTBNFile(*this));
-  if (CFile::Exists(fileThumb))
-    return fileThumb;
-
-  // Fall back to folder thumb, if requested
-  if (!IsFolder() && fallbackToFolder)
-  {
-    CFileItem item(URIUtils::GetDirectory(m_strPath), true);
-    return item.GetUserMusicThumb(alwaysCheckRemote);
-  }
-
-  // if a folder, check for folder.jpg
-  if (IsFolder() && !IsFileFolder() &&
-      (!NETWORK::IsRemote(*this) || alwaysCheckRemote ||
-       CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(
-           CSettings::SETTING_MUSICFILES_FINDREMOTETHUMBS)))
-  {
-    std::vector<CVariant> thumbs = CServiceBroker::GetSettingsComponent()->GetSettings()->GetList(
-        CSettings::SETTING_MUSICLIBRARY_MUSICTHUMBS);
-    for (const auto& i : thumbs)
-    {
-      std::string strFileName = i.asString();
-      std::string folderThumb(ART::GetFolderThumb(*this, strFileName));
-      if (CFile::Exists(folderThumb))   // folder.jpg
-        return folderThumb;
-      size_t period = strFileName.find_last_of('.');
-      if (period != std::string::npos)
-      {
-        std::string ext;
-        std::string name = strFileName;
-        std::string folderThumb1 = folderThumb;
-        name.erase(period);
-        ext = strFileName.substr(period);
-        StringUtils::ToUpper(ext);
-        StringUtils::Replace(folderThumb1, strFileName, name + ext);
-        if (CFile::Exists(folderThumb1)) // folder.JPG
-          return folderThumb1;
-
-        folderThumb1 = folderThumb;
-        std::string firstletter = name.substr(0, 1);
-        StringUtils::ToUpper(firstletter);
-        name.replace(0, 1, firstletter);
-        StringUtils::Replace(folderThumb1, strFileName, name + ext);
-        if (CFile::Exists(folderThumb1)) // Folder.JPG
-          return folderThumb1;
-
-        folderThumb1 = folderThumb;
-        StringUtils::ToLower(ext);
-        StringUtils::Replace(folderThumb1, strFileName, name + ext);
-        if (CFile::Exists(folderThumb1)) // Folder.jpg
-          return folderThumb1;
-      }
-    }
-  }
-  // No thumb found
-  return "";
-}
-
 bool CFileItem::SkipLocalArt() const
 {
-  return HasNoLocalArtLocation(*this) || IsLiveTV() || IsPVRRecording() || IsDVD();
+  return HasNoLocalArtLocation(*this) || IsDVD();
 }
 
 std::string CFileItem::GetThumbHideIfUnwatched(const CFileItem* item) const
@@ -1979,20 +1261,11 @@ std::string CFileItem::GetMovieName(bool bUseFolderNames /* = false */, int dept
   if (IsLabelPreformatted())
     return GetLabel();
 
-  if (m_pvrRecordingInfoTag)
-    return m_pvrRecordingInfoTag->m_strTitle;
 
   if (depth > 3)
   {
     CLog::LogF(LOGERROR, "Depth limit exceeded");
     return {};
-  }
-
-  if (URIUtils::IsPVRRecording(m_strPath))
-  {
-    const std::string title = CPVRRecording::GetTitleFromURL(m_strPath);
-    if (!title.empty())
-      return title;
   }
 
   std::string strMovieName;
@@ -2145,80 +1418,6 @@ std::string CFileItem::GetSubtitleAnchorPath() const
   return GetDynPath();
 }
 
-bool CFileItem::LoadMusicTag()
-{
-  // not audio
-  if (!MUSIC::IsAudio(*this))
-    return false;
-  // already loaded?
-  if (HasMusicInfoTag() && m_musicInfoTag->Loaded())
-    return true;
-  // check db
-  CMusicDatabase musicDatabase;
-  if (musicDatabase.Open())
-  {
-    CSong song;
-    if (musicDatabase.GetSongByFileName(m_strPath, song, GetStartOffset()))
-    {
-      GetMusicInfoTag()->SetSong(song);
-      return true;
-    }
-    musicDatabase.Close();
-  }
-  // load tag from file
-  CLog::LogF(LOGDEBUG, "Loading tag information for file: {}", m_strPath);
-  const std::unique_ptr<IMusicInfoTagLoader> pLoader{
-      CMusicInfoTagLoaderFactory::CreateLoader(*this)};
-  if (pLoader && pLoader->Load(m_strPath, *GetMusicInfoTag()))
-    return true;
-
-  // no tag - try some other things
-  if (MUSIC::IsCDDA(*this))
-  {
-    // we have the tracknumber...
-    const int iTrack = GetMusicInfoTag()->GetTrackNumber();
-    if (iTrack >= 1)
-    {
-      std::string strText =
-          CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(554); // "Track"
-      if (!strText.empty() && strText[strText.size() - 1] != ' ')
-        strText += " ";
-      const std::string strTrack = StringUtils::Format((strText + "{}"), iTrack);
-      GetMusicInfoTag()->SetTitle(strTrack);
-      GetMusicInfoTag()->SetLoaded(true);
-      return true;
-    }
-  }
-  else
-  {
-    std::string fileName = URIUtils::GetFileName(m_strPath);
-    URIUtils::RemoveExtension(fileName);
-    for (const std::string& fileFilter : CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_musicTagsFromFileFilters)
-    {
-      CLabelFormatter formatter(fileFilter, "");
-      if (formatter.FillMusicTag(fileName, GetMusicInfoTag()))
-      {
-        GetMusicInfoTag()->SetLoaded(true);
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
-bool CFileItem::LoadGameTag()
-{
-  // Already loaded?
-  if (HasGameInfoTag() && m_gameInfoTag->IsLoaded())
-    return true;
-
-  GetGameInfoTag();
-
-  m_gameInfoTag->SetLoaded(true);
-
-  return false;
-}
-
 bool CFileItem::LoadDetails()
 {
   if (VIDEO::IsVideoDb(*this))
@@ -2269,19 +1468,6 @@ bool CFileItem::LoadDetails()
     return ret;
   }
 
-  if (IsPVR())
-  {
-    const std::shared_ptr<CFileItem> loadedItem{
-        CServiceBroker::GetPVRManager().Get<PVR::GUI::Utils>().LoadItem(*this)};
-    if (loadedItem)
-    {
-      UpdateInfo(*loadedItem);
-      return true;
-    }
-    CLog::LogF(LOGERROR, "Error filling PVR item details (path={})", GetPath());
-    return false;
-  }
-
   if (!PLAYLIST::IsPlayList(*this) && VIDEO::IsVideo(*this))
   {
     if (HasVideoInfoTag())
@@ -2315,68 +1501,8 @@ bool CFileItem::LoadDetails()
           return true;
         }
       }
-      else if (MUSIC::IsAudio(*item))
-      {
-        if (item->LoadMusicTag())
-        {
-          UpdateInfo(*item);
-          return true;
-        }
-      }
     }
     CLog::LogF(LOGERROR, "Error loading strm file details (path={})", GetPath());
-    return false;
-  }
-
-  if (MUSIC::IsAudio(*this))
-  {
-    return LoadMusicTag();
-  }
-
-  if (MUSIC::IsMusicDb(*this))
-  {
-    if (HasMusicInfoTag())
-      return true;
-
-    CMusicDatabase db;
-    if (!db.Open())
-    {
-      CLog::LogF(LOGERROR, "Error opening music database");
-      return false;
-    }
-
-    MUSICDATABASEDIRECTORY::CQueryParams params;
-    MUSICDATABASEDIRECTORY::CDirectoryNode::GetDatabaseInfo(GetPath(), params);
-
-    if (params.GetSongId() >= 0)
-    {
-      CSong song;
-      if (db.GetSong(params.GetSongId(), song))
-      {
-        GetMusicInfoTag()->SetSong(song);
-        return true;
-      }
-    }
-    else if (params.GetAlbumId() >= 0)
-    {
-      SetFolder(true);
-      CAlbum album;
-      if (db.GetAlbum(params.GetAlbumId(), album, false))
-      {
-        GetMusicInfoTag()->SetAlbum(album);
-        return true;
-      }
-    }
-    else if (params.GetArtistId() >= 0)
-    {
-      SetFolder(true);
-      CArtist artist;
-      if (db.GetArtist(params.GetArtistId(), artist, false))
-      {
-        GetMusicInfoTag()->SetArtist(artist);
-        return true;
-      }
-    }
     return false;
   }
 
@@ -2399,16 +1525,12 @@ bool CFileItem::LoadDetails()
 
 bool CFileItem::HasVideoInfoTag() const
 {
-  // Note: CPVRRecording is derived from CVideoInfoTag
-  return m_pvrRecordingInfoTag != nullptr || m_videoInfoTag != nullptr;
+  return m_videoInfoTag != nullptr;
 }
 
 CVideoInfoTag* CFileItem::GetVideoInfoTag()
 {
-  // Note: CPVRRecording is derived from CVideoInfoTag
-  if (m_pvrRecordingInfoTag)
-    return m_pvrRecordingInfoTag.get();
-  else if (!m_videoInfoTag)
+  if (!m_videoInfoTag)
     m_videoInfoTag = new CVideoInfoTag;
 
   return m_videoInfoTag;
@@ -2416,43 +1538,7 @@ CVideoInfoTag* CFileItem::GetVideoInfoTag()
 
 const CVideoInfoTag* CFileItem::GetVideoInfoTag() const
 {
-  // Note: CPVRRecording is derived from CVideoInfoTag
-  return m_pvrRecordingInfoTag ? m_pvrRecordingInfoTag.get() : m_videoInfoTag;
-}
-
-CPictureInfoTag* CFileItem::GetPictureInfoTag()
-{
-  if (!m_pictureInfoTag)
-    m_pictureInfoTag = new CPictureInfoTag;
-
-  return m_pictureInfoTag;
-}
-
-MUSIC_INFO::CMusicInfoTag* CFileItem::GetMusicInfoTag()
-{
-  if (!m_musicInfoTag)
-    m_musicInfoTag = new MUSIC_INFO::CMusicInfoTag;
-
-  return m_musicInfoTag;
-}
-
-CGameInfoTag* CFileItem::GetGameInfoTag()
-{
-  if (!m_gameInfoTag)
-    m_gameInfoTag = new CGameInfoTag;
-
-  return m_gameInfoTag;
-}
-
-bool CFileItem::HasPVRChannelInfoTag() const
-{
-  return m_pvrChannelGroupMemberInfoTag && m_pvrChannelGroupMemberInfoTag->Channel() != nullptr;
-}
-
-std::shared_ptr<PVR::CPVRChannel> CFileItem::GetPVRChannelInfoTag() const
-{
-  return m_pvrChannelGroupMemberInfoTag ? m_pvrChannelGroupMemberInfoTag->Channel()
-                                        : std::shared_ptr<CPVRChannel>();
+  return m_videoInfoTag;
 }
 
 VideoDbContentType CFileItem::GetVideoContentType() const
@@ -2492,13 +1578,6 @@ VideoDbContentType CFileItem::GetVideoContentType() const
 
 CFileItem CFileItem::GetItemToPlay() const
 {
-  if (HasEPGInfoTag())
-  {
-    const std::shared_ptr<CPVRChannelGroupMember> groupMember =
-        CServiceBroker::GetPVRManager().Get<PVR::GUI::Channels>().GetChannelGroupMember(*this);
-    if (groupMember)
-      return CFileItem(groupMember);
-  }
   return *this;
 }
 
@@ -2506,17 +1585,6 @@ CBookmark CFileItem::GetResumePoint() const
 {
   if (HasVideoInfoTag())
     return GetVideoInfoTag()->GetResumePoint();
-
-  if (URIUtils::IsPVRRecording(GetPath()))
-  {
-    // Item does not carry a recording tag, e.g. because it was created by an add-on that only
-    // knows the item's path (rather than by PVR-internal code, which always attaches the tag).
-    // Resolve the item to be able to obtain its actual resume point.
-    const std::shared_ptr<CFileItem> loadedItem{
-        CServiceBroker::GetPVRManager().Get<PVR::GUI::Utils>().LoadItem(*this)};
-    if (loadedItem)
-      return loadedItem->GetResumePoint();
-  }
 
   return CBookmark();
 }

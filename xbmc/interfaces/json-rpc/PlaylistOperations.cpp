@@ -19,8 +19,6 @@
 #include "input/actions/ActionIDs.h"
 #include "messaging/ApplicationMessenger.h"
 #include "messaging/MessengerPayload.h"
-#include "pictures/PictureInfoTag.h"
-#include "pictures/SlideShowDelegator.h"
 #include "utils/Variant.h"
 
 using namespace JSONRPC;
@@ -79,11 +77,7 @@ JSONRPC_STATUS CPlaylistOperations::GetItems(const CVariant& parameterObject, CV
       break;
 
     case PLAYLIST::Id::TYPE_PICTURE:
-    {
-      CSlideShowDelegator& slideShow = CServiceBroker::GetSlideShowDelegator();
-      slideShow.GetSlideShowContents(list);
       break;
-    }
     default:
       break;
   }
@@ -131,19 +125,7 @@ JSONRPC_STATUS CPlaylistOperations::Add(const CVariant& parameterObject, CVarian
       break;
     }
     case PLAYLIST::Id::TYPE_PICTURE:
-    {
-      CSlideShowDelegator& slideShow = CServiceBroker::GetSlideShowDelegator();
-      for (int index = 0; index < list.Size(); index++)
-      {
-        CPictureInfoTag picture = CPictureInfoTag();
-        if (!picture.Load(list[index]->GetPath()))
-          continue;
-
-        *list[index]->GetPictureInfoTag() = picture;
-        slideShow.Add(list[index].get());
-      }
-      break;
-    }
+      return InvalidParams;
     default:
       return InvalidParams;
   }
@@ -199,15 +181,7 @@ JSONRPC_STATUS CPlaylistOperations::Clear(const CVariant& parameterObject, CVari
       break;
 
     case PLAYLIST::Id::TYPE_PICTURE:
-    {
-      CSlideShowDelegator& slideShow = CServiceBroker::GetSlideShowDelegator();
-      //! @todo: Stop should be a delegator method to void GUI coupling! Same goes for other player controls.
-      CServiceBroker::GetAppMessenger()->PostMsg(
-          TMSG_GUI_ACTION, WINDOW_SLIDESHOW, -1,
-          TransferToMessenger(std::make_unique<CAction>(ACTION_STOP)));
-      slideShow.Reset();
       break;
-    }
     default:
       break;
   }
@@ -280,15 +254,8 @@ JSONRPC_STATUS CPlaylistOperations::GetPropertyValue(PLAYLIST::Id playlistId,
         break;
       }
       case PLAYLIST::Id::TYPE_PICTURE:
-      {
-        CSlideShowDelegator& slideShow = CServiceBroker::GetSlideShowDelegator();
-        const int numSlides = slideShow.NumSlides();
-        if (numSlides < 0)
-          result = 0;
-        else
-          result = numSlides;
+        result = 0;
         break;
-      }
       default:
       {
         result = 0;

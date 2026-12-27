@@ -7,7 +7,6 @@
  */
 
 #include "dbwrappers/qry_dat.h"
-#include "music/MusicDatabase.h"
 #include "utils/DatabaseUtils.h"
 #include "utils/StringUtils.h"
 #include "utils/Variant.h"
@@ -18,87 +17,6 @@
 #include <string>
 
 #include <gtest/gtest.h>
-
-class TestDatabaseUtilsHelper
-{
-public:
-  TestDatabaseUtilsHelper()
-  {
-    album_idAlbum = CMusicDatabase::album_idAlbum;
-    album_strAlbum = CMusicDatabase::album_strAlbum;
-    album_strArtists = CMusicDatabase::album_strArtists;
-    album_strGenres = CMusicDatabase::album_strGenres;
-    album_strMoods = CMusicDatabase::album_strMoods;
-    album_strReleaseDate = CMusicDatabase::album_strReleaseDate;
-    album_strOrigReleaseDate = CMusicDatabase::album_strOrigReleaseDate;
-    album_strStyles = CMusicDatabase::album_strStyles;
-    album_strThemes = CMusicDatabase::album_strThemes;
-    album_strReview = CMusicDatabase::album_strReview;
-    album_strLabel = CMusicDatabase::album_strLabel;
-    album_strType = CMusicDatabase::album_strType;
-    album_fRating = CMusicDatabase::album_fRating;
-    album_iVotes = CMusicDatabase::album_iVotes;
-    album_iUserrating = CMusicDatabase::album_iUserrating;
-    album_dtDateAdded = CMusicDatabase::album_dateAdded;
-
-    song_idSong = CMusicDatabase::song_idSong;
-    song_strTitle = CMusicDatabase::song_strTitle;
-    song_iTrack = CMusicDatabase::song_iTrack;
-    song_iDuration = CMusicDatabase::song_iDuration;
-    song_strReleaseDate = CMusicDatabase::song_strReleaseDate;
-    song_strOrigReleaseDate = CMusicDatabase::song_strOrigReleaseDate;
-    song_strFileName = CMusicDatabase::song_strFileName;
-    song_iTimesPlayed = CMusicDatabase::song_iTimesPlayed;
-    song_iStartOffset = CMusicDatabase::song_iStartOffset;
-    song_iEndOffset = CMusicDatabase::song_iEndOffset;
-    song_lastplayed = CMusicDatabase::song_lastplayed;
-    song_rating = CMusicDatabase::song_rating;
-    song_votes = CMusicDatabase::song_votes;
-    song_userrating = CMusicDatabase::song_userrating;
-    song_comment = CMusicDatabase::song_comment;
-    song_strAlbum = CMusicDatabase::song_strAlbum;
-    song_strPath = CMusicDatabase::song_strPath;
-    song_strGenres = CMusicDatabase::song_strGenres;
-    song_strArtists = CMusicDatabase::song_strArtists;
-  }
-
-  int album_idAlbum;
-  int album_strAlbum;
-  int album_strArtists;
-  int album_strGenres;
-  int album_strMoods;
-  int album_strReleaseDate;
-  int album_strOrigReleaseDate;
-  int album_strStyles;
-  int album_strThemes;
-  int album_strReview;
-  int album_strLabel;
-  int album_strType;
-  int album_fRating;
-  int album_iVotes;
-  int album_iUserrating;
-  int album_dtDateAdded;
-
-  int song_idSong;
-  int song_strTitle;
-  int song_iTrack;
-  int song_iDuration;
-  int song_strReleaseDate;
-  int song_strOrigReleaseDate;
-  int song_strFileName;
-  int song_iTimesPlayed;
-  int song_iStartOffset;
-  int song_iEndOffset;
-  int song_lastplayed;
-  int song_rating;
-  int song_votes;
-  int song_userrating;
-  int song_comment;
-  int song_strAlbum;
-  int song_strPath;
-  int song_strGenres;
-  int song_strArtists;
-};
 
 namespace
 {
@@ -137,63 +55,6 @@ TEST(TestDatabaseUtils, GetField_None)
   EXPECT_EQ(
       DatabaseUtils::GetField(Field::NONE, KODI::MEDIA::TYPE::MOVIE, DatabaseQueryPart::SELECT),
       "");
-}
-
-TEST(TestDatabaseUtils, GetField_MediaTypeAlbum)
-{
-  const FieldCase cases[] = {
-      {Field::ID, DatabaseQueryPart::SELECT, "albumview.idAlbum"},
-      {Field::ALBUM, DatabaseQueryPart::SELECT, "albumview.strAlbum"},
-      {Field::ARTIST, DatabaseQueryPart::SELECT, "albumview.strArtists"},
-      {Field::ALBUM_ARTIST, DatabaseQueryPart::SELECT, "albumview.strArtists"},
-      {Field::GENRE, DatabaseQueryPart::SELECT, "albumview.strGenres"},
-      {Field::YEAR, DatabaseQueryPart::SELECT, "albumview.strReleaseDate"},
-      {Field::ORIG_YEAR, DatabaseQueryPart::SELECT, "albumview.strOrigReleaseDate"},
-      {Field::MOODS, DatabaseQueryPart::SELECT, "albumview.strMoods"},
-      {Field::STYLES, DatabaseQueryPart::SELECT, "albumview.strStyles"},
-      {Field::THEMES, DatabaseQueryPart::SELECT, "albumview.strThemes"},
-      {Field::REVIEW, DatabaseQueryPart::SELECT, "albumview.strReview"},
-      {Field::MUSIC_LABEL, DatabaseQueryPart::SELECT, "albumview.strLabel"},
-      {Field::ALBUM_TYPE, DatabaseQueryPart::SELECT, "albumview.strType"},
-      {Field::RATING, DatabaseQueryPart::SELECT, "albumview.fRating"},
-      {Field::VOTES, DatabaseQueryPart::SELECT, "albumview.iVotes"},
-      {Field::USER_RATING, DatabaseQueryPart::SELECT, "albumview.iUserrating"},
-      {Field::DATE_ADDED, DatabaseQueryPart::SELECT, "albumview.dateAdded"},
-      {Field::NONE, DatabaseQueryPart::SELECT, ""},
-      {Field::ALBUM, DatabaseQueryPart::WHERE, "albumview.strAlbum"},
-      {Field::ALBUM, DatabaseQueryPart::ORDER_BY, "albumview.strAlbum"},
-  };
-  ExpectFields(KODI::MEDIA::TYPE::ALBUM, cases);
-}
-
-TEST(TestDatabaseUtils, GetField_MediaTypeSong)
-{
-  const FieldCase cases[] = {
-      {Field::ID, DatabaseQueryPart::SELECT, "songview.idSong"},
-      {Field::TITLE, DatabaseQueryPart::SELECT, "songview.strTitle"},
-      {Field::TRACK_NUMBER, DatabaseQueryPart::SELECT, "songview.iTrack"},
-      {Field::TIME, DatabaseQueryPart::SELECT, "songview.iDuration"},
-      {Field::FILENAME, DatabaseQueryPart::SELECT, "songview.strFilename"},
-      {Field::PLAYCOUNT, DatabaseQueryPart::SELECT, "songview.iTimesPlayed"},
-      {Field::START_OFFSET, DatabaseQueryPart::SELECT, "songview.iStartOffset"},
-      {Field::END_OFFSET, DatabaseQueryPart::SELECT, "songview.iEndOffset"},
-      {Field::LAST_PLAYED, DatabaseQueryPart::SELECT, "songview.lastPlayed"},
-      {Field::RATING, DatabaseQueryPart::SELECT, "songview.rating"},
-      {Field::VOTES, DatabaseQueryPart::SELECT, "songview.votes"},
-      {Field::USER_RATING, DatabaseQueryPart::SELECT, "songview.userrating"},
-      {Field::COMMENT, DatabaseQueryPart::SELECT, "songview.comment"},
-      {Field::YEAR, DatabaseQueryPart::SELECT, "songview.strReleaseDate"},
-      {Field::ORIG_YEAR, DatabaseQueryPart::SELECT, "songview.strOrigReleaseDate"},
-      {Field::ALBUM, DatabaseQueryPart::SELECT, "songview.strAlbum"},
-      {Field::PATH, DatabaseQueryPart::SELECT, "songview.strPath"},
-      {Field::ARTIST, DatabaseQueryPart::SELECT, "songview.strArtists"},
-      {Field::ALBUM_ARTIST, DatabaseQueryPart::SELECT, "songview.strArtists"},
-      {Field::GENRE, DatabaseQueryPart::SELECT, "songview.strGenres"},
-      {Field::DATE_ADDED, DatabaseQueryPart::SELECT, "songview.dateAdded"},
-      {Field::PATH, DatabaseQueryPart::WHERE, "songview.strPath"},
-      {Field::PATH, DatabaseQueryPart::ORDER_BY, "songview.strPath"},
-  };
-  ExpectFields(KODI::MEDIA::TYPE::SONG, cases);
 }
 
 TEST(TestDatabaseUtils, GetField_MediaTypeMusicVideo)
@@ -371,57 +232,6 @@ TEST(TestDatabaseUtils, GetFieldIndex_None)
 }
 
 //! @todo Should enums in CMusicDatabase be made public instead?
-TEST(TestDatabaseUtils, GetFieldIndex_MediaTypeAlbum)
-{
-  TestDatabaseUtilsHelper a;
-  const IndexCase cases[] = {
-      {Field::ID, a.album_idAlbum},
-      {Field::ALBUM, a.album_strAlbum},
-      {Field::ARTIST, a.album_strArtists},
-      {Field::ALBUM_ARTIST, a.album_strArtists},
-      {Field::GENRE, a.album_strGenres},
-      {Field::YEAR, a.album_strReleaseDate},
-      {Field::ORIG_YEAR, a.album_strOrigReleaseDate},
-      {Field::MOODS, a.album_strMoods},
-      {Field::STYLES, a.album_strStyles},
-      {Field::THEMES, a.album_strThemes},
-      {Field::REVIEW, a.album_strReview},
-      {Field::MUSIC_LABEL, a.album_strLabel},
-      {Field::ALBUM_TYPE, a.album_strType},
-      {Field::RATING, a.album_fRating},
-      {Field::DATE_ADDED, a.album_dtDateAdded},
-      {Field::RANDOM, -1},
-  };
-  ExpectIndexes(KODI::MEDIA::TYPE::ALBUM, cases);
-}
-
-TEST(TestDatabaseUtils, GetFieldIndex_MediaTypeSong)
-{
-  TestDatabaseUtilsHelper a;
-  const IndexCase cases[] = {
-      {Field::ID, a.song_idSong},
-      {Field::TITLE, a.song_strTitle},
-      {Field::TRACK_NUMBER, a.song_iTrack},
-      {Field::TIME, a.song_iDuration},
-      {Field::YEAR, a.song_strReleaseDate},
-      {Field::FILENAME, a.song_strFileName},
-      {Field::PLAYCOUNT, a.song_iTimesPlayed},
-      {Field::START_OFFSET, a.song_iStartOffset},
-      {Field::END_OFFSET, a.song_iEndOffset},
-      {Field::LAST_PLAYED, a.song_lastplayed},
-      {Field::RATING, a.song_rating},
-      {Field::VOTES, a.song_votes},
-      {Field::USER_RATING, a.song_userrating},
-      {Field::COMMENT, a.song_comment},
-      {Field::ALBUM, a.song_strAlbum},
-      {Field::PATH, a.song_strPath},
-      {Field::ARTIST, a.song_strArtists},
-      {Field::GENRE, a.song_strGenres},
-      {Field::RANDOM, -1},
-  };
-  ExpectIndexes(KODI::MEDIA::TYPE::SONG, cases);
-}
-
 TEST(TestDatabaseUtils, GetFieldIndex_MediaTypeMusicVideo)
 {
   const IndexCase cases[] = {

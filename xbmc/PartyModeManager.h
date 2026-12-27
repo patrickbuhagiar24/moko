@@ -33,7 +33,7 @@ class CPartyModeManager final
 public:
   CPartyModeManager(void);
 
-  bool Enable(PartyModeContext context = PartyModeContext::MUSIC,
+  bool Enable(PartyModeContext context = PartyModeContext::VIDEO,
               const std::string& strXspPath = "");
   void Disable();
   void Play(int iPos);

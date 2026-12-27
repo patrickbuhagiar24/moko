@@ -210,20 +210,6 @@ bool ProfileHasFilesLocked(const std::string& /*condition*/,
   return CSettingConditions::GetCurrentProfile().filesLocked();
 }
 
-bool ProfileHasMusicLocked(const std::string& /*condition*/,
-                           const std::string& /*value*/,
-                           const SettingConstPtr& /*setting*/)
-{
-  return CSettingConditions::GetCurrentProfile().musicLocked();
-}
-
-bool ProfileHasPicturesLocked(const std::string& /*condition*/,
-                              const std::string& /*value*/,
-                              const SettingConstPtr& /*setting*/)
-{
-  return CSettingConditions::GetCurrentProfile().picturesLocked();
-}
-
 bool ProfileHasProgramsLocked(const std::string& /*condition*/,
                               const std::string& /*value*/,
                               const SettingConstPtr& /*setting*/)
@@ -497,8 +483,6 @@ void CSettingConditions::Initialize()
   m_complexConditions.try_emplace("profilehassources", ProfileHasSources);
   m_complexConditions.try_emplace("profilehasaddonmanagerlocked", ProfileHasAddonManagerLocked);
   m_complexConditions.try_emplace("profilehasfileslocked", ProfileHasFilesLocked);
-  m_complexConditions.try_emplace("profilehasmusiclocked", ProfileHasMusicLocked);
-  m_complexConditions.try_emplace("profilehaspictureslocked", ProfileHasPicturesLocked);
   m_complexConditions.try_emplace("profilehasprogramslocked", ProfileHasProgramsLocked);
   m_complexConditions.try_emplace("profilehassettingslocked", ProfileHasSettingsLocked);
   m_complexConditions.try_emplace("profilehasvideoslocked", ProfileHasVideosLocked);

@@ -21,8 +21,6 @@
 #include "cores/VideoPlayer/Process/ProcessInfo.h"
 #include "jobs/JobManager.h"
 #include "messaging/ApplicationMessenger.h"
-#include "music/MusicFileItemClassify.h"
-#include "music/tags/MusicInfoTag.h"
 #include "settings/AdvancedSettings.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
@@ -257,30 +255,13 @@ bool PAPlayer::OpenFile(const CFileItem& file, const CPlayerOptions &options)
 void PAPlayer::UpdateCrossfadeTime(const CFileItem& file)
 {
   // we explicitly disable crossfading for audio cds
-  if (MUSIC::IsCDDA(file))
+  if ((file).GetURL().IsCDDA())
     m_upcomingCrossfadeMS = 0;
   else
     m_upcomingCrossfadeMS = m_defaultCrossfadeMS = CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(CSettings::SETTING_MUSICPLAYER_CROSSFADE) * 1000;
 
-  if (m_upcomingCrossfadeMS)
-  {
-    if (!m_currentStream ||
-        (file.HasMusicInfoTag() &&
-         !CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(
-             CSettings::SETTING_MUSICPLAYER_CROSSFADEALBUMTRACKS) &&
-         m_currentStream->m_fileItem->HasMusicInfoTag() &&
-         (!m_currentStream->m_fileItem->GetMusicInfoTag()->GetAlbum().empty()) &&
-         (m_currentStream->m_fileItem->GetMusicInfoTag()->GetAlbum() ==
-          file.GetMusicInfoTag()->GetAlbum()) &&
-         (m_currentStream->m_fileItem->GetMusicInfoTag()->GetDiscNumber() ==
-          file.GetMusicInfoTag()->GetDiscNumber()) &&
-         (m_currentStream->m_fileItem->GetMusicInfoTag()->GetTrackNumber() ==
-          file.GetMusicInfoTag()->GetTrackNumber() - 1)))
-    {
-      //do not crossfade when playing consecutive albumtracks
-      m_upcomingCrossfadeMS = 0;
-    }
-  }
+  if (m_upcomingCrossfadeMS && !m_currentStream)
+    m_upcomingCrossfadeMS = 0;
 }
 
 bool PAPlayer::QueueNextFile(const CFileItem &file)
@@ -415,7 +396,7 @@ bool PAPlayer::QueueNextFileEx(const CFileItem &file, bool fadeIn)
 
   si->m_prepareNextAtFrame = 0;
   // cd drives don't really like it to be crossfaded or prepared
-  if (!MUSIC::IsCDDA(file))
+  if (!(file).GetURL().IsCDDA())
   {
     if (streamTotalTime >= TIME_TO_CACHE_NEXT_FILE + m_defaultCrossfadeMS)
       si->m_prepareNextAtFrame = (int)((streamTotalTime - TIME_TO_CACHE_NEXT_FILE - m_defaultCrossfadeMS) * si->m_audioFormat.m_sampleRate / 1000.0f);

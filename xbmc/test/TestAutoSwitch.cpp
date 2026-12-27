@@ -8,8 +8,6 @@
 
 #include "AutoSwitch.h"
 #include "FileItemList.h"
-#include "music/tags/MusicInfoTag.h"
-#include "pictures/PictureInfoTag.h"
 #include "utils/Variant.h"
 #include "video/VideoInfoTag.h"
 
@@ -28,8 +26,6 @@ struct FileItemSpec
   bool isFolder;
   std::string thumb;
   bool hasVideo = false;
-  bool hasMusic = false;
-  bool hasPicture = false;
   bool hasAddonId = false;
 };
 
@@ -42,10 +38,6 @@ void listFromDefs(CFileItemList& items, const std::vector<FileItemSpec>& defs)
       item->SetArt("thumb", def.thumb);
     if (def.hasVideo)
       item->GetVideoInfoTag()->m_iEpisode = 1;
-    if (def.hasMusic)
-      item->GetMusicInfoTag()->SetAlbum("foo");
-    if (def.hasPicture)
-      item->GetPictureInfoTag()->SetResolution(1, 1);
     if (def.hasAddonId)
       item->SetProperty("Addon.ID", "foobar");
     items.Add(std::move(item));
@@ -154,23 +146,12 @@ struct MetadataPercentageDef
 };
 
 const auto metadatapercentage_tests = std::array{
-    MetadataPercentageDef{{{"/home/user/foo.png", false, ""}, {"/home/user/foo.mkv", false, ""}},
-                          0.0},
+    MetadataPercentageDef{
+        {{"/home/user/foo.png", false, ""}, {"/home/user/foo.mkv", false, ""}}, 0.0},
     MetadataPercentageDef{
         {{"/home/user/foo.png", false, "", true}, {"/home/user/foo.mkv", false, ""}}, 0.5},
     MetadataPercentageDef{
         {{"/home/user/foo.png", false, "", false, true}, {"/home/user/foo.mkv", false, ""}}, 0.5},
-    MetadataPercentageDef{
-        {{"/home/user/foo.png", false, "", false, false, true}, {"/home/user/foo.mkv", false, ""}},
-        0.5},
-    MetadataPercentageDef{{{"/home/user/foo.png", false, "", false, false, false, true},
-                           {"/home/user/foo.mkv", false, ""}},
-                          0.5},
-};
-
-class MetadataPercentageTest : public testing::WithParamInterface<MetadataPercentageDef>,
-                               public testing::Test
-{
 };
 
 } // namespace

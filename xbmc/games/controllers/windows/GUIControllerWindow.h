@@ -9,7 +9,6 @@
 #pragma once
 
 #include "addons/RepositoryUpdater.h"
-#include "games/GameTypes.h"
 #include "guilib/GUIDialog.h"
 
 #include <memory>
@@ -58,7 +57,6 @@ private:
   IFeatureList* m_featureList = nullptr;
 
   // Game parameters
-  GameClientPtr m_gameClient;
   std::string m_controllerId;
 
   // Controller parameters

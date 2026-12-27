@@ -49,11 +49,6 @@ int CAutoSwitch::GetView(const CFileItemList &vecItems)
 
   switch (iCurrentWindow)
   {
-  case WINDOW_PICTURES:
-    {
-      iSortMethod = Method::BY_FILECOUNT;
-    }
-    break;
 
   case WINDOW_PROGRAMS:
     {
@@ -177,8 +172,7 @@ float CAutoSwitch::MetadataPercentage(const CFileItemList &vecItems)
                               if (item->IsParentFolder())
                                 --total;
 
-                              return item->HasMusicInfoTag() || item->HasVideoInfoTag() ||
-                                     item->HasPictureInfoTag() ||
+                              return item->HasVideoInfoTag() ||
                                      item->HasProperty(KODI::ITEM::PROPERTY::ADDON_ID);
                             });
   return total != 0 ? count / total : 0.0f;

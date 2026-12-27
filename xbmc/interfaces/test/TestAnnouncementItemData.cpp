@@ -8,8 +8,6 @@
 
 #include "FileItem.h"
 #include "interfaces/AnnouncementEvents.h"
-#include "pvr/channels/PVRChannel.h"
-#include "pvr/channels/PVRChannelGroupMember.h"
 #include "utils/Variant.h"
 #include "video/VideoInfoTag.h"
 
@@ -47,14 +45,3 @@ TEST(TestAnnouncementItemData, AnEpisodeCarriesItsShowTitleInCamelCase)
   EXPECT_FALSE(item.isMember("showtitle"));
 }
 
-TEST(TestAnnouncementItemData, AChannelCarriesItsChannelTypeInCamelCase)
-{
-  // TV rather than radio, and no group name: either would reach PVR services tests do not have.
-  const auto member{std::make_shared<PVR::CPVRChannelGroupMember>()};
-  member->SetChannel(std::make_shared<PVR::CPVRChannel>(false));
-
-  const CVariant item{ItemDataFor(std::make_shared<CFileItem>(member))};
-
-  EXPECT_EQ("tv", item["channelType"].asString());
-  EXPECT_FALSE(item.isMember("channeltype"));
-}

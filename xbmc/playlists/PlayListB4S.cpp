@@ -6,12 +6,12 @@
  *  See LICENSES/README.md for more information.
  */
 
+#include "utils/ItemProperties.h"
 #include "PlayListB4S.h"
 
 #include "FileItem.h"
 #include "Util.h"
 #include "filesystem/File.h"
-#include "music/tags/MusicInfoTag.h"
 #include "utils/StringUtils.h"
 #include "utils/URIUtils.h"
 #include "utils/XBMCTinyXML2.h"
@@ -101,7 +101,7 @@ bool CPlayListB4S::LoadData(std::istream& stream)
         strFileName = URIUtils::SubstitutePath(strFileName);
         CUtil::GetQualifiedFilename(m_strBasePath, strFileName);
         CFileItemPtr newItem(new CFileItem(strFileName, strInfo));
-        newItem->GetMusicInfoTag()->SetDuration(lDuration);
+        newItem->SetProperty(ITEM::PROPERTY::PLAYLIST_DURATION, lDuration);
         Add(newItem);
       }
     }
@@ -134,7 +134,7 @@ void CPlayListB4S::Save(const std::string& strFileName) const
     write += StringUtils::Format("    <entry Playstring={}file:{}{}>\n", 34, item->GetPath(), 34);
     write += StringUtils::Format("      <Name>{}</Name>\n", item->GetLabel().c_str());
     write +=
-        StringUtils::Format("      <Length>{}</Length>\n", item->GetMusicInfoTag()->GetDuration());
+        StringUtils::Format("      <Length>{}</Length>\n", item->GetProperty(ITEM::PROPERTY::PLAYLIST_DURATION).asInteger());
   }
   write += StringUtils::Format("  </playlist>\n");
   write += StringUtils::Format("</WinampXML>\n");

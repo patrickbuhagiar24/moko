@@ -13,7 +13,6 @@
 #include "guilib/GUIComponent.h"
 #include "guilib/GUIWindowManager.h"
 #include "input/WindowTranslator.h"
-#include "music/MusicFileItemClassify.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "storage/MediaManager.h"
@@ -31,7 +30,7 @@ namespace CONTEXTMENU
   bool CEjectDisk::IsVisible(const CFileItem& item) const
   {
 #ifdef HAS_OPTICAL_DRIVE
-    return item.IsRemovable() && (item.IsDVD() || MUSIC::IsCDDA(item));
+    return item.IsRemovable() && (item.IsDVD() || (item).GetURL().IsCDDA());
 #else
     return false;
 #endif
@@ -54,7 +53,7 @@ namespace CONTEXTMENU
   bool CEjectDrive::IsVisible(const CFileItem& item) const
   {
     // Must be HDD
-    return item.IsRemovable() && !item.IsDVD() && !MUSIC::IsCDDA(item);
+    return item.IsRemovable() && !item.IsDVD() && !(item).GetURL().IsCDDA();
   }
 
   bool CEjectDrive::Execute(const std::shared_ptr<CFileItem>& item) const
@@ -98,19 +97,7 @@ bool CAddRemoveFavourite::IsVisible(const CFileItem& item) const
           !item.IsPath(ITEM::PLACEHOLDER::NEW_PLAYLIST) &&
           !URIUtils::IsProtocol(item.GetPath(), "favourites") &&
           !URIUtils::IsProtocol(item.GetPath(), "newsmartplaylist") &&
-          !URIUtils::IsProtocol(item.GetPath(), "newtag") &&
-          !URIUtils::IsProtocol(item.GetPath(), "musicsearch") &&
-          // Hide this item for all PVR EPG/timers/search except EPG/timer/timer rules/search root
-          // folders.
-          !StringUtils::StartsWith(item.GetPath(), "pvr://guide/") &&
-          !StringUtils::StartsWith(item.GetPath(), "pvr://timers/") &&
-          !StringUtils::StartsWith(item.GetPath(), "pvr://search/")) ||
-         item.GetPath() == "pvr://guide/tv/" || item.GetPath() == "pvr://guide/radio/" ||
-         item.GetPath() == "pvr://timers/tv/timers/" ||
-         item.GetPath() == "pvr://timers/radio/timers/" ||
-         item.GetPath() == "pvr://timers/tv/rules/" ||
-         item.GetPath() == "pvr://timers/radio/rules/" || item.GetPath() == "pvr://search/tv/" ||
-         item.GetPath() == "pvr://search/radio/";
+          !URIUtils::IsProtocol(item.GetPath(), "newtag"));
 }
 
 bool CAddRemoveFavourite::Execute(const std::shared_ptr<CFileItem>& item) const

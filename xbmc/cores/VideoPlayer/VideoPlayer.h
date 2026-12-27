@@ -14,7 +14,6 @@
 #include "FileItem.h"
 #include "IVideoPlayer.h"
 #include "VideoPlayerAudioID3.h"
-#include "VideoPlayerRadioRDS.h"
 #include "VideoPlayerSubtitle.h"
 #include "VideoPlayerTeletext.h"
 #include "cores/IPlayer.h"
@@ -312,7 +311,6 @@ public:
   void Pause() override;
   bool HasVideo() const override;
   bool HasAudio() const override;
-  bool HasRDS() const override;
   bool HasID3() const override;
   bool IsPassthrough() const override;
   bool CanSeek() const override;
@@ -487,7 +485,6 @@ protected:
   bool OpenVideoStream(CDVDStreamInfo& hint, bool reset = true);
   bool OpenSubtitleStream(const CDVDStreamInfo& hint);
   bool OpenTeletextStream(CDVDStreamInfo& hint);
-  bool OpenRadioRDSStream(CDVDStreamInfo& hint);
   bool OpenAudioID3Stream(CDVDStreamInfo& hint);
 
   /*! \brief Switches forced subtitles to forced subtitles matching the language of the current audio track.
@@ -509,7 +506,6 @@ protected:
   void ProcessVideoData(CDemuxStream* pStream, DemuxPacket* pPacket);
   void ProcessSubData(CDemuxStream* pStream, DemuxPacket* pPacket);
   void ProcessTeletextData(CDemuxStream* pStream, DemuxPacket* pPacket);
-  void ProcessRadioRDSData(CDemuxStream* pStream, DemuxPacket* pPacket);
   void ProcessAudioID3Data(CDemuxStream* pStream, DemuxPacket* pPacket);
 
   int  AddSubtitleFile(const std::string& filename, const std::string& subfilename = "");
@@ -694,7 +690,6 @@ protected:
   CCurrentStream m_CurrentVideo;
   CCurrentStream m_CurrentSubtitle;
   CCurrentStream m_CurrentTeletext;
-  CCurrentStream m_CurrentRadioRDS;
   CCurrentStream m_CurrentAudioID3;
 
   CSelectionStreams m_SelectionStreams;
@@ -741,7 +736,6 @@ protected:
   std::unique_ptr<IDVDStreamPlayerAudio> m_VideoPlayerAudio;
   std::unique_ptr<CVideoPlayerSubtitle> m_VideoPlayerSubtitle;
   std::unique_ptr<CDVDTeletextData> m_VideoPlayerTeletext;
-  std::unique_ptr<CDVDRadioRDSData> m_VideoPlayerRadioRDS;
   std::unique_ptr<CVideoPlayerAudioID3> m_VideoPlayerAudioID3;
 
   CDVDClock m_clock;

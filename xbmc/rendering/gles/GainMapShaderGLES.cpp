@@ -8,7 +8,7 @@
 
 #include "GainMapShaderGLES.h"
 
-#include "pictures/UltraHdr.h"
+#include "UltraHdr.h"
 #include "rendering/MatrixGL.h"
 
 CGainMapShaderGLES::CGainMapShaderGLES(const std::string& prefix)

@@ -165,7 +165,6 @@ constexpr uint32_t SYSTEM_HDD_LOCKSTATE              = 157;
 constexpr uint32_t SYSTEM_HDD_LOCKKEY                = 158;
 constexpr uint32_t SYSTEM_INTERNET_STATE             = 159;
 constexpr uint32_t SYSTEM_HAS_INPUT_HIDDEN           = 160;
-constexpr uint32_t SYSTEM_HAS_PVR_ADDON              = 161;
 
 constexpr uint32_t SYSTEM_ALARM_LESS_OR_EQUAL        = 180;
 constexpr uint32_t SYSTEM_PROFILECOUNT               = 181;
@@ -173,7 +172,6 @@ constexpr uint32_t SYSTEM_ISFULLSCREEN               = 182;
 constexpr uint32_t SYSTEM_ISSTANDALONE               = 183;
 constexpr uint32_t SYSTEM_IDLE_SHUTDOWN_INHIBITED    = 184;
 constexpr uint32_t SYSTEM_HAS_SHUTDOWN               = 185;
-constexpr uint32_t SYSTEM_HAS_PVR                    = 186;
 constexpr uint32_t SYSTEM_STARTUP_WINDOW             = 187;
 constexpr uint32_t SYSTEM_STEREOSCOPIC_MODE          = 188;
 constexpr uint32_t SYSTEM_BUILD_VERSION_SHORT        = 189;

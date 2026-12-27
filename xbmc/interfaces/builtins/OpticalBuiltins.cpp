@@ -14,9 +14,6 @@
 #include "storage/MediaManager.h"
 #endif
 
-#ifdef HAS_CDDA_RIPPER
-#include "cdrip/CDDARipper.h"
-#endif
 
 /*! \brief Eject the tray of an optical drive.
  *  \param params (ignored)
@@ -30,17 +27,6 @@ static int Eject(const std::vector<std::string>& params)
   return 0;
 }
 
-/*! \brief Rip currently inserted CD.
- *  \param params (ignored)
- */
-static int RipCD(const std::vector<std::string>& params)
-{
-#ifdef HAS_CDDA_RIPPER
-  KODI::CDRIP::CCDDARipper::GetInstance().RipCD();
-#endif
-
-  return 0;
-}
 
 // Note: For new Texts with comma add a "\" before!!! Is used for table text.
 //
@@ -58,11 +44,6 @@ static int RipCD(const std::vector<std::string>& params)
 ///     ,
 ///     Either opens or closes the DVD tray\, depending on its current state.
 ///   }
-///   \table_row2_l{
-///     <b>`RipCD`</b>
-///     ,
-///     Will rip the inserted CD from the DVD-ROM drive.
-///   }
 /// \table_end
 ///
 
@@ -70,6 +51,5 @@ CBuiltins::CommandMap COpticalBuiltins::GetOperations() const
 {
   return {
            {"ejecttray", {"Close or open the DVD tray", 0, Eject}},
-           {"ripcd",     {"Rip the currently inserted audio CD", 0, RipCD}}
          };
 }

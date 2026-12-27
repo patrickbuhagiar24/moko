@@ -17,7 +17,6 @@
 #include "cores/playercorefactory/PlayerCoreFactory.h"
 #include "filesystem/DirectoryFactory.h"
 #include "filesystem/DiscDirectoryHelper.h"
-#include "music/MusicFileItemClassify.h"
 #include "playlists/PlayList.h"
 #include "playlists/PlayListFileItemClassify.h"
 #include "settings/AdvancedSettings.h"
@@ -352,9 +351,7 @@ void CApplicationPlay::DetermineFullScreen()
 
   // Determine fullscreen status based on media type and playlist
   using enum PlayMediaType;
-  if (MUSIC::IsAudio(m_item) && playlistId == PLAYLIST::Id::TYPE_MUSIC)
-    m_options.fullscreen = ShouldGoFullScreen(MUSIC_PLAYLIST);
-  else if (VIDEO::IsVideo(m_item) && playlistId == PLAYLIST::Id::TYPE_VIDEO &&
+  if (VIDEO::IsVideo(m_item) && playlistId == PLAYLIST::Id::TYPE_VIDEO &&
            CServiceBroker::GetPlaylistPlayer().GetPlaylist(playlistId).size() > 1)
   {
     m_options.fullscreen = ShouldGoFullScreen(VIDEO_PLAYLIST);

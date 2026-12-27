@@ -24,9 +24,6 @@ class PLT_HttpRequestContext;
 class PLT_MediaItemResource;
 class PLT_MediaObject;
 class NPT_String;
-namespace MUSIC_INFO {
-  class CMusicInfoTag;
-}
 class CVideoInfoTag;
 
 namespace UPNP
@@ -84,22 +81,12 @@ namespace UPNP
 
   const std::string& CorrectAllItemsSortHack(const std::string &item);
 
-  NPT_Result PopulateTagFromObject(MUSIC_INFO::CMusicInfoTag& tag,
-                                   PLT_MediaObject&           object,
-                                   PLT_MediaItemResource*     resource = NULL,
-                                   UPnPService                service = UPnPServiceNone);
 
   NPT_Result PopulateTagFromObject(CVideoInfoTag&             tag,
                                    PLT_MediaObject&           object,
                                    PLT_MediaItemResource*     resource = NULL,
                                    UPnPService                service = UPnPServiceNone);
 
-  NPT_Result PopulateObjectFromTag(MUSIC_INFO::CMusicInfoTag& tag,
-                                   PLT_MediaObject&           object,
-                                   NPT_String*                file_path,
-                                   PLT_MediaItemResource*     resource,
-                                   EClientQuirks              quirks,
-                                   UPnPService                service = UPnPServiceNone);
 
   NPT_Result PopulateObjectFromTag(CVideoInfoTag&             tag,
                                    PLT_MediaObject&           object,

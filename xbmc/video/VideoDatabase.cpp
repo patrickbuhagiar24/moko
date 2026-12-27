@@ -41,7 +41,6 @@
 #include "language/LanguageTag.h"
 #include "media/LibraryQuery.h"
 #include "messaging/helpers/DialogOKHelper.h"
-#include "music/Artist.h"
 #include "profiles/ProfileManager.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
@@ -6207,7 +6206,6 @@ CVideoInfoTag CVideoDatabase::GetDetailsForMusicVideo(dbiplus::Dataset& pDS,
 CVideoInfoTag CVideoDatabase::GetDetailsForMusicVideo(const dbiplus::sql_record* const record, int getDetails /* = VideoDbDetailsNone */)
 {
   CVideoInfoTag details;
-  CArtist artist;
 
   if (!record)
     return details;
@@ -11387,7 +11385,7 @@ void CVideoDatabase::CleanDatabase(CGUIDialogProgressBarHandle* handle,
           if (sourceIndex >= 0 ||
               (!URIUtils::IsOnDVD(fullPath) &&
                (assetFiles.contains(m_pDS2->fv("files.idFile").get_asInt()) ||
-                (!URIUtils::IsInternetStream(fullPath, true) && !URIUtils::IsPVR(fullPath) &&
+                (!URIUtils::IsInternetStream(fullPath, true) &&
                  !URIUtils::IsVideoDb(fullPath)))))
           {
             const std::string pathDir = URIUtils::GetDirectory(fullPath);

@@ -27,14 +27,6 @@
 #include "input/actions/ActionIDs.h"
 #include "messaging/ApplicationMessenger.h"
 #include "messaging/helpers/DialogHelper.h"
-#include "music/dialogs/GUIDialogInfoProviderSettings.h"
-#include "music/dialogs/GUIDialogMusicInfo.h"
-#include "music/windows/GUIWindowMusicNav.h"
-#include "music/windows/GUIWindowMusicPlaylist.h"
-#include "music/windows/GUIWindowMusicPlaylistEditor.h"
-#include "music/windows/GUIWindowVisualisation.h"
-#include "pictures/GUIWindowPictures.h"
-#include "pictures/GUIWindowSlideShow.h"
 #include "profiles/windows/GUIWindowSettingsProfile.h"
 #include "programs/GUIWindowPrograms.h"
 #include "settings/AdvancedSettings.h"
@@ -78,8 +70,6 @@ constexpr int MAX_BUFFER_AGE = 10;
 } // namespace
 
 // Dialog includes
-#include "music/dialogs/GUIDialogMusicOSD.h"
-#include "music/dialogs/GUIDialogVisualisationPresetList.h"
 #include "dialogs/GUIDialogTextViewer.h"
 #include "network/GUIDialogNetworkSetup.h"
 #include "dialogs/GUIDialogMediaSource.h"
@@ -110,8 +100,6 @@ constexpr int MAX_BUFFER_AGE = 10;
 #include "dialogs/GUIDialogSubMenu.h"
 #include "dialogs/GUIDialogVolumeBar.h"
 #include "dialogs/GUIDialogYesNo.h"
-#include "music/dialogs/GUIDialogSongInfo.h"
-#include "pictures/GUIDialogPictureInfo.h"
 #include "profiles/dialogs/GUIDialogLockSettings.h"
 #include "profiles/dialogs/GUIDialogProfileSettings.h"
 #include "settings/dialogs/GUIDialogContentSettings.h"
@@ -121,27 +109,7 @@ constexpr int MAX_BUFFER_AGE = 10;
 #include "video/dialogs/GUIDialogVideoBookmarks.h"
 #include "video/dialogs/GUIDialogVideoSettings.h"
 
-/* PVR related include Files */
 #include "dialogs/GUIDialogSlider.h"
-#include "pvr/dialogs/GUIDialogPVRChannelGuide.h"
-#include "pvr/dialogs/GUIDialogPVRChannelManager.h"
-#include "pvr/dialogs/GUIDialogPVRChannelsOSD.h"
-#include "pvr/dialogs/GUIDialogPVRClientPriorities.h"
-#include "pvr/dialogs/GUIDialogPVRGroupManager.h"
-#include "pvr/dialogs/GUIDialogPVRGuideControls.h"
-#include "pvr/dialogs/GUIDialogPVRGuideInfo.h"
-#include "pvr/dialogs/GUIDialogPVRGuideSearch.h"
-#include "pvr/dialogs/GUIDialogPVRRadioRDSInfo.h"
-#include "pvr/dialogs/GUIDialogPVRRecordingInfo.h"
-#include "pvr/dialogs/GUIDialogPVRRecordingSettings.h"
-#include "pvr/dialogs/GUIDialogPVRTimerSettings.h"
-#include "pvr/windows/GUIWindowPVRChannels.h"
-#include "pvr/windows/GUIWindowPVRGuide.h"
-#include "pvr/windows/GUIWindowPVRProviders.h"
-#include "pvr/windows/GUIWindowPVRRecordings.h"
-#include "pvr/windows/GUIWindowPVRSearch.h"
-#include "pvr/windows/GUIWindowPVRTimerRules.h"
-#include "pvr/windows/GUIWindowPVRTimers.h"
 #include "video/dialogs/GUIDialogTeletext.h"
 #ifdef HAS_OPTICAL_DRIVE
 #include "dialogs/GUIDialogPlayEject.h"
@@ -153,28 +121,9 @@ constexpr int MAX_BUFFER_AGE = 10;
 #include "peripherals/dialogs/GUIDialogPeripheralSettings.h"
 
 /* Game related include files */
-#include "cores/RetroPlayer/guiwindows/GameWindowFullScreen.h"
-#include "games/agents/windows/GUIAgentWindow.h"
-#include "games/cheats/dialogs/DialogGameCheats.h"
 #include "games/controllers/windows/GUIControllerWindow.h"
-#include "games/dialogs/disc/DialogGameDiscManager.h"
-#include "games/dialogs/osd/DialogGameAchievements.h"
-#include "games/dialogs/osd/DialogGameAdvancedSettings.h"
-#include "games/dialogs/osd/DialogGameIndicators.h"
-#include "games/dialogs/osd/DialogGameLeaderboardEntries.h"
-#include "games/dialogs/osd/DialogGameLeaderboards.h"
-#include "games/dialogs/osd/DialogGameOSD.h"
-#include "games/dialogs/osd/DialogGameSaves.h"
-#include "games/dialogs/osd/DialogGameStretchMode.h"
-#include "games/dialogs/osd/DialogGameVideoFilter.h"
-#include "games/dialogs/osd/DialogGameVideoRotation.h"
-#include "games/dialogs/osd/DialogGameVolume.h"
-#include "games/dialogs/osd/DialogInGameSaves.h"
-#include "games/ports/windows/GUIPortWindow.h"
-#include "games/windows/GUIWindowGames.h"
 
 using namespace KODI;
-using namespace PVR;
 using namespace PERIPHERALS;
 
 namespace
@@ -224,7 +173,6 @@ void CGUIWindowManager::CreateWindows()
 {
   Add(new CGUIWindowHome);
   Add(new CGUIWindowPrograms);
-  Add(new CGUIWindowPictures);
   Add(new CGUIWindowFileManager);
   Add(new CGUIWindowSettings);
   Add(new CGUIWindowSystemInfo);
@@ -256,8 +204,6 @@ void CGUIWindowManager::CreateWindows()
   Add(new CGUIDialogPlayerControls);
   Add(new CGUIDialogPlayerProcessInfo);
   Add(new CGUIDialogSlider);
-  Add(new CGUIDialogMusicOSD);
-  Add(new CGUIDialogVisualisationPresetList);
 #if defined(HAS_GL) || defined(HAS_DX)
   Add(new CGUIDialogCMSSettings);
 #endif
@@ -269,12 +215,10 @@ void CGUIWindowManager::CreateWindows()
   Add(new CGUIDialogNetworkSetup);
   Add(new CGUIDialogMediaSource);
   Add(new CGUIDialogProfileSettings);
-  Add(new CGUIDialogSongInfo);
   Add(new CGUIDialogSmartPlaylistEditor);
   Add(new CGUIDialogSmartPlaylistRule);
   Add(new CGUIDialogBusy);
   Add(new CGUIDialogBusyNoCancel);
-  Add(new CGUIDialogPictureInfo);
   Add(new CGUIDialogAddonInfo);
   Add(new CGUIDialogAddonSettings);
 
@@ -284,7 +228,6 @@ void CGUIWindowManager::CreateWindows()
 
   Add(new CGUIDialogLibExportSettings);
 
-  Add(new CGUIDialogInfoProviderSettings);
 
 #ifdef HAS_OPTICAL_DRIVE
   Add(new CGUIDialogPlayEject);
@@ -296,42 +239,11 @@ void CGUIWindowManager::CreateWindows()
   Add(new CGUIDialogMediaFilter);
   Add(new CGUIDialogSubtitles);
 
-  Add(new CGUIWindowMusicPlayList);
-  Add(new CGUIWindowMusicNav);
-  Add(new CGUIWindowMusicPlaylistEditor);
 
-  /* Load PVR related Windows and Dialogs */
   Add(new CGUIDialogTeletext);
-  Add(new CGUIWindowPVRTVChannels);
-  Add(new CGUIWindowPVRTVRecordings);
-  Add(new CGUIWindowPVRTVGuide);
-  Add(new CGUIWindowPVRTVTimers);
-  Add(new CGUIWindowPVRTVTimerRules);
-  Add(new CGUIWindowPVRTVSearch);
-  Add(new CGUIWindowPVRTVProviders);
-  Add(new CGUIWindowPVRRadioChannels);
-  Add(new CGUIWindowPVRRadioRecordings);
-  Add(new CGUIWindowPVRRadioGuide);
-  Add(new CGUIWindowPVRRadioTimers);
-  Add(new CGUIWindowPVRRadioTimerRules);
-  Add(new CGUIWindowPVRRadioSearch);
-  Add(new CGUIWindowPVRRadioProviders);
-  Add(new CGUIDialogPVRRadioRDSInfo);
-  Add(new CGUIDialogPVRGuideInfo);
-  Add(new CGUIDialogPVRRecordingInfo);
-  Add(new CGUIDialogPVRTimerSettings);
-  Add(new CGUIDialogPVRGroupManager);
-  Add(new CGUIDialogPVRChannelManager);
-  Add(new CGUIDialogPVRGuideSearch);
-  Add(new CGUIDialogPVRChannelsOSD);
-  Add(new CGUIDialogPVRChannelGuide);
-  Add(new CGUIDialogPVRRecordingSettings);
-  Add(new CGUIDialogPVRClientPriorities);
-  Add(new CGUIDialogPVRGuideControls);
 
   Add(new CGUIDialogSelect);
   Add(new CGUIDialogColorPicker);
-  Add(new CGUIDialogMusicInfo);
   Add(new CGUIDialogOK);
   Add(new CGUIDialogVideoInfo);
   Add(new CGUIDialogVideoManagerVersions);
@@ -342,8 +254,6 @@ void CGUIWindowManager::CreateWindows()
 
   Add(new CGUIDialogTextViewer);
   Add(new CGUIWindowFullScreen);
-  Add(new CGUIWindowVisualisation);
-  Add(new CGUIWindowSlideShow);
 
   Add(new CGUIDialogVideoOSD);
   Add(new CGUIWindowScreensaver);
@@ -356,24 +266,6 @@ void CGUIWindowManager::CreateWindows()
   Add(new CGUIWindowFavourites);
 
   Add(new GAME::CGUIControllerWindow);
-  Add(new GAME::CGUIPortWindow);
-  Add(new GAME::CGUIWindowGames);
-  Add(new GAME::CDialogGameOSD);
-  Add(new GAME::CDialogGameSaves);
-  Add(new GAME::CDialogGameVideoFilter);
-  Add(new GAME::CDialogGameStretchMode);
-  Add(new GAME::CDialogGameVolume);
-  Add(new GAME::CDialogGameAdvancedSettings);
-  Add(new GAME::CDialogGameVideoRotation);
-  Add(new GAME::CDialogInGameSaves);
-  Add(new GAME::CGUIAgentWindow);
-  Add(new GAME::CDialogGameDiscManager);
-  Add(new GAME::CDialogGameAchievements);
-  Add(new GAME::CDialogGameLeaderboards);
-  Add(new GAME::CDialogGameLeaderboardEntries);
-  Add(new GAME::CDialogGameIndicators);
-  Add(new GAME::CDialogGameCheats);
-  Add(new RETRO::CGameWindowFullScreen);
 }
 
 bool CGUIWindowManager::DestroyWindows()
@@ -381,10 +273,6 @@ bool CGUIWindowManager::DestroyWindows()
   try
   {
     DestroyWindow(WINDOW_SPLASH);
-    DestroyWindow(WINDOW_MUSIC_PLAYLIST);
-    DestroyWindow(WINDOW_MUSIC_PLAYLIST_EDITOR);
-    DestroyWindow(WINDOW_MUSIC_NAV);
-    DestroyWindow(WINDOW_DIALOG_MUSIC_INFO);
     DestroyWindow(WINDOW_DIALOG_VIDEO_INFO);
     DestroyWindow(WINDOW_DIALOG_MANAGE_VIDEO_EXTRAS);
     DestroyWindow(WINDOW_DIALOG_MANAGE_VIDEO_VERSIONS);
@@ -400,7 +288,6 @@ bool CGUIWindowManager::DestroyWindows()
     DestroyWindow(WINDOW_DIALOG_CONTEXT_MENU);
     DestroyWindow(WINDOW_DIALOG_PLAYER_CONTROLS);
     DestroyWindow(WINDOW_DIALOG_PLAYER_PROCESS_INFO);
-    DestroyWindow(WINDOW_DIALOG_MUSIC_OSD);
     DestroyWindow(WINDOW_DIALOG_VIS_PRESET_LIST);
     DestroyWindow(WINDOW_DIALOG_SELECT);
     DestroyWindow(WINDOW_DIALOG_OK);
@@ -419,12 +306,10 @@ bool CGUIWindowManager::DestroyWindows()
     DestroyWindow(WINDOW_DIALOG_CONTENT_SETTINGS);
     DestroyWindow(WINDOW_DIALOG_INFOPROVIDER_SETTINGS);
     DestroyWindow(WINDOW_DIALOG_LIBEXPORT_SETTINGS);
-    DestroyWindow(WINDOW_DIALOG_SONG_INFO);
     DestroyWindow(WINDOW_DIALOG_SMART_PLAYLIST_EDITOR);
     DestroyWindow(WINDOW_DIALOG_SMART_PLAYLIST_RULE);
     DestroyWindow(WINDOW_DIALOG_BUSY);
     DestroyWindow(WINDOW_DIALOG_BUSY_NOCANCEL);
-    DestroyWindow(WINDOW_DIALOG_PICTURE_INFO);
     DestroyWindow(WINDOW_DIALOG_ADDON_INFO);
     DestroyWindow(WINDOW_DIALOG_ADDON_SETTINGS);
     DestroyWindow(WINDOW_DIALOG_SLIDER);
@@ -435,36 +320,7 @@ bool CGUIWindowManager::DestroyWindows()
     DestroyWindow(WINDOW_DIALOG_SELECT_SUBTITLE_STREAM);
     DestroyWindow(WINDOW_DIALOG_COLOR_PICKER);
 
-    /* Delete PVR related windows and dialogs */
-    DestroyWindow(WINDOW_TV_CHANNELS);
-    DestroyWindow(WINDOW_TV_RECORDINGS);
-    DestroyWindow(WINDOW_TV_GUIDE);
-    DestroyWindow(WINDOW_TV_TIMERS);
-    DestroyWindow(WINDOW_TV_TIMER_RULES);
-    DestroyWindow(WINDOW_TV_SEARCH);
-    DestroyWindow(WINDOW_TV_PROVIDERS);
-    DestroyWindow(WINDOW_RADIO_CHANNELS);
-    DestroyWindow(WINDOW_RADIO_RECORDINGS);
-    DestroyWindow(WINDOW_RADIO_GUIDE);
-    DestroyWindow(WINDOW_RADIO_TIMERS);
-    DestroyWindow(WINDOW_RADIO_TIMER_RULES);
-    DestroyWindow(WINDOW_RADIO_SEARCH);
-    DestroyWindow(WINDOW_RADIO_PROVIDERS);
-    DestroyWindow(WINDOW_DIALOG_PVR_GUIDE_INFO);
-    DestroyWindow(WINDOW_DIALOG_PVR_RECORDING_INFO);
-    DestroyWindow(WINDOW_DIALOG_PVR_TIMER_SETTING);
-    DestroyWindow(WINDOW_DIALOG_PVR_GROUP_MANAGER);
-    DestroyWindow(WINDOW_DIALOG_PVR_CHANNEL_MANAGER);
-    DestroyWindow(WINDOW_DIALOG_PVR_GUIDE_SEARCH);
-    DestroyWindow(WINDOW_DIALOG_PVR_CHANNEL_SCAN);
-    DestroyWindow(WINDOW_DIALOG_PVR_RADIO_RDS_INFO);
-    DestroyWindow(WINDOW_DIALOG_PVR_UPDATE_PROGRESS);
-    DestroyWindow(WINDOW_DIALOG_PVR_OSD_CHANNELS);
-    DestroyWindow(WINDOW_DIALOG_PVR_CHANNEL_GUIDE);
     DestroyWindow(WINDOW_DIALOG_OSD_TELETEXT);
-    DestroyWindow(WINDOW_DIALOG_PVR_RECORDING_SETTING);
-    DestroyWindow(WINDOW_DIALOG_PVR_CLIENT_PRIORITIES);
-    DestroyWindow(WINDOW_DIALOG_PVR_GUIDE_CONTROLS);
 
     DestroyWindow(WINDOW_DIALOG_TEXT_VIEWER);
 #ifdef HAS_OPTICAL_DRIVE
@@ -472,7 +328,6 @@ bool CGUIWindowManager::DestroyWindows()
 #endif
     DestroyWindow(WINDOW_STARTUP_ANIM);
     DestroyWindow(WINDOW_LOGIN_SCREEN);
-    DestroyWindow(WINDOW_VISUALISATION);
     DestroyWindow(WINDOW_SETTINGS_MENU);
     DestroyWindow(WINDOW_SETTINGS_PROFILES);
     DestroyWindow(WINDOW_SCREEN_CALIBRATION);
@@ -480,36 +335,14 @@ bool CGUIWindowManager::DestroyWindows()
     DestroyWindow(WINDOW_SYSTEM_INFORMATION);
     DestroyWindow(WINDOW_SCREENSAVER);
     DestroyWindow(WINDOW_DIALOG_VIDEO_OSD);
-    DestroyWindow(WINDOW_SLIDESHOW);
     DestroyWindow(WINDOW_ADDON_BROWSER);
     DestroyWindow(WINDOW_SKIN_SETTINGS);
 
     DestroyWindow(WINDOW_HOME);
     DestroyWindow(WINDOW_PROGRAMS);
-    DestroyWindow(WINDOW_PICTURES);
     DestroyWindow(WINDOW_WEATHER);
-    DestroyWindow(WINDOW_DIALOG_GAME_CONTROLLERS);
-    DestroyWindow(WINDOW_DIALOG_GAME_PORTS);
-    DestroyWindow(WINDOW_GAMES);
-    DestroyWindow(WINDOW_DIALOG_GAME_OSD);
-    DestroyWindow(WINDOW_DIALOG_GAME_SAVES);
-    DestroyWindow(WINDOW_DIALOG_GAME_VIDEO_FILTER);
-    DestroyWindow(WINDOW_DIALOG_GAME_STRETCH_MODE);
-    DestroyWindow(WINDOW_DIALOG_GAME_VOLUME);
-    DestroyWindow(WINDOW_DIALOG_GAME_ADVANCED_SETTINGS);
-    DestroyWindow(WINDOW_DIALOG_GAME_VIDEO_ROTATION);
-    DestroyWindow(WINDOW_DIALOG_IN_GAME_SAVES);
-    DestroyWindow(WINDOW_DIALOG_GAME_AGENTS);
-    DestroyWindow(WINDOW_DIALOG_GAME_DISC_MANAGER);
-    DestroyWindow(WINDOW_DIALOG_GAME_LEADERBOARDS);
-    DestroyWindow(WINDOW_DIALOG_GAME_LEADERBOARD_ENTRIES);
-    DestroyWindow(WINDOW_DIALOG_GAME_INDICATORS);
-    DestroyWindow(WINDOW_DIALOG_GAME_ACHIEVEMENTS);
-    DestroyWindow(WINDOW_DIALOG_GAME_CHEATS);
-    DestroyWindow(WINDOW_FULLSCREEN_GAME);
 
     Remove(WINDOW_SETTINGS_SERVICE);
-    Remove(WINDOW_SETTINGS_MYPVR);
     Remove(WINDOW_SETTINGS_PLAYER);
     Remove(WINDOW_SETTINGS_MEDIA);
     Remove(WINDOW_SETTINGS_INTERFACE);
@@ -1010,30 +843,11 @@ void CGUIWindowManager::CloseInternalModalDialogs(bool forceClose) const
 // SwitchToFullScreen() returns true if a switch is made, else returns false
 bool CGUIWindowManager::SwitchToFullScreen(bool force /* = false */)
 {
-  // don't switch if the slideshow is active
-  if (IsWindowActive(WINDOW_SLIDESHOW))
-    return false;
 
   // if playing from the video info window, close it first!
   if (IsModalDialogTopmost(WINDOW_DIALOG_VIDEO_INFO))
   {
     CGUIDialogVideoInfo* pDialog = GetWindow<CGUIDialogVideoInfo>(WINDOW_DIALOG_VIDEO_INFO);
-    if (pDialog)
-      pDialog->Close(true);
-  }
-
-  // if playing from the album info window, close it first!
-  if (IsModalDialogTopmost(WINDOW_DIALOG_MUSIC_INFO))
-  {
-    CGUIDialogVideoInfo* pDialog = GetWindow<CGUIDialogVideoInfo>(WINDOW_DIALOG_MUSIC_INFO);
-    if (pDialog)
-      pDialog->Close(true);
-  }
-
-  // if playing from the song info window, close it first!
-  if (IsModalDialogTopmost(WINDOW_DIALOG_SONG_INFO))
-  {
-    CGUIDialogVideoInfo* pDialog = GetWindow<CGUIDialogVideoInfo>(WINDOW_DIALOG_SONG_INFO);
     if (pDialog)
       pDialog->Close(true);
   }
@@ -1044,20 +858,10 @@ bool CGUIWindowManager::SwitchToFullScreen(bool force /* = false */)
   const auto& components = CServiceBroker::GetAppComponents();
   const auto appPlayer = components.GetComponent<CApplicationPlayer>();
 
-  // See if we're playing a game
-  if (appPlayer->IsPlayingGame())
-  {
-    if (activeWindowID != WINDOW_FULLSCREEN_GAME)
-      windowID = WINDOW_FULLSCREEN_GAME;
-  }
-
   // See if we're playing a video
-  else if (activeWindowID != WINDOW_FULLSCREEN_VIDEO && appPlayer->IsPlayingVideo())
+  if (activeWindowID != WINDOW_FULLSCREEN_VIDEO && appPlayer->IsPlayingVideo())
     windowID = WINDOW_FULLSCREEN_VIDEO;
 
-  // See if we're playing an audio song
-  if (activeWindowID != WINDOW_VISUALISATION && appPlayer->IsPlayingAudio())
-    windowID = WINDOW_VISUALISATION;
 
   if (windowID != WINDOW_INVALID && (force || windowID != activeWindowID))
   {

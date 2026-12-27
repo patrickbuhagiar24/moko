@@ -27,7 +27,6 @@
 #include "interfaces/AnnouncementManager.h"
 #include "messaging/ApplicationMessenger.h"
 #include "network/Network.h"
-#include "pictures/SlideShowDelegator.h"
 #include "utils/ArtTypes.h"
 #include "utils/StringUtils.h"
 #include "utils/URIUtils.h"
@@ -328,10 +327,7 @@ void CUPnPRenderer::UpdateState()
     return;
 
   avt->SetStateVariable("TransportStatus", "OK");
-  CSlideShowDelegator& slideShow = CServiceBroker::GetSlideShowDelegator();
-  //! @todo: Remove dependency on GUI, go via slideshowdelegator
-  if ((state == "PLAYING" || state == "PAUSED_PLAYBACK") &&
-      CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() != WINDOW_SLIDESHOW)
+  if (state == "PLAYING" || state == "PAUSED_PLAYBACK")
   {
     avt->SetStateVariable("NumberOfTracks", "1");
     avt->SetStateVariable("CurrentTrack", "1");
@@ -355,24 +351,6 @@ void CUPnPRenderer::UpdateState()
       avt->SetStateVariable("CurrentTrackDuration", "00:00:00");
       avt->SetStateVariable("CurrentMediaDuration", "00:00:00");
     }
-  }
-  else if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_SLIDESHOW)
-  {
-    avt->SetStateVariable("TransportState", "PLAYING");
-
-    const std::string filePath = CServiceBroker::GetGUI()->GetInfoManager().GetLabel(
-        SLIDESHOW_FILE_PATH, INFO::DEFAULT_CONTEXT);
-    avt->SetStateVariable("AVTransportURI", filePath.c_str());
-    avt->SetStateVariable("CurrentTrackURI", filePath.c_str());
-    avt->SetStateVariable("TransportPlaySpeed", "1");
-
-    std::string index;
-    index = std::to_string(slideShow.NumSlides());
-    avt->SetStateVariable("NumberOfTracks", index.c_str());
-    index = std::to_string(slideShow.CurrentSlide());
-    avt->SetStateVariable("CurrentTrack", index.c_str());
-    avt->SetStateVariable("CurrentTrackMetadata", "");
-    avt->SetStateVariable("AVTransportURIMetaData", "");
   }
   else
   {
@@ -483,17 +461,8 @@ NPT_Result CUPnPRenderer::GetMetadata(const CFileItem& announced, NPT_String& me
 |   CUPnPRenderer::OnNext
 +---------------------------------------------------------------------*/
 NPT_Result CUPnPRenderer::OnNext(PLT_ActionReference& action)
-{
-  if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_SLIDESHOW)
-  {
-    CServiceBroker::GetAppMessenger()->SendMsg(
-        TMSG_GUI_ACTION, WINDOW_SLIDESHOW, -1,
-        static_cast<void*>(new CAction(ACTION_NEXT_PICTURE)));
-  }
-  else
   {
     CServiceBroker::GetAppMessenger()->SendMsg(TMSG_PLAYLISTPLAYER_NEXT);
-  }
   return NPT_SUCCESS;
 }
 
@@ -501,18 +470,9 @@ NPT_Result CUPnPRenderer::OnNext(PLT_ActionReference& action)
 |   CUPnPRenderer::OnPause
 +---------------------------------------------------------------------*/
 NPT_Result CUPnPRenderer::OnPause(PLT_ActionReference& action)
-{
-  if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_SLIDESHOW)
-  {
-    CServiceBroker::GetAppMessenger()->SendMsg(
-        TMSG_GUI_ACTION, WINDOW_SLIDESHOW, -1,
-        static_cast<void*>(new CAction(ACTION_NEXT_PICTURE)));
-  }
-  else
   {
     if (GetTransportState() != "PAUSED_PLAYBACK")
       CServiceBroker::GetAppMessenger()->SendMsg(TMSG_MEDIA_PAUSE);
-  }
   return NPT_SUCCESS;
 }
 
@@ -521,8 +481,6 @@ NPT_Result CUPnPRenderer::OnPause(PLT_ActionReference& action)
 +---------------------------------------------------------------------*/
 NPT_Result CUPnPRenderer::OnPlay(PLT_ActionReference& action)
 {
-  if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_SLIDESHOW)
-    return NPT_SUCCESS;
 
   const NPT_String transportState = GetTransportState();
   if (transportState == "PAUSED_PLAYBACK")
@@ -548,17 +506,8 @@ NPT_Result CUPnPRenderer::OnPlay(PLT_ActionReference& action)
 |   CUPnPRenderer::OnPrevious
 +---------------------------------------------------------------------*/
 NPT_Result CUPnPRenderer::OnPrevious(PLT_ActionReference& action)
-{
-  if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_SLIDESHOW)
-  {
-    CServiceBroker::GetAppMessenger()->SendMsg(
-        TMSG_GUI_ACTION, WINDOW_SLIDESHOW, -1,
-        static_cast<void*>(new CAction(ACTION_PREV_PICTURE)));
-  }
-  else
   {
     CServiceBroker::GetAppMessenger()->SendMsg(TMSG_PLAYLISTPLAYER_PREV);
-  }
   return NPT_SUCCESS;
 }
 
@@ -566,17 +515,8 @@ NPT_Result CUPnPRenderer::OnPrevious(PLT_ActionReference& action)
 |   CUPnPRenderer::OnStop
 +---------------------------------------------------------------------*/
 NPT_Result CUPnPRenderer::OnStop(PLT_ActionReference& action)
-{
-  if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_SLIDESHOW)
-  {
-    CServiceBroker::GetAppMessenger()->SendMsg(
-        TMSG_GUI_ACTION, WINDOW_SLIDESHOW, -1,
-        static_cast<void*>(new CAction(ACTION_NEXT_PICTURE)));
-  }
-  else
   {
     CServiceBroker::GetAppMessenger()->SendMsg(TMSG_MEDIA_STOP);
-  }
   return NPT_SUCCESS;
 }
 
@@ -594,8 +534,7 @@ NPT_Result CUPnPRenderer::OnSetAVTransportURI(PLT_ActionReference& action)
 
   // if not playing already, just keep around uri & metadata
   // and wait for play command
-  if (GetTransportState() != "PLAYING" &&
-      CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() != WINDOW_SLIDESHOW)
+  if (GetTransportState() != "PLAYING" )
   {
     service->SetStateVariable("TransportState", "STOPPED");
     service->SetStateVariable("TransportStatus", "OK");
@@ -629,9 +568,7 @@ NPT_Result CUPnPRenderer::OnSetNextAVTransportURI(PLT_ActionReference& action)
     return NPT_FAILURE;
   }
 
-  //! @todo get rid of window checks (go via SlideshowDelegator)
-  if (GetTransportState() == "PLAYING" &&
-      CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() != WINDOW_SLIDESHOW)
+  if (GetTransportState() == "PLAYING" )
   {
 
     PLAYLIST::Id playlistId = PLAYLIST::Id::TYPE_MUSIC;
@@ -651,14 +588,7 @@ NPT_Result CUPnPRenderer::OnSetNextAVTransportURI(PLT_ActionReference& action)
 
     return NPT_SUCCESS;
   }
-  else if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_SLIDESHOW)
-  {
-    return NPT_FAILURE;
-  }
-  else
-  {
-    return NPT_FAILURE;
-  }
+  return NPT_FAILURE;
 }
 
 /*----------------------------------------------------------------------
@@ -683,18 +613,13 @@ NPT_Result CUPnPRenderer::PlayMedia(const NPT_String& uri,
     return NPT_FAILURE;
   }
 
-  if (item->IsPicture())
-  {
-    CServiceBroker::GetAppMessenger()->PostMsg(TMSG_PICTURE_SHOW, -1, -1, nullptr, item->GetPath());
-  }
-  else
   {
     item->SetProperty("no-ext-subs-scan", true);
     CFileItemList* l = new CFileItemList; //don't delete,
     l->Add(std::make_shared<CFileItem>(*item));
     CServiceBroker::GetAppMessenger()->PostMsg(TMSG_MEDIA_PLAY, -1, -1, static_cast<void*>(l));
-  }
 
+  }
   // just return success because the play actions are asynchronous
   NPT_AutoLock lock(m_state);
   service->SetStateVariable("TransportState", "PLAYING");

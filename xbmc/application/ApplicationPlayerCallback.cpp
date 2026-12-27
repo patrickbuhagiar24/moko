@@ -27,7 +27,6 @@
 #include "guilib/StereoscopicsManager.h"
 #include "interfaces/python/XBPython.h"
 #include "jobs/JobManager.h"
-#include "music/MusicFileItemClassify.h"
 #include "network/NetworkFileItemClassify.h"
 #include "profiles/ProfileManager.h"
 #include "settings/AdvancedSettings.h"
@@ -398,7 +397,7 @@ bool UpdatePlayCount(const CFileItem& fileItem, const CBookmark& bookmark, bool 
   const float percent{static_cast<float>(bookmark.timeInSeconds / bookmark.totalTimeInSeconds) *
                       100.0f};
 
-  if (MUSIC::IsAudio(fileItem) && advancedSettings->m_audioPlayCountMinimumPercent > 0 &&
+  if ((fileItem).IsAudio() && advancedSettings->m_audioPlayCountMinimumPercent > 0 &&
       percent >= advancedSettings->m_audioPlayCountMinimumPercent)
     return true;
 
@@ -463,7 +462,7 @@ void CApplicationPlayerCallback::OnPlayerCloseFile(const CFileItem& file,
       }
     }
   }
-  else if (MUSIC::IsAudio(fileItem))
+  else if ((fileItem).IsAudio())
   {
     if (IsFinished(bookmark.timeInSeconds, bookmark.totalTimeInSeconds))
     {

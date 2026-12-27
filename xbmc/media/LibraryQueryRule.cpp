@@ -15,7 +15,6 @@
 #include "media/LibraryQuery.h"
 #include "media/LibraryQueryReferences.h"
 #include "media/LibraryQueryType.h"
-#include "music/MusicLibraryQuery.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "utils/DatabaseUtils.h"
@@ -385,12 +384,6 @@ const std::vector<Field>& FieldsOf(LIBRARY_QUERY::TYPE type)
   return lists.at(type);
 }
 
-//! Whether the music database holds the items of this type; the video database holds the others
-bool InMusicDatabase(MEDIA::TYPE itemType)
-{
-  const std::optional<LIBRARY_QUERY::TYPE> type{LIBRARY_QUERY::TypeOf(itemType)};
-  return type && LIBRARY_QUERY::ListsFrom(*type, MediaSection::MUSIC);
-}
 } // namespace
 
 CLibraryQueryRule::CLibraryQueryRule() = default;
@@ -736,9 +729,7 @@ std::optional<std::string> CLibraryQueryRule::GetWhereClause(
 std::string CLibraryQueryRule::GetBooleanQuery(const std::string& negate,
                                                const CLibraryQueryContext& context) const
 {
-  return InMusicDatabase(context.itemType)
-             ? MUSIC::LIBRARY_QUERY::BooleanClause(*this, context.itemType, negate)
-             : VIDEO::LIBRARY_QUERY::BooleanClause(*this, context.itemType, negate);
+  return VIDEO::LIBRARY_QUERY::BooleanClause(*this, context.itemType, negate);
 }
 
 CDatabaseQueryRule::SearchOperator CLibraryQueryRule::GetOperator(
@@ -798,10 +789,7 @@ std::optional<std::string> CLibraryQueryRule::FormatWhereClause(
   const MEDIA::TYPE type{context.itemType};
 
   const std::string query{
-      InMusicDatabase(type)
-          ? MUSIC::LIBRARY_QUERY::RuleClause(*this, type, negate, param, parameter,
-                                             context.useOriginalDate)
-          : VIDEO::LIBRARY_QUERY::RuleClause(*this, type, negate, param, parameter, db)};
+      VIDEO::LIBRARY_QUERY::RuleClause(*this, type, negate, param, parameter, db)};
   if (query.empty())
   {
     return CDatabaseQueryRuleOf::FormatWhereClause(negate, oper, param, db, context);

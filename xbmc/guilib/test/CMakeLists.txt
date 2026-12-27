@@ -7,7 +7,6 @@ set(SOURCES TestFFmpegImage.cpp
             TestGUIControlGroupMask.cpp
             TestGUIControlGroupMaskD3D.cpp
             TestGUIControlGroupMaskGLES.cpp
-            TestGamesGUIInfo.cpp
             TestGUIFixedListContainer.cpp
             TestGUIFontManager.cpp
             TestGUIFontTTF.cpp

@@ -10,14 +10,12 @@
 
 #include "AddonsOperations.h"
 #include "ApplicationOperations.h"
-#include "AudioLibrary.h"
 #include "DatabaseOperations.h"
 #include "FavouritesOperations.h"
 #include "FileOperations.h"
 #include "GUIOperations.h"
 #include "InputOperations.h"
 #include "JSONRPC.h"
-#include "PVROperations.h"
 #include "PlayerOperations.h"
 #include "PlaylistOperations.h"
 #include "ProfilesOperations.h"
@@ -141,31 +139,6 @@ JsonRpcMethodMap CJSONServiceDescription::m_methodMaps[] = {
   { "Files.PrepareDownload",                        CFileOperations::PrepareDownload },
   { "Files.Download",                               CFileOperations::Download },
 
-// Music Library
-  { "AudioLibrary.GetProperties",                   CAudioLibrary::GetProperties },
-  { "AudioLibrary.GetArtists",                      CAudioLibrary::GetArtists },
-  { "AudioLibrary.GetArtistDetails",                CAudioLibrary::GetArtistDetails },
-  { "AudioLibrary.GetAlbums",                       CAudioLibrary::GetAlbums },
-  { "AudioLibrary.GetAlbumDetails",                 CAudioLibrary::GetAlbumDetails },
-  { "AudioLibrary.GetSongs",                        CAudioLibrary::GetSongs },
-  { "AudioLibrary.GetSongDetails",                  CAudioLibrary::GetSongDetails },
-  { "AudioLibrary.GetRecentlyAddedAlbums",          CAudioLibrary::GetRecentlyAddedAlbums },
-  { "AudioLibrary.GetRecentlyAddedSongs",           CAudioLibrary::GetRecentlyAddedSongs },
-  { "AudioLibrary.GetRecentlyPlayedAlbums",         CAudioLibrary::GetRecentlyPlayedAlbums },
-  { "AudioLibrary.GetRecentlyPlayedSongs",          CAudioLibrary::GetRecentlyPlayedSongs },
-  { "AudioLibrary.GetGenres",                       CAudioLibrary::GetGenres },
-  { "AudioLibrary.GetRoles",                        CAudioLibrary::GetRoles },
-  { "AudioLibrary.GetSources",                      CAudioLibrary::GetSources },
-  { "AudioLibrary.GetAvailableArtTypes",            CAudioLibrary::GetAvailableArtTypes },
-  { "AudioLibrary.GetAvailableArt",                 CAudioLibrary::GetAvailableArt },
-  { "AudioLibrary.SetArtistDetails",                CAudioLibrary::SetArtistDetails },
-  { "AudioLibrary.SetAlbumDetails",                 CAudioLibrary::SetAlbumDetails },
-  { "AudioLibrary.SetSongDetails",                  CAudioLibrary::SetSongDetails },
-  { "AudioLibrary.RefreshArtist",                   CAudioLibrary::RefreshArtist },
-  { "AudioLibrary.RefreshAlbum",                    CAudioLibrary::RefreshAlbum },
-  { "AudioLibrary.Scan",                            CAudioLibrary::Scan },
-  { "AudioLibrary.Export",                          CAudioLibrary::Export },
-  { "AudioLibrary.Clean",                           CAudioLibrary::Clean },
 
 // Video Library
   { "VideoLibrary.GetGenres",                       CVideoLibrary::GetGenres },
@@ -223,26 +196,6 @@ JsonRpcMethodMap CJSONServiceDescription::m_methodMaps[] = {
   { "GUI.ActivateScreenSaver",                      CGUIOperations::ActivateScreenSaver},
   { "GUI.TakeScreenshot",                           CGUIOperations::TakeScreenshot },
 
-// PVR operations
-  { "PVR.GetProperties",                            CPVROperations::GetProperties },
-  { "PVR.GetChannelGroups",                         CPVROperations::GetChannelGroups },
-  { "PVR.GetChannelGroupDetails",                   CPVROperations::GetChannelGroupDetails },
-  { "PVR.GetChannels",                              CPVROperations::GetChannels },
-  { "PVR.GetChannelDetails",                        CPVROperations::GetChannelDetails },
-  { "PVR.GetClients",                               CPVROperations::GetClients },
-  { "PVR.GetBroadcasts",                            CPVROperations::GetBroadcasts },
-  { "PVR.GetBroadcastDetails",                      CPVROperations::GetBroadcastDetails },
-  { "PVR.GetBroadcastIsPlayable",                   CPVROperations::GetBroadcastIsPlayable },
-  { "PVR.GetPlayableBroadcasts",                    CPVROperations::GetPlayableBroadcasts },
-  { "PVR.GetTimers",                                CPVROperations::GetTimers },
-  { "PVR.GetTimerDetails",                          CPVROperations::GetTimerDetails },
-  { "PVR.GetRecordings",                            CPVROperations::GetRecordings },
-  { "PVR.GetRecordingDetails",                      CPVROperations::GetRecordingDetails },
-  { "PVR.AddTimer",                                 CPVROperations::AddTimer },
-  { "PVR.DeleteTimer",                              CPVROperations::DeleteTimer },
-  { "PVR.ToggleTimer",                              CPVROperations::ToggleTimer },
-  { "PVR.Record",                                   CPVROperations::Record },
-  { "PVR.Scan",                                     CPVROperations::Scan },
 
 // Profiles operations
   { "Profiles.GetProfiles",                         CProfilesOperations::GetProfiles},
