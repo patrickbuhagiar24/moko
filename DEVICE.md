@@ -141,14 +141,30 @@ Moko uses the same app-update pattern as `patrickbuhagiar24/apup`/`youtv`
    the version name gets a `-nightly-<run_number>` suffix
    (e.g. `23.0-ALPHA1-nightly-42`).
 3. **Check/download/verify/install** is Apup's job, unchanged: it fetches
-   `https://github.com/patrickbuhagiar24/moko/releases/download/nightly/update.json`,
-   validates `applicationId`/`abi`/`minSdk`/APK file name/size/SHA-256,
-   compares `versionCode` with the installed app, then downloads, verifies
-   size + SHA-256 + package, and hands the APK to the system installer.
-   Adding a Moko card to Apup only needs those constants.
+   the manifest below, validates `applicationId`/`abi`/`minSdk`/APK file
+   name/size/SHA-256, compares `versionCode` with the installed app, then
+   downloads, verifies size + SHA-256 + package (the APK's own
+   `versionCode` must equal the manifest's exactly), and hands the APK to
+   the system installer. CI mirrors those checks in a
+   "Verify APK against Apup checks" step (aapt2 badging + ABI listing), so
+   a nightly Apup would reject is never published.
 
-Signing: set the same repo secrets as apup/youtv (`SIGNING_KEY`,
-`KEY_STORE_PASSWORD`, `ALIAS`, `KEY_PASSWORD`) so nightly builds share one
-key and can be installed over each other. Without them CI falls back to a
-fresh debug keystore, which Android can only install fresh (not over an
-existing install signed with a different key).
+   Constants for a Moko card in Apup (`UpdateTarget`):
+
+   | | |
+   |---|---|
+   | id | `moko` |
+   | applicationId | `org.xbmc.kodi` |
+   | manifest URL | `https://github.com/patrickbuhagiar24/moko/releases/download/nightly/update.json` |
+   | APK base URL | `https://github.com/patrickbuhagiar24/moko/releases/download/nightly/` |
+   | apk file name | `Moko-armeabi-v7a.apk` |
+
+Signing: Android only installs an update over an existing install when the
+signing key is the same, so every nightly must keep one key. Prefer the
+same repo secrets as apup/youtv (`SIGNING_KEY`, `KEY_STORE_PASSWORD`,
+`ALIAS`, `KEY_PASSWORD`). Without them CI signs with a debug keystore that
+is cached between runs, which keeps that key stable enough for
+update-over-update installs. Either way, the first switch from an official
+Kodi build (different signing key, possibly higher versionCode) is a fresh
+install: uninstall the official build once, then take the nightly from
+Apup.

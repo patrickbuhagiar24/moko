@@ -269,3 +269,8 @@ exclude_dll.txt
 
 # clangd index
 .cache/
+
+# Signing keystores (CI secrets / local debug key)
+key.jks
+keystore.properties
+debug.keystore

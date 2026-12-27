@@ -59,9 +59,10 @@ jobs:
           "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358"
 
       # Same secret names as apup/youtv, so the same keystore can be reused.
-      # Without them the packaging Makefile falls back to the debug keystore
-      # below (fresh-install only: a new debug key cannot sign over an
-      # existing install).
+      # Without them a debug keystore is used; it is cached below so every
+      # nightly keeps the same signing key. Android (and therefore Apup)
+      # refuses to install an update signed with a different key, so a
+      # fresh key per run would break update-over-update installs.
       - name: Configure Build Signing
         if: ${{ env.HAS_SIGNING_KEY == 'true' }}
         env:
@@ -76,15 +77,25 @@ jobs:
             echo "KODI_ANDROID_KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}"
           } >> "$GITHUB_ENV"
 
+      - name: Cache debug keystore
+        if: ${{ env.HAS_SIGNING_KEY != 'true' }}
+        uses: actions/cache@v4
+        with:
+          path: debug.keystore
+          key: moko-debug-keystore-v1
+          restore-keys: |
+            moko-debug-keystore-
+
       - name: Create debug keystore
         if: ${{ env.HAS_SIGNING_KEY != 'true' }}
         run: |
-          mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkey -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey \
+          set -euo pipefail
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -keystore debug.keystore -alias androiddebugkey \
               -dname "CN=Android Debug,O=Android,C=US" -keypass android -storepass android \
               -keyalg RSA -keysize 2048 -validity 10000
           fi
+          echo "KODI_ANDROID_STORE_FILE=$GITHUB_WORKSPACE/debug.keystore" >> "$GITHUB_ENV"
 
       # Kodi's depends build dominates the runtime; cache the installed
       # prefix and the downloaded tarballs like the Jenkins buildsteps do.
@@ -154,6 +165,37 @@ jobs:
           make -C build apk
           ls -la ./*.apk
 
+      # Mirror Apup's ApkVerifier/UpdateManifest checks locally, so a
+      # nightly Apup would reject never gets published: package must be
+      # org.xbmc.kodi, APK versionCode must equal the manifest versionCode
+      # exactly, versionName must match, minSdk must be TARGET_MINSDK, the
+      # APK must clear Apup's 1 MB floor, and every bundled native library
+      # must be armeabi-v7a.
+      - name: Verify APK against Apup checks
+        env:
+          VERSION_NAME: ${{ steps.get_version.outputs.VERSION_NAME }}
+          VERSION_CODE: ${{ steps.get_version.outputs.VERSION_CODE }}
+        run: |
+          set -euo pipefail
+          apk=$(ls ./kodiapp-armeabi-*.apk | head -n 1)
+          aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          badging=$("$aapt2" dump badging "$apk")
+          pkg_line=$(printf '%s\n' "$badging" | head -n 1)
+          pkg=$(printf '%s' "$pkg_line" | sed -n "s/.*name='\([^']*\)'.*/\1/p")
+          code=$(printf '%s' "$pkg_line" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
+          vname=$(printf '%s' "$pkg_line" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          sdk=$(printf '%s\n' "$badging" | sed -n "s/.*sdkVersion:'\([^']*\)'.*/\1/p")
+          expected_min_sdk=$(awk '/^set\(TARGET_MINSDK/{gsub("[)]","",$2); print $2}' cmake/platform/android/android.cmake)
+          abis=$(unzip -Z1 "$apk" | grep -E '^lib/[^/]+/' | cut -d/ -f2 | sort -u)
+          size=$(stat -c%s "$apk")
+          echo "package=$pkg versionCode=$code versionName=$vname minSdk=$sdk abis=$abis size=$size"
+          [ "$pkg" = "org.xbmc.kodi" ] || { echo "::error::package $pkg != org.xbmc.kodi"; exit 1; }
+          [ "$code" = "$VERSION_CODE" ] || { echo "::error::APK versionCode $code != manifest $VERSION_CODE"; exit 1; }
+          [ "$vname" = "$VERSION_NAME" ] || { echo "::error::APK versionName $vname != $VERSION_NAME"; exit 1; }
+          [ "$sdk" = "$expected_min_sdk" ] || { echo "::error::APK minSdk $sdk != TARGET_MINSDK $expected_min_sdk"; exit 1; }
+          [ "$size" -ge 1000000 ] || { echo "::error::APK size $size below Apup minimum"; exit 1; }
+          [ "$abis" = "armeabi-v7a" ] || { echo "::error::APK ABIs: $abis"; exit 1; }
+
       # ONLY Amlogic p291: one armeabi-v7a APK.
       - name: Upload APK
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -165,7 +207,7 @@ jobs:
       # Update source for Apup's update check, mirroring the apup/youtv
       # nightly release: the APK plus an update.json manifest with its
       # SHA-256. Apup validates applicationId (org.xbmc.kodi), abi
-      # (armeabi-v7a), minSdk (28) and the APK file name before installing.
+      # (armeabi-v7a), minSdk (TARGET_MINSDK) and the APK file name before installing.
       - name: Publish Update Release
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
         env:
@@ -178,13 +220,14 @@ jobs:
           cp "$apk" /tmp/Moko-armeabi-v7a.apk
           sha256=$(sha256sum /tmp/Moko-armeabi-v7a.apk | awk '{print $1}')
           size=$(stat -c%s /tmp/Moko-armeabi-v7a.apk)
+          min_sdk=$(awk '/^set\(TARGET_MINSDK/{gsub("[)]","",$2); print $2}' cmake/platform/android/android.cmake)
           { echo '{'
             echo "  \"versionCode\": ${VERSION_CODE},"
             echo "  \"versionName\": \"${VERSION_NAME}\","
             echo "  \"sha256\": \"${sha256}\","
             echo "  \"size\": ${size},"
             echo "  \"applicationId\": \"org.xbmc.kodi\","
-            echo "  \"minSdk\": 28,"
+            echo "  \"minSdk\": ${min_sdk},"
             echo "  \"abi\": \"armeabi-v7a\","
             echo "  \"apk\": \"Moko-armeabi-v7a.apk\""
             echo '}'
