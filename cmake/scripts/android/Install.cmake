@@ -26,6 +26,12 @@ list(GET APP_VERSION_CODE_LIST 1 minor)
 list(GET APP_VERSION_CODE_LIST 2 patch)
 unset(APP_VERSION_CODE_LIST)
 math(EXPR APP_VERSION_CODE_ANDROID "(${major} * 100 + ${minor}) * 1000 + ${patch}")
+# Nightly CI (apup update pattern, see .github/workflows/CI.yml) raises the
+# versionCode monotonically: base above + GitHub run_number, so every nightly
+# can be installed over the previous one. Unset for normal/local builds.
+if(DEFINED ENV{MOKO_NIGHTLY_RUN_NUMBER} AND NOT "$ENV{MOKO_NIGHTLY_RUN_NUMBER}" STREQUAL "")
+  math(EXPR APP_VERSION_CODE_ANDROID "${APP_VERSION_CODE_ANDROID} + $ENV{MOKO_NIGHTLY_RUN_NUMBER}")
+endif()
 unset(major)
 unset(minor)
 unset(patch)

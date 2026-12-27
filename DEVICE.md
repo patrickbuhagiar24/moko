@@ -123,3 +123,32 @@ media. Removing those subsystems is a separate refactor, not done here.
   `cmake/installdata/common/common.txt`): `fanartres 720` (was 1080),
   `imageres 512` (was 720), `shoutcastart false`. A userdata
   `advancedsettings.xml` on the device still overrides these.
+
+## Updates (apup `update.json` pattern)
+
+Moko uses the same app-update pattern as `patrickbuhagiar24/apup`/`youtv`
+(see `.github/workflows/CI.yml`):
+
+1. **Rolling `nightly` release** on this repo, rewritten by CI on every push
+   to `master` (and manual runs). It holds one APK, `Moko-armeabi-v7a.apk`,
+   plus an `update.json` manifest:
+   `versionCode`, `versionName`, `sha256`, `size`, `applicationId`
+   (`org.xbmc.kodi`), `minSdk` (28), `abi` (`armeabi-v7a`), `apk`
+   (`Moko-armeabi-v7a.apk`).
+2. **Monotonic versionCode.** Android base from `VERSION_CODE` in
+   `version.txt` (22.90.701 -> 2290701) plus the GitHub Actions run_number,
+   via `MOKO_NIGHTLY_RUN_NUMBER` in `cmake/scripts/android/Install.cmake`;
+   the version name gets a `-nightly-<run_number>` suffix
+   (e.g. `23.0-ALPHA1-nightly-42`).
+3. **Check/download/verify/install** is Apup's job, unchanged: it fetches
+   `https://github.com/patrickbuhagiar24/moko/releases/download/nightly/update.json`,
+   validates `applicationId`/`abi`/`minSdk`/APK file name/size/SHA-256,
+   compares `versionCode` with the installed app, then downloads, verifies
+   size + SHA-256 + package, and hands the APK to the system installer.
+   Adding a Moko card to Apup only needs those constants.
+
+Signing: set the same repo secrets as apup/youtv (`SIGNING_KEY`,
+`KEY_STORE_PASSWORD`, `ALIAS`, `KEY_PASSWORD`) so nightly builds share one
+key and can be installed over each other. Without them CI falls back to a
+fresh debug keystore, which Android can only install fresh (not over an
+existing install signed with a different key).
