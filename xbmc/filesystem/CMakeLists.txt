@@ -160,9 +160,9 @@ if(TARGET ${APP_NAME_LC}::Bluray)
 endif()
 
 if(ENABLE_OPTICAL)
-                      CDDAFile.cpp
+  list(APPEND SOURCES CDDAFile.cpp
                       DVDDirectory.cpp)
-                      CDDAFile.h
+  list(APPEND HEADERS CDDAFile.h
                       DVDDirectory.h)
 endif()
 
