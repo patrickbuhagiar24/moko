@@ -125,6 +125,8 @@ public:
   bool IsDeleted() const;
   bool IsPicture() const;
   bool IsAudio() const;
+  bool IsLiveTV() const;
+  bool IsInProgressPVRRecording() const;
 
   bool IsLibraryFolder() const;
   bool IsStrm() const;

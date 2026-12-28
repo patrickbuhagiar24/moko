@@ -340,6 +340,7 @@ public:
    */
   static bool IsURL(std::string_view file);
   static bool IsVideoDb(const std::string& strFile);
+  static bool IsLiveTV(const std::string& strFile);
   static bool IsAPK(const std::string& strFile);
   static bool IsZIP(const std::string& strFile);
   static bool IsArchive(const std::string& strFile);

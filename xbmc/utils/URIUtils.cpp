@@ -1668,6 +1668,11 @@ bool URIUtils::IsNfs(const std::string& strFile)
   return IsProtocol(strFile, "nfs");
 }
 
+bool URIUtils::IsLiveTV(const std::string& /*strFile*/)
+{
+  return false;
+}
+
 bool URIUtils::IsVideoDb(const std::string& strFile)
 {
   return IsProtocol(strFile, "videodb");

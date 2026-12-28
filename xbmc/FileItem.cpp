@@ -477,6 +477,16 @@ bool CFileItem::IsAudio() const
   return GetURL().HasExtension(CServiceBroker::GetFileExtensionProvider().GetMusicExtensions());
 }
 
+bool CFileItem::IsLiveTV() const
+{
+  return false;
+}
+
+bool CFileItem::IsInProgressPVRRecording() const
+{
+  return false;
+}
+
 bool CFileItem::IsPicture() const
 {
   if (StringUtils::StartsWithNoCase(m_mimetype, "image/"))
