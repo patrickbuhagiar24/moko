@@ -720,7 +720,7 @@ void CFileItemList::Stack()
   std::unique_lock lock(m_lock);
 
   // not allowed here
-  if (IsVirtualDirectoryRoot() || IsLiveTV() || IsSourcesPath() || IsLibraryFolder())
+  if (IsVirtualDirectoryRoot() || IsSourcesPath() || IsLibraryFolder())
     return;
 
   SetProperty(ITEM::PROPERTY::IS_STACKED, true);
