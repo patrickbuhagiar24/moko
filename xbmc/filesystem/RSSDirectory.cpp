@@ -31,7 +31,6 @@
 #include <utility>
 
 using namespace XFILE;
-using namespace MUSIC_INFO;
 
 namespace {
 

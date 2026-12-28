@@ -274,7 +274,7 @@ void CMediaSettings::OnSettingAction(const std::shared_ptr<const CSetting>& sett
     return;
 
   const std::string &settingId = setting->GetId();
-  else if (settingId == CSettings::SETTING_VIDEOLIBRARY_CLEANUP)
+  if (settingId == CSettings::SETTING_VIDEOLIBRARY_CLEANUP)
   {
     if (HELPERS::ShowYesNoDialogText(CVariant{313}, CVariant{333}) == DialogResponse::CHOICE_YES)
     {
