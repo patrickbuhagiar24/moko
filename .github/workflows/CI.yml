@@ -162,7 +162,15 @@ jobs:
           fi
 
       - name: Build Kodi
-        run: make -C build -j"$(nproc)"
+        run: |
+          set +e
+          make -C build -j"$(nproc)" > build-output.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            grep -E "error:" build-output.log | head -60 | while IFS= read -r line; do echo "::error::$line"; done
+            grep -E "undefined reference|collect2:" build-output.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done
+            exit $rc
+          fi
 
       # docs/README.Android.md section 8: packages and copies
       # kodiapp-armeabi-v7a-<buildtype>.apk to the source directory.
