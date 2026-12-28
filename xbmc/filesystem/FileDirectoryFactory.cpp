@@ -25,7 +25,6 @@
 #include "Util.h"
 #include "XbtDirectory.h"
 #include "ZipDirectory.h"
-#include "addons/AudioDecoder.h"
 #include "addons/ExtsMimeSupportList.h"
 #include "addons/VFSEntry.h"
 #include "addons/addoninfo/AddonInfo.h"
@@ -90,31 +89,6 @@ CFileDirectoryFactory::FileDirectory CFileDirectoryFactory::Create(const CURL& u
 
   if (!strExtension.empty() && CServiceBroker::IsAddonInterfaceUp())
   {
-    /*!
-     * Scan here about audiodecoder addons.
-     *
-     * @note: Do not check audio decoder files that are already open, they cannot
-     * contain any further sub-folders.
-     */
-    if (!StringUtils::EndsWith(strExtension, KODI_ADDON_AUDIODECODER_TRACK_EXT))
-    {
-      auto addonInfos = CServiceBroker::GetExtsMimeSupportList().GetExtensionSupportedAddonInfos(
-          strExtension, CExtsMimeSupportList::FilterSelect::hasTracks);
-      for (const auto& addonInfo : addonInfos)
-      {
-        std::unique_ptr<CAudioDecoder> result = std::make_unique<CAudioDecoder>(addonInfo.second);
-        if (!result->CreateDecoder() || !result->ContainsFiles(url))
-        {
-          CLog::LogF(LOGWARNING,
-                     "Addon '{}' support extension '{}' but creation failed (seems not supported), "
-                     "trying other addons and Kodi",
-                     addonInfo.second->ID(), strExtension);
-          continue;
-        }
-        return {std::move(result), nullptr};
-      }
-    }
-
     /*!
      * Scan here about VFS addons.
      */
