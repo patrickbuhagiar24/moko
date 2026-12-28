@@ -213,12 +213,9 @@ std::string CScraper::GetPathSettingsAsJSON()
 
 bool CScraper::IsInUse() const
 {
-  if (Supports(ContentType::ALBUMS) || Supports(ContentType::ARTISTS))
-  else
-  { // video scraper
-    if (VIDEO::LIBRARY::ScraperInUse(ID()))
-      return true;
-  }
+  // video scraper
+  if (VIDEO::LIBRARY::ScraperInUse(ID()))
+    return true;
   return false;
 }
 
