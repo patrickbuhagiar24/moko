@@ -92,11 +92,6 @@ private:
     OnLibraryEvent(event, Topic::VIDEO_LIBRARY);
   }
 
-  void OnAudioLibraryEvent(const ANNOUNCEMENT::AudioLibraryEvent& event) override
-  {
-    OnLibraryEvent(event, Topic::AUDIO_LIBRARY);
-  }
-
   void OnLibraryEvent(const ANNOUNCEMENT::LibraryEvent& event, Topic topic)
   {
     namespace LIBRARY = ANNOUNCEMENT::EVENT::LIBRARY;
