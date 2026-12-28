@@ -150,12 +150,13 @@ jobs:
       # the depends toolchain; WITH_CPU pins the armeabi-v7a guard.
       - name: Configure Kodi
         run: |
+          set +e
           set -uo pipefail
           make -C tools/depends/target/cmakebuildsys \
             CMAKE_EXTRA_ARGUMENTS="-DWITH_CPU=armeabi-v7a" > configure-output.log 2>&1
           rc=$?
           if [ $rc -ne 0 ]; then
-            grep -E "CMake Error|CMake Warning" -A6 configure-output.log | head -80 | while IFS= read -r line; do echo "::error::$line"; done
+            grep -E "CMake Error|CMake Warning|No such file|not found|FAILED" -A6 configure-output.log | head -100 | while IFS= read -r line; do echo "::error::$line"; done
             tail -40 configure-output.log | while IFS= read -r line; do echo "::error::$line"; done
             exit $rc
           fi
