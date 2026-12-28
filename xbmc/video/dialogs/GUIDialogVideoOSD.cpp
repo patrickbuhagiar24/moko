@@ -22,7 +22,6 @@
 #include "settings/SettingsComponent.h"
 
 using namespace KODI;
-using namespace PVR;
 
 CGUIDialogVideoOSD::CGUIDialogVideoOSD(void)
     : CGUIDialog(WINDOW_DIALOG_VIDEO_OSD, "VideoOSD.xml")

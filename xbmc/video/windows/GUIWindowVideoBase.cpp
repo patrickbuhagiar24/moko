@@ -92,7 +92,6 @@ using namespace XFILE;
 using namespace VIDEODATABASEDIRECTORY;
 using namespace ADDON;
 using namespace KODI;
-using namespace PVR;
 using namespace KODI::MESSAGING;
 
 #define CONTROL_BTNVIEWASICONS     2

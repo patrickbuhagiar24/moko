@@ -31,7 +31,6 @@
 #include <memory>
 #include <string.h>
 
-using namespace MUSIC_INFO;
 using namespace JSONRPC;
 using namespace XFILE;
 
