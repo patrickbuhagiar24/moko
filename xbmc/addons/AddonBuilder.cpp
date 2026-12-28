@@ -8,6 +8,8 @@
 
 #include "addons/AddonBuilder.h"
 
+#include "addons/binary-addons/AddonDll.h"
+
 #include "ServiceBroker.h"
 #include "addons/ContextMenuAddon.h"
 #include "addons/FontResource.h"
