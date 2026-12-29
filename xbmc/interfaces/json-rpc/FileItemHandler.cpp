@@ -66,25 +66,6 @@ bool CFileItemHandler::GetField(const std::string& field,
   // check if the field requires special handling
   if (item)
   {
-    if (item->IsAlbum())
-    {
-      if (field == "albumlabel")
-      {
-        result[field] = item->GetProperty("album_label");
-        return true;
-      }
-      if (item->HasProperty("album_" + field + "_array"))
-      {
-        result[field] = item->GetProperty("album_" + field + "_array");
-        return true;
-      }
-      if (item->HasProperty("album_" + field))
-      {
-        result[field] = item->GetProperty("album_" + field);
-        return true;
-      }
-    }
-
     if (item->HasProperty("artist_" + field + "_array"))
     {
       result[field] = item->GetProperty("artist_" + field + "_array");
@@ -326,17 +307,41 @@ void CFileItemHandler::HandleFileItem(const char* ID,
             object["type"] = type;
         }
       }
-      if (item->GetLabel().empty())
-      {
-        item->SetLabel(CUtil::GetTitleFromPath(file, false));
-        if (item->GetLabel().empty())
-          item->SetLabel(URIUtils::GetFileName(file));
-      }
-      list.Add(item);
     }
-  }
 
-  return (list.Size() > 0);
+    bool deleteThumbloader = false;
+    if (thumbLoader == NULL)
+    {
+      if (item->HasVideoInfoTag())
+        thumbLoader = new CVideoThumbLoader();
+
+      if (thumbLoader != NULL)
+      {
+        deleteThumbloader = true;
+        thumbLoader->OnLoaderStart();
+      }
+    }
+
+    if (item->HasVideoInfoTag())
+      FillDetails(item->GetVideoInfoTag(), item, fields, object, thumbLoader);
+
+    FillDetails(item.get(), item, fields, object, thumbLoader);
+
+    if (deleteThumbloader)
+      delete thumbLoader;
+
+    object["label"] = item->GetLabel().c_str();
+  }
+  else
+    object = CVariant(CVariant::VariantTypeNull);
+
+  if (resultname)
+  {
+    if (append)
+      result[resultname].append(object);
+    else
+      result[resultname] = object;
+  }
 }
 
 void CFileItemHandler::Sort(CFileItemList &items, const CVariant &parameterObject)

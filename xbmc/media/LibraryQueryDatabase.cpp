@@ -69,6 +69,37 @@ std::string OrderByOf(MEDIA::TYPE itemType, const SortDescription& sorting)
 }
 
 /*!
+ * \brief The WHERE clause of a query for a source's items; empty without a query.
+ */
+std::optional<std::string> WhereOf(const CDatabase& db,
+                                   const Source& source,
+                                   const CLibraryQuery* query,
+                                   const CLibraryQueryReferences* references)
+{
+  if (!query)
+  {
+    return std::string{};
+  }
+  const bool useOriginalDate = false;
+  return references ? query->GetWhereClause(db, source.itemType, useOriginalDate, *references)
+                    : query->GetWhereClause(db, source.itemType, useOriginalDate);
+}
+
+std::string IdList(const std::vector<int>& ids)
+{
+  std::string list;
+  for (const int id : ids)
+  {
+    list += StringUtils::Format("{},", id);
+  }
+  if (!list.empty())
+  {
+    list.pop_back();
+  }
+  return list;
+}
+
+/*!
  * \brief Opens the database a source is listed from and calls \p use with it.
  * \return what \p use returns, or an empty result if the database could not be opened
  */
