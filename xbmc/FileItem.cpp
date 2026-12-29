@@ -487,6 +487,11 @@ bool CFileItem::IsInProgressPVRRecording() const
   return false;
 }
 
+bool CFileItem::IsUsablePVRRecording() const
+{
+  return false;
+}
+
 bool CFileItem::IsPicture() const
 {
   if (StringUtils::StartsWithNoCase(m_mimetype, "image/"))

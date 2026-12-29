@@ -127,6 +127,7 @@ public:
   bool IsAudio() const;
   bool IsLiveTV() const;
   bool IsInProgressPVRRecording() const;
+  bool IsUsablePVRRecording() const;
 
   bool IsLibraryFolder() const;
   bool IsStrm() const;

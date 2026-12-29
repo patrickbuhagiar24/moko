@@ -650,11 +650,6 @@ void CGUIWindowFileManager::OnStart(CFileItem *pItem, const std::string &player)
     CServiceBroker::GetPlaylistPlayer().Play(std::make_shared<CFileItem>(*pItem), player);
     return;
   }
-  if (pItem->IsGame())
-  {
-    g_application.PlayFile(*pItem, player);
-    return ;
-  }
 #ifdef HAS_PYTHON
   if (pItem->IsPythonScript())
   {
