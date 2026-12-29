@@ -636,6 +636,8 @@ bool CVideoThumbLoader::FillLibraryArt(CFileItem &item)
   {
     m_videoDatabase->Open();
 
+    KODI::ART::Artwork artwork;
+
     // @todo unify asset path for other items path
     if (VIDEO::IsVideoAssetFile(item))
     {
