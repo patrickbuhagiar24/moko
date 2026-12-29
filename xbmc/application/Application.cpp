@@ -24,6 +24,7 @@
 #include "ServiceBroker.h"
 #include "ServiceManager.h"
 #include "TextureCache.h"
+#include "threads/IRunnable.h"
 #include "URL.h"
 #include "Util.h"
 #include "addons/AddonManager.h"
@@ -1823,7 +1824,7 @@ bool CApplication::PlayMedia(CFileItem& item, const std::string& player, PLAYLIS
       return ProcessAndStartPlaylist(smartpl.GetName(), playlist, smartplPlaylistId);
     }
   }
-  else if ((PLAYLIST::IsPlayList(item) && !item.IsGame()) || NETWORK::IsInternetStream(item))
+  else if (PLAYLIST::IsPlayList(item) || NETWORK::IsInternetStream(item))
   {
     // Not owner. Dialog auto-deletes itself.
     CGUIDialogCache* dlgCache = new CGUIDialogCache(
