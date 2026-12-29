@@ -101,7 +101,7 @@ bool CPlayListB4S::LoadData(std::istream& stream)
         strFileName = URIUtils::SubstitutePath(strFileName);
         CUtil::GetQualifiedFilename(m_strBasePath, strFileName);
         CFileItemPtr newItem(new CFileItem(strFileName, strInfo));
-        newItem->SetProperty(ITEM::PROPERTY::PLAYLIST_DURATION, lDuration);
+        newItem->SetProperty(ITEM::PROPERTY::PLAYLIST_DURATION, static_cast<int64_t>(lDuration));
         Add(newItem);
       }
     }

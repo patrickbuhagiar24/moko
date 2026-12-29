@@ -76,11 +76,6 @@ void CGUIWindowHome::OnVideoLibraryEvent(const ANNOUNCEMENT::VideoLibraryEvent& 
   OnLibraryEvent(event, Video);
 }
 
-void CGUIWindowHome::OnAudioLibraryEvent(const ANNOUNCEMENT::AudioLibraryEvent& event)
-{
-  OnLibraryEvent(event, Audio);
-}
-
 void CGUIWindowHome::OnLibraryEvent(const ANNOUNCEMENT::LibraryEvent& event, int library)
 {
   namespace LIBRARY = ANNOUNCEMENT::EVENT::LIBRARY;
