@@ -22,5 +22,9 @@ constexpr const char* DEFAULT_REMOTE_ID = "game.controller.remote";
 // Used to set the appearance of PlayStation controllers
 constexpr const char* CONTROLLER_ID_PLAYSTATION = "game.controller.ps.dualanalog";
 
+// Default port IDs (formerly from the games dev-kit game.h)
+constexpr const char* KEYBOARD_PORT_ID = "keyboard";
+constexpr const char* MOUSE_PORT_ID = "mouse";
+
 } // namespace GAME
 } // namespace KODI

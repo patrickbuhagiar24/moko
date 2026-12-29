@@ -9,6 +9,7 @@
 #include "PortNode.h"
 
 #include "games/controllers/Controller.h"
+#include "games/controllers/ControllerIDs.h"
 #include "games/controllers/ControllerTranslator.h"
 #include "games/controllers/types/ControllerHub.h"
 #include "games/ports/input/PhysicalPort.h"

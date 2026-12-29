@@ -270,8 +270,6 @@ void CGUIControllerWindow::OnDeinitWindow(int nextWindowID)
   }
 
   CGUIDialog::OnDeinitWindow(nextWindowID);
-
-  m_gameClient.reset();
 }
 
 void CGUIControllerWindow::OnControllerFocused(unsigned int controllerIndex)
@@ -303,19 +301,11 @@ void CGUIControllerWindow::UpdateButtons(void)
   using namespace ADDON;
 
   VECADDONS addons;
-  if (m_gameClient)
-  {
-    SET_CONTROL_HIDDEN(CONTROL_GET_MORE);
-    SET_CONTROL_HIDDEN(CONTROL_GET_ALL);
-  }
-  else
-  {
-    const bool bEnable = CServiceBroker::GetAddonMgr().GetInstallableAddons(
-                             addons, ADDON::AddonType::GAME_CONTROLLER) &&
-                         !addons.empty();
-    CONTROL_ENABLE_ON_CONDITION(CONTROL_GET_MORE, bEnable);
-    CONTROL_ENABLE_ON_CONDITION(CONTROL_GET_ALL, bEnable);
-  }
+  const bool bEnable = CServiceBroker::GetAddonMgr().GetInstallableAddons(
+                           addons, ADDON::AddonType::GAME_CONTROLLER) &&
+                       !addons.empty();
+  CONTROL_ENABLE_ON_CONDITION(CONTROL_GET_MORE, bEnable);
+  CONTROL_ENABLE_ON_CONDITION(CONTROL_GET_ALL, bEnable);
 }
 
 void CGUIControllerWindow::GetMoreControllers(void)
