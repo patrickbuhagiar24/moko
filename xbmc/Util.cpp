@@ -1375,7 +1375,6 @@ std::string CUtil::TranslateSpecialSource(const std::string &strSpecial)
       return URIUtils::AddFileToFolder("special://recordings/", strSpecial.substr(11));
     else if (StringUtils::StartsWithNoCase(strSpecial, "$screenshots"))
       return URIUtils::AddFileToFolder("special://screenshots/", strSpecial.substr(12));
-                                       strSpecial.substr(15));
     else if (StringUtils::StartsWithNoCase(strSpecial, "$videoplaylists"))
       return URIUtils::AddFileToFolder(PlaylistsPathOf(KODI::MEDIA::MediaSection::VIDEO),
                                        strSpecial.substr(15));
@@ -2634,7 +2633,7 @@ void CUtil::ScanForExternalAudio(const std::string& videoPath,
                                  const CVideoInfoTag* tag /* = nullptr */)
 {
   CFileItem item(videoPath, false);
-  if (NETWORK::IsInternetStream(item) || PLAYLIST::IsPlayList(item) ||
+  if (NETWORK::IsInternetStream(item) || PLAYLIST::IsPlayList(item) || !VIDEO::IsVideo(item))
     return;
 
   // What the caller passes in, such as the video itself ahead of its audio, is kept as it is
