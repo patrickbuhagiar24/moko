@@ -12,6 +12,7 @@
 #include "ServiceBroker.h"
 #include "games/controllers/Controller.h"
 #include "games/controllers/ControllerLayout.h"
+#include "games/controllers/ControllerManager.h"
 #include "guilib/GUIListItem.h"
 #include "guilib/GUITexture.h"
 #include "peripherals/Peripherals.h"

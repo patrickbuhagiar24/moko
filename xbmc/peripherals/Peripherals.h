@@ -11,6 +11,7 @@
 #include "bus/PeripheralBus.h"
 #include "devices/Peripheral.h"
 #include "guilib/IMsgTargetCallback.h"
+#include "games/controllers/ControllerManager.h"
 #include "interfaces/IAnnouncer.h"
 #include "messaging/IMessageTarget.h"
 #include "peripherals/events/interfaces/IEventScannerCallback.h"
