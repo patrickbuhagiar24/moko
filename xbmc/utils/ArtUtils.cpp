@@ -76,7 +76,7 @@ void FillInDefaultIcon(CFileItem& item)
        * in mind the complexity of the code behind the check in the
        * case of IsWhatever() returns false.
        */
-      else if (URIUtils::IsArchive(item.GetPath()))
+      if (URIUtils::IsArchive(item.GetPath()))
       { // archive
         item.SetArt(ART::TYPE::ICON, ART::DEFAULT::FILE);
       }
