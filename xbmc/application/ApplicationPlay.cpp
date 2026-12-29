@@ -388,7 +388,7 @@ CApplicationPlay::GatherPlaybackDetailsResult CApplicationPlay::GatherPlaybackDe
   if (VIDEO::IsDiscStub(m_item))
     return GatherPlaybackDetailsResult::RESULT_SUCCESS; // all done
 
-  if (PLAYLIST::IsPlayList(m_item) && !m_item.IsGame())
+  if (PLAYLIST::IsPlayList(m_item))
     return GatherPlaybackDetailsResult::RESULT_ERROR; // non-game playlists not supported
 
   if (!ResolvePath())
