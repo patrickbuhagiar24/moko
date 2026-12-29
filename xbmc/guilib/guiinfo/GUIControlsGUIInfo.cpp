@@ -9,6 +9,7 @@
 #include "guilib/guiinfo/GUIControlsGUIInfo.h"
 
 #include "FileItem.h"
+#include "FileItemList.h"
 #include "ServiceBroker.h"
 #include "URL.h"
 #include "dialogs/GUIDialogKeyboardGeneric.h"

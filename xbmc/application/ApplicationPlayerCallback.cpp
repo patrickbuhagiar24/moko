@@ -116,7 +116,7 @@ void CApplicationPlayerCallback::OnPlayBackStarted(const CFileItem& file)
    * This should speed up player startup for files on internet filesystems (eg. webdav) and
    * increase performance on low powered systems (Atom/ARM).
    */
-  if (VIDEO::IsVideo(file) || file.IsGame())
+  if (VIDEO::IsVideo(file))
   {
     CServiceBroker::GetJobManager()->PauseJobs();
   }
