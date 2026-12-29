@@ -532,7 +532,7 @@ PLT_MediaObject* BuildObject(CFileItem& item,
     if (item.IsAudio())
     {
       object->m_ObjectClass.type = "object.item.audioItem.musicTrack";
-      object->m_Title = item->GetLabel().c_str();
+      object->m_Title = item.GetLabel().c_str();
     }
     else if (VIDEO::IsVideoDb(item) || VIDEO::IsVideo(item))
     {
