@@ -344,6 +344,42 @@ void CFileItemHandler::HandleFileItem(const char* ID,
   }
 }
 
+bool CFileItemHandler::FillFileItemList(const CVariant &parameterObject, CFileItemList &list)
+{
+  CVideoLibrary::FillFileItemList(parameterObject, list);
+  CFileOperations::FillFileItemList(parameterObject, list);
+
+  std::string file = parameterObject["file"].asString();
+  if (!file.empty() &&
+      (URIUtils::IsURL(file) || (CFileUtils::Exists(file) && !CDirectory::Exists(file))))
+  {
+    bool added = false;
+    for (int index = 0; index < list.Size(); index++)
+    {
+      if (list[index]->GetDynPath() == file ||
+          list[index]->GetVideoInfoTag()->GetPath() == file)
+      {
+        added = true;
+        break;
+      }
+    }
+
+    if (!added)
+    {
+      CFileItemPtr item = std::make_shared<CFileItem>(file, false);
+      if (item->GetLabel().empty())
+      {
+        item->SetLabel(CUtil::GetTitleFromPath(file, false));
+        if (item->GetLabel().empty())
+          item->SetLabel(URIUtils::GetFileName(file));
+      }
+      list.Add(item);
+    }
+  }
+
+  return (list.Size() > 0);
+}
+
 void CFileItemHandler::Sort(CFileItemList &items, const CVariant &parameterObject)
 {
   SortDescription sorting;
