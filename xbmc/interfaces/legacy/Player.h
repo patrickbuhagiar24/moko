@@ -12,9 +12,6 @@
 #include "AddonString.h"
 #include "Alternative.h"
 #include "Exception.h"
-#include "InfoTagGame.h"
-#include "InfoTagMusic.h"
-#include "InfoTagRadioRDS.h"
 #include "InfoTagVideo.h"
 #include "ListItem.h"
 #include "PlayList.h"
@@ -651,25 +648,6 @@ namespace XBMCAddon
       void updateInfoTag(const XBMCAddon::xbmcgui::ListItem* item);
 #endif
 
-#ifdef DOXYGEN_SHOULD_USE_THIS
-      ///
-      /// \ingroup python_Player
-      /// @brief \python_func{ getGameInfoTag() }
-      /// To get game info tag.
-      ///
-      /// Returns the GameInfoTag of the current playing game.
-      ///
-      /// @return                    Game info tag
-      /// @throws Exception          If player is not playing a file or current
-      ///                            file is not a game file.
-      ///
-      ///------------------------------------------------------------------------
-      /// @python_v20 New function added.
-      ///
-      getGameInfoTag();
-#else
-      InfoTagGame* getGameInfoTag();
-#endif
 
 #ifdef DOXYGEN_SHOULD_USE_THIS
       ///
@@ -721,41 +699,7 @@ namespace XBMCAddon
       ContentGeometry* getContentGeometry();
 #endif
 
-      // Player_GetMusicInfoTag
-#ifdef DOXYGEN_SHOULD_USE_THIS
-      ///
-      /// \ingroup python_Player
-      /// @brief \python_func{ getMusicInfoTag() }
-      /// To get music info tag.
-      ///
-      /// Returns the MusicInfoTag of the current playing 'Song'.
-      ///
-      /// @return                    Music info tag
-      /// @throws Exception          If player is not playing a file or current
-      ///                            file is not a music file.
-      ///
-      getMusicInfoTag();
-#else
-      InfoTagMusic* getMusicInfoTag();
-#endif
 
-#ifdef DOXYGEN_SHOULD_USE_THIS
-      ///
-      /// \ingroup python_Player
-      /// @brief \python_func{ getRadioRDSInfoTag() }
-      /// To get Radio RDS info tag
-      ///
-      /// Returns the RadioRDSInfoTag of the current playing 'Radio Song if.
-      /// present'.
-      ///
-      /// @return                    Radio RDS info tag
-      /// @throws Exception          If player is not playing a file or current
-      ///                            file is not a rds file.
-      ///
-      getRadioRDSInfoTag();
-#else
-      InfoTagRadioRDS* getRadioRDSInfoTag();
-#endif
 
 #ifdef DOXYGEN_SHOULD_USE_THIS
       ///

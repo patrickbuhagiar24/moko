@@ -1506,15 +1506,6 @@ void CXBMCApp::HandleIntent(CJNIIntent intent)
         CServiceBroker::GetAppMessenger()->PostMsg(TMSG_GUI_ACTIVATE_WINDOW, WINDOW_VIDEO_NAV, 0,
                                                    nullptr, "", params);
       }
-      else if (targeturl.IsProtocol("musicdb")
-               || (targeturl.IsProtocol("special") && targetFile.find("playlists/music") != std::string::npos))
-      {
-        std::vector<std::string> params;
-        params.push_back(targeturl.Get());
-        params.emplace_back("return");
-        CServiceBroker::GetAppMessenger()->PostMsg(TMSG_GUI_ACTIVATE_WINDOW, WINDOW_MUSIC_NAV, 0,
-                                                   nullptr, "", params);
-      }
     }
     else
     {

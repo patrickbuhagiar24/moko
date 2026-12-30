@@ -11,7 +11,6 @@
 #include "URL.h"
 #include "Util.h"
 #include "media/LibraryQueryReferences.h"
-#include "music/MusicLibraryQuery.h"
 #include "settings/MediaSettings.h"
 #include "utils/JSONVariantParser.h"
 #include "utils/JSONVariantWriter.h"
@@ -481,9 +480,7 @@ bool CLibraryQuery::AppliesTo(MediaSection section, std::string_view content, bo
 
   if (IsGrouped())
   {
-    const std::string_view groups{section == MediaSection::MUSIC
-                                      ? MUSIC::LIBRARY_QUERY::GroupContent(m_group)
-                                      : VIDEO::LIBRARY_QUERY::GroupContent(m_group)};
+    const std::string_view groups{VIDEO::LIBRARY_QUERY::GroupContent(m_group)};
     if (!groups.empty() && content == groups)
     {
       return true;

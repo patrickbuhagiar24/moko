@@ -16,7 +16,6 @@
 #include "filesystem/LibraryPaths.h"
 #include "guilib/GUIComponent.h"
 #include "guilib/GUIWindowManager.h"
-#include "music/MusicFileItemClassify.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/Settings.h"
@@ -54,9 +53,6 @@ bool CVideoInfoBase::IsVisible(const CFileItem& item) const
   if (!item.HasVideoInfoTag())
     return false;
 
-  if (item.IsPVRRecording())
-    return false; // pvr recordings have its own implementation for this
-
   return item.GetVideoInfoTag()->GetMediaType() == m_mediaType;
 }
 
@@ -73,9 +69,6 @@ bool CVideoInfo::IsVisible(const CFileItem& item) const
 
   if (item.IsFolder())
     return false;
-
-  if (item.IsPVRRecording())
-    return false; // pvr recordings have its own implementation for this
 
   const auto* tag{item.GetVideoInfoTag()};
   return tag && tag->m_type.empty() && !tag->IsEmpty() && VIDEO::IsVideo(item);
@@ -130,7 +123,7 @@ bool CVideoMarkWatched::IsVisible(const CFileItem& item) const
     else if (item.GetProperty(ITEM::PROPERTY::IS_VIDEO_FOLDER).asBoolean())
       return true;
     else
-      return !item.IsParentFolder() && URIUtils::IsPVRRecordingFileOrFolder(item.GetPath());
+      return false;
   }
   else if (item.HasVideoInfoTag())
     return item.GetVideoInfoTag()->GetPlayCount() <= 0;
@@ -172,7 +165,7 @@ bool CVideoMarkUnWatched::IsVisible(const CFileItem& item) const
     else if (item.GetProperty(ITEM::PROPERTY::IS_VIDEO_FOLDER).asBoolean())
       return true;
     else
-      return !item.IsParentFolder() && URIUtils::IsPVRRecordingFileOrFolder(item.GetPath());
+      return false;
   }
   else if (item.HasVideoInfoTag())
     return item.GetVideoInfoTag()->GetPlayCount() > 0;
@@ -195,11 +188,6 @@ bool CVideoBrowse::IsVisible(const CFileItem& item) const
 bool CVideoBrowse::Execute(const std::shared_ptr<CFileItem>& item) const
 {
   int target = WINDOW_INVALID;
-  if (URIUtils::IsPVRRadioRecordingFileOrFolder(item->GetPath()))
-    target = WINDOW_RADIO_RECORDINGS;
-  else if (URIUtils::IsPVRTVRecordingFileOrFolder(item->GetPath()))
-    target = WINDOW_TV_RECORDINGS;
-  else
     target = WINDOW_VIDEO_NAV;
 
   auto& windowMgr = CServiceBroker::GetGUI()->GetWindowManager();
@@ -282,7 +270,7 @@ bool CVideoResume::Execute(const std::shared_ptr<CFileItem>& itemIn) const
 {
   const auto item{std::make_shared<CFileItem>(itemIn->GetItemToPlay())};
 #ifdef HAS_OPTICAL_DRIVE
-  if (item->IsDVD() || MUSIC::IsCDDA(*item))
+  if (item->IsDVD() || (*item).GetURL().IsCDDA())
   {
     MEDIA_DETECT::PlayDiscOptions options(
         {.bypassSettings = true, .startFromBeginning = false, .forceSelection = false});
@@ -316,7 +304,7 @@ bool CVideoPlay::Execute(const std::shared_ptr<CFileItem>& itemIn) const
 {
   const auto item{std::make_shared<CFileItem>(itemIn->GetItemToPlay())};
 #ifdef HAS_OPTICAL_DRIVE
-  if (item->IsDVD() || MUSIC::IsCDDA(*item))
+  if (item->IsDVD() || (*item).GetURL().IsCDDA())
   {
     MEDIA_DETECT::PlayDiscOptions options(
         {.bypassSettings = true, .startFromBeginning = true, .forceSelection = false});

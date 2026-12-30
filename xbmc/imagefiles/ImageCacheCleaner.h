@@ -16,7 +16,6 @@
 
 class CTextureDatabase;
 class CVideoDatabase;
-class CMusicDatabase;
 namespace ADDON
 {
 class CAddonDatabase;
@@ -63,7 +62,6 @@ private:
 
   std::unique_ptr<CTextureDatabase> m_textureDB;
   std::unique_ptr<CVideoDatabase> m_videoDB;
-  std::unique_ptr<CMusicDatabase> m_musicDB;
   std::unique_ptr<ADDON::CAddonDatabase> m_addonDB;
 };
 } // namespace IMAGE_FILES

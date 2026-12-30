@@ -9,7 +9,6 @@
 #pragma once
 
 #include "IConfigurationWindow.h"
-#include "games/GameTypes.h"
 #include "games/controllers/ControllerTypes.h"
 #include "games/controllers/input/PhysicalFeature.h"
 #include "input/joysticks/JoystickTypes.h"
@@ -32,7 +31,7 @@ namespace GAME
 class CGUIFeatureList : public IFeatureList
 {
 public:
-  CGUIFeatureList(CGUIWindow* window, GameClientPtr gameClient);
+  CGUIFeatureList(CGUIWindow* window);
   ~CGUIFeatureList() override;
 
   // implementation of IFeatureList
@@ -74,7 +73,6 @@ private:
   CGUIImage* m_guiFeatureSeparator = nullptr;
 
   // Game window stuff
-  GameClientPtr m_gameClient;
   ControllerPtr m_controller;
   std::unique_ptr<IConfigurationWizard> m_wizard;
 };

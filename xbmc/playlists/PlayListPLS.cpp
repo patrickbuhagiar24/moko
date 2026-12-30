@@ -6,14 +6,13 @@
  *  See LICENSES/README.md for more information.
  */
 
+#include "utils/ItemProperties.h"
 #include "PlayListPLS.h"
 
 #include "FileItem.h"
 #include "PlayListFactory.h"
 #include "Util.h"
 #include "filesystem/File.h"
-#include "music/MusicFileItemClassify.h"
-#include "music/tags/MusicInfoTag.h"
 #include "utils/CharsetConverter.h"
 #include "utils/StringUtils.h"
 #include "utils/URIUtils.h"
@@ -151,7 +150,7 @@ bool CPlayListPLS::Load(const std::string &strFile)
         if (items[idx - 1]->GetLabel().empty())
           items[idx - 1]->SetLabel(URIUtils::GetFileName(strValue));
         CFileItem item(strValue, false);
-        if (bShoutCast && !MUSIC::IsAudio(item))
+        if (bShoutCast && !(item).IsAudio())
           strValue.replace(0, 7, "shout://");
 
         strValue = URIUtils::SubstitutePath(strValue);
@@ -180,7 +179,7 @@ bool CPlayListPLS::Load(const std::string &strFile)
           bFailed = true;
           break;
         }
-        items[idx - 1]->GetMusicInfoTag()->SetDuration(std::atoi(strValue.c_str()));
+        items[idx - 1]->SetProperty(ITEM::PROPERTY::PLAYLIST_DURATION, std::atoi(strValue.c_str()));
       }
       else if (strLeft == "playlistname")
       {
@@ -238,7 +237,7 @@ void CPlayListPLS::Save(const std::string& strFileName) const
     write += StringUtils::Format("File{}={}\n", i + 1, strFileName);
     write += StringUtils::Format("Title{}={}\n", i + 1, strDescription.c_str());
     write +=
-        StringUtils::Format("Length{}={}\n", i + 1, item->GetMusicInfoTag()->GetDuration() / 1000);
+        StringUtils::Format("Length{}={}\n", i + 1, item->GetProperty(ITEM::PROPERTY::PLAYLIST_DURATION).asInteger());
   }
 
   write += StringUtils::Format("NumberOfEntries={0}\n", m_vecItems.size());

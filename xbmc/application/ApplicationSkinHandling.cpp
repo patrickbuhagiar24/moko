@@ -98,12 +98,6 @@ bool CApplicationSkinHandling::LoadSkin(const std::string& skinID)
       CServiceBroker::GetGUI()->GetWindowManager().ActivateWindow(WINDOW_HOME);
       previousRenderingState = RENDERING_STATE::VIDEO;
     }
-    else if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() ==
-             WINDOW_FULLSCREEN_GAME)
-    {
-      CServiceBroker::GetGUI()->GetWindowManager().ActivateWindow(WINDOW_HOME);
-      previousRenderingState = RENDERING_STATE::GAME;
-    }
   }
 
   std::unique_lock lock(CServiceBroker::GetWinSystem()->GetGfxContext());
@@ -226,8 +220,6 @@ bool CApplicationSkinHandling::LoadSkin(const std::string& skinID)
       case RENDERING_STATE::VIDEO:
         CServiceBroker::GetGUI()->GetWindowManager().ActivateWindow(WINDOW_FULLSCREEN_VIDEO);
         break;
-      case RENDERING_STATE::GAME:
-        CServiceBroker::GetGUI()->GetWindowManager().ActivateWindow(WINDOW_FULLSCREEN_GAME);
         break;
       default:
         break;

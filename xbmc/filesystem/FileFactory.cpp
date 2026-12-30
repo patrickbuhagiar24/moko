@@ -12,7 +12,6 @@
 #include "DAVFile.h"
 #include "DataFile.h"
 #include "PlatformFileSystem.h"
-#include "ShoutcastFile.h"
 #include "network/Network.h"
 #ifdef HAS_OPTICAL_DRIVE
 #include "CDDAFile.h"
@@ -32,7 +31,6 @@
 #include "BlurayFile.h"
 #endif
 #include "PipeFile.h"
-#include "MusicDatabaseFile.h"
 #include "VideoDatabaseFile.h"
 #include "PluginFile.h"
 #include "SpecialProtocolFile.h"
@@ -86,7 +84,6 @@ IFile* CFileFactory::CreateLoader(const CURL& url)
   else if (url.IsProtocol("xbt")) return new CXbtFile();
   else if (url.IsProtocol("data"))
     return new CDataFile();
-  else if (url.IsProtocol("musicdb")) return new CMusicDatabaseFile();
   else if (url.IsProtocol("videodb")) return new CVideoDatabaseFile();
   else if (url.IsProtocol("plugin")) return new CPluginFile();
   else if (url.IsProtocol("library")) return nullptr;
@@ -120,7 +117,6 @@ IFile* CFileFactory::CreateLoader(const CURL& url)
   ||  url.IsProtocol("http")
   ||  url.IsProtocol("https")) return new CCurlFile();
   else if (url.IsProtocol("dav") || url.IsProtocol("davs")) return new CDAVFile();
-  else if (url.IsProtocol("shout") || url.IsProtocol("shouts")) return new CShoutcastFile();
 #ifdef HAS_FILESYSTEM_SMB
   else if (url.IsProtocol("smb"))
     return CreateSMBFile();

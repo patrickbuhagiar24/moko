@@ -47,12 +47,10 @@
 #include "GUIWrappingListContainer.h"
 #include "ServiceBroker.h"
 #include "addons/Skin.h"
-#include "cores/RetroPlayer/guicontrols/GUIGameControl.h"
 #include "games/controllers/guicontrols/GUIGameController.h"
 #include "games/controllers/guicontrols/GUIGameControllerList.h"
 #include "guilib/GUIControlGroupMask.h"
 #include "input/actions/ActionIDs.h"
-#include "pvr/guilib/GUIEPGGridContainer.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "utils/CharsetConverter.h"
@@ -67,7 +65,6 @@
 
 using namespace KODI;
 using namespace KODI::GUILIB;
-using namespace PVR;
 
 typedef struct
 {
@@ -79,7 +76,6 @@ static const ControlMapping controls[] = {
     {"button", CGUIControl::GUICONTROL_BUTTON},
     {"colorbutton", CGUIControl::GUICONTROL_COLORBUTTON},
     {"edit", CGUIControl::GUICONTROL_EDIT},
-    {"epggrid", CGUIControl::GUICONTAINER_EPGGRID},
     {"fadelabel", CGUIControl::GUICONTROL_FADELABEL},
     {"fixedlist", CGUIControl::GUICONTAINER_FIXEDLIST},
     {"gamecontroller", CGUIControl::GUICONTROL_GAMECONTROLLER},
@@ -943,7 +939,6 @@ CGUIControl* CGUIControlFactory::Create(int parentID,
   int focusPosition = 0;
   int scrollTime = 200;
   int timeBlocks = 36;
-  unsigned int minutesPerTimeBlock{CGUIEPGGridContainer::DEFAULT_MINUTES_PER_BLOCK};
   int rulerUnit = 12;
   bool useControlCoords = false;
   bool renderFocusedLast = false;
@@ -1186,7 +1181,6 @@ CGUIControl* CGUIControlFactory::Create(int parentID,
 
   XMLUtils::GetBoolean(pControlNode, "pulseonselect", bPulse);
   XMLUtils::GetInt(pControlNode, "timeblocks", timeBlocks);
-  XMLUtils::GetUInt(pControlNode, "minspertimeblock", minutesPerTimeBlock);
   XMLUtils::GetInt(pControlNode, "rulerunit", rulerUnit);
   GetTexture(pControlNode, "progresstexture", textureProgressIndicator);
 
@@ -1374,24 +1368,6 @@ CGUIControl* CGUIControlFactory::Create(int parentID,
     case CGUIControl::GUICONTROL_VIDEO:
     {
       control = new CGUIVideoControl(parentID, id, posX, posY, width, height);
-      break;
-    }
-    case CGUIControl::GUICONTROL_GAME:
-    {
-      control = new RETRO::CGUIGameControl(parentID, id, posX, posY, width, height);
-
-      GUIINFO::CGUIInfoLabel videoFilter;
-      GetInfoLabel(pControlNode, "videofilter", videoFilter, parentID);
-      static_cast<RETRO::CGUIGameControl*>(control)->SetVideoFilter(videoFilter);
-
-      GUIINFO::CGUIInfoLabel stretchMode;
-      GetInfoLabel(pControlNode, "stretchmode", stretchMode, parentID);
-      static_cast<RETRO::CGUIGameControl*>(control)->SetStretchMode(stretchMode);
-
-      GUIINFO::CGUIInfoLabel rotation;
-      GetInfoLabel(pControlNode, "rotation", rotation, parentID);
-      static_cast<RETRO::CGUIGameControl*>(control)->SetRotation(rotation);
-
       break;
     }
     case CGUIControl::GUICONTROL_FADELABEL:
@@ -1616,19 +1592,6 @@ CGUIControl* CGUIControlFactory::Create(int parentID,
       wcontrol->SetClickActions(clickActions);
       wcontrol->SetFocusActions(focusActions);
       wcontrol->SetUnFocusActions(unfocusActions);
-
-      break;
-    }
-    case CGUIControl::GUICONTAINER_EPGGRID:
-    {
-      auto* epgGridContainer = new CGUIEPGGridContainer(
-          parentID, id, posX, posY, width, height, orientation, scrollTime, preloadItems,
-          timeBlocks, minutesPerTimeBlock, rulerUnit, textureProgressIndicator);
-      control = epgGridContainer;
-      epgGridContainer->LoadLayout(pControlNode);
-      epgGridContainer->SetRenderOffset(offset);
-      epgGridContainer->SetType(viewType, viewLabel);
-      epgGridContainer->SetPageControl(pageControl);
 
       break;
     }

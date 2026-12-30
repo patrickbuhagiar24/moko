@@ -31,7 +31,6 @@ namespace KODI
 {
 namespace GAME
 {
-class CAgentController;
 }
 
 namespace JOYSTICK
@@ -374,7 +373,6 @@ protected:
       m_mouseHandlers;
   std::map<KODI::JOYSTICK::IButtonMapper*, std::unique_ptr<CAddonButtonMapping>> m_buttonMappers;
   KODI::GAME::ControllerPtr m_controllerProfile;
-  std::unique_ptr<KODI::GAME::CAgentController> m_controllerInput;
   std::queue<std::string> m_controllersToInstall;
   std::vector<std::future<void>> m_installTasks;
   std::mutex m_controllerInstallMutex;

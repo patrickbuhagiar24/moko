@@ -35,7 +35,6 @@ public:
     CUPnPServer(const char* friendly_name, const char* uuid = NULL, int port = 0);
     ~CUPnPServer() override;
     void OnVideoLibraryEvent(const ANNOUNCEMENT::VideoLibraryEvent& event) override;
-    void OnAudioLibraryEvent(const ANNOUNCEMENT::AudioLibraryEvent& event) override;
 
     // PLT_MediaServer methods
     NPT_Result OnBrowseMetadata(PLT_ActionReference&          action,

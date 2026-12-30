@@ -1,12 +1,10 @@
 set(SOURCES TestAddonsExecuteAddon.cpp
-            TestAudioLibrary.cpp
             TestFileItemHandler.cpp
             TestFileOperations.cpp
             TestJSONRPCErrorData.cpp
             TestJSONRPCPermission.cpp
             TestJSONRPCStatus.cpp
             TestJSONServiceDescription.cpp
-            TestPVREpgFields.cpp
             TestPlayerOpenDirectory.cpp
             TestSetConfiguration.cpp
             TestSettingsLevel.cpp

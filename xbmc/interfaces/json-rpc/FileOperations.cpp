@@ -8,7 +8,6 @@
 
 #include "FileOperations.h"
 
-#include "AudioLibrary.h"
 #include "FileItem.h"
 #include "FileItemList.h"
 #include "MediaSource.h"
@@ -102,13 +101,7 @@ JSONRPC_STATUS CFileOperations::GetDirectory(const CVariant& parameterObject, CV
   if (CDirectory::GetDirectory(strPath, items, extensions, DIR_FLAG_DEFAULTS))
   {
     // we might need to get additional information for music items
-    if (section == MediaSection::MUSIC)
-    {
-      JSONRPC_STATUS status = CAudioLibrary::GetAdditionalDetails(parameterObject, items);
-      if (status != OK)
-        return status;
-    }
-    else if (media == "files" && NeedsLibraryLookup(parameterObject))
+    if (media == "files" && NeedsLibraryLookup(parameterObject))
     {
       CVideoDatabase videoDatabase;
       if (videoDatabase.Open())
@@ -134,8 +127,7 @@ JSONRPC_STATUS CFileOperations::GetDirectory(const CVariant& parameterObject, CV
       }
 
       if ((media == "video" && item->HasVideoInfoTag()) ||
-          (media == "music" && item->HasMusicInfoTag()) ||
-          (media == "pictures" && item->HasPictureInfoTag()) || media == "files" ||
+          media == "files" ||
           URIUtils::IsUPnP(items.GetPath()))
         filteredFiles.Add(item);
       else
@@ -321,8 +313,6 @@ bool CFileOperations::FillFileItem(
   {
     if (section == MediaSection::VIDEO)
       status = CVideoLibrary::FillFileItem(strFilename, item, parameterObject);
-    else if (section == MediaSection::MUSIC)
-      status = CAudioLibrary::FillFileItem(strFilename, item, parameterObject);
 
     if (status && item->GetLabel().empty())
     {
@@ -395,8 +385,7 @@ bool CFileOperations::FillFileItemList(const CVariant &parameterObject, CFileIte
 
           if (items[i]->IsFolder())
             filteredDirectories.Add(items[i]);
-          else if ((section == MediaSection::VIDEO && items[i]->HasVideoInfoTag()) ||
-                   (section == MediaSection::MUSIC && items[i]->HasMusicInfoTag()))
+          else if ((section == MediaSection::VIDEO && items[i]->HasVideoInfoTag()))
             list.Add(items[i]);
           else
           {

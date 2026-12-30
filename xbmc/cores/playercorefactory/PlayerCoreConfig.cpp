@@ -10,7 +10,6 @@
 
 #include "cores/ExternalPlayer/ExternalPlayer.h"
 #include "cores/IPlayer.h"
-#include "cores/RetroPlayer/RetroPlayer.h"
 #include "cores/VideoPlayer/VideoPlayer.h"
 #include "cores/paplayer/PAPlayer.h"
 #ifdef HAS_UPNP
@@ -68,10 +67,6 @@ std::shared_ptr<IPlayer> CPlayerCoreConfig::CreatePlayer(IPlayerCallback& callba
   else if (m_type.compare("music") == 0)
   {
     player = std::make_shared<PAPlayer>(callback);
-  }
-  else if (m_type.compare("game") == 0)
-  {
-    player = std::make_shared<KODI::RETRO::CRetroPlayer>(callback);
   }
   else if (m_type.compare("external") == 0)
   {

@@ -27,7 +27,6 @@
 #include "interfaces/AnnouncementManager.h"
 #include "jobs/JobManager.h"
 #include "network/Network.h"
-#include "pvr/PVRManager.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/Settings.h"
@@ -212,7 +211,6 @@ void CPowerManager::OnSleep()
   StorePlayerState();
 
   g_application.StopPlaying();
-  CServiceBroker::GetPVRManager().OnSleep();
   CServiceBroker::GetRepositoryUpdater().OnSleep();
   CServiceBroker::GetTextureCache()->OnSleep();
   auto& components = CServiceBroker::GetAppComponents();
@@ -265,7 +263,6 @@ void CPowerManager::OnWake()
   CServiceBroker::GetWeatherManager().Refresh();
   CServiceBroker::GetTextureCache()->OnWake();
   CServiceBroker::GetRepositoryUpdater().OnWake();
-  CServiceBroker::GetPVRManager().OnWake();
   RestorePlayerState();
 
   CServiceBroker::GetAnnouncementManager()->Announce(

@@ -10,11 +10,9 @@
 
 #include "FileItem.h"
 #include "ServiceBroker.h"
-#include "games/GameServices.h"
-#include "games/addons/input/GameClientTopology.h"
-#include "games/agents/input/AgentInput.h"
 #include "games/controllers/Controller.h"
 #include "games/controllers/ControllerLayout.h"
+#include "games/controllers/ControllerManager.h"
 #include "guilib/GUIListItem.h"
 #include "guilib/GUITexture.h"
 #include "peripherals/Peripherals.h"
@@ -68,6 +66,26 @@ CGUIGameController* CGUIGameController::Clone(void) const
   return new CGUIGameController(*this);
 }
 
+namespace
+{
+std::pair<std::string, std::string> SplitControllerAddress(const std::string& address)
+{
+  std::string baseAddress;
+  std::string nodeId;
+  const size_t separatorPos = address.find_last_of('/');
+  if (separatorPos != std::string::npos)
+  {
+    baseAddress = address.substr(0, separatorPos);
+    nodeId = address.substr(separatorPos + 1);
+  }
+  else
+    baseAddress = address;
+  if (baseAddress.empty() || baseAddress[0] != '/')
+    baseAddress.insert(0, 1, '/');
+  return {baseAddress, nodeId};
+}
+} // namespace
+
 void CGUIGameController::DoProcess(unsigned int currentTime, CDirtyRegionList& dirtyregions)
 {
   std::string portAddress;
@@ -79,19 +97,16 @@ void CGUIGameController::DoProcess(unsigned int currentTime, CDirtyRegionList& d
     peripheralLocation = m_peripheralLocation;
   }
 
-  const GAME::CAgentInput& agentInput = CServiceBroker::GetGameServices().AgentInput();
   const PERIPHERALS::CPeripherals& peripheralManager = CServiceBroker::GetPeripherals();
 
   // Highlight the controller if it is active
   float activation = 0.0f;
 
-  if (!portAddress.empty())
-    activation = agentInput.GetGamePortActivation(portAddress);
 
   if (StringUtils::StartsWith(peripheralLocation, "peripherals://"))
   {
     activation =
-        std::max(peripheralManager.GetPeripheralActivation(peripheralLocation), activation);
+        activation = peripheralManager.GetPeripheralActivation(peripheralLocation);
   }
 
   SetActivation(activation);
@@ -122,7 +137,7 @@ void CGUIGameController::UpdateInfo(const CGUIListItem* item /* = nullptr */)
 
     std::string controllerAddress = m_controllerAddressInfo.GetItemLabel(item);
     if (!controllerAddress.empty())
-      std::tie(portAddress, controllerId) = CGameClientTopology::SplitAddress(controllerAddress);
+      std::tie(portAddress, controllerId) = SplitControllerAddress(controllerAddress);
 
     std::lock_guard<std::mutex> lock(m_mutex);
 
@@ -161,7 +176,7 @@ void CGUIGameController::SetControllerAddress(
   {
     std::string controllerId;
     std::string portAddress;
-    std::tie(portAddress, controllerId) = CGameClientTopology::SplitAddress(strControllerAddress);
+    std::tie(portAddress, controllerId) = SplitControllerAddress(strControllerAddress);
 
     std::lock_guard<std::mutex> lock(m_mutex);
     ActivateController(controllerId);
@@ -205,7 +220,7 @@ void CGUIGameController::SetPeripheralLocation(
 
 void CGUIGameController::ActivateController(const std::string& controllerId)
 {
-  CGameServices& gameServices = CServiceBroker::GetGameServices();
+  CControllerManager& gameServices = CServiceBroker::GetGameControllerManager();
 
   ControllerPtr controller = gameServices.GetController(controllerId);
 

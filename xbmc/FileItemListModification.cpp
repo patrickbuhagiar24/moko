@@ -9,8 +9,6 @@
 #include "FileItemListModification.h"
 
 #include "media/LibraryQueryFileItemListModifier.h"
-#include "music/windows/MusicFileItemListModifier.h"
-#include "pvr/guilib/PVRFileItemListModifier.h"
 #include "video/windows/VideoFileItemListModifier.h"
 
 #include <algorithm>
@@ -20,9 +18,7 @@ using namespace KODI;
 CFileItemListModification::CFileItemListModification()
 {
   m_modifiers.push_back(std::make_unique<MEDIA::CLibraryQueryFileItemListModifier>());
-  m_modifiers.push_back(std::make_unique<CMusicFileItemListModifier>());
   m_modifiers.push_back(std::make_unique<CVideoFileItemListModifier>());
-  m_modifiers.push_back(std::make_unique<PVR::CPVRFileItemListModifier>());
 }
 
 CFileItemListModification& CFileItemListModification::GetInstance()

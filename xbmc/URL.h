@@ -281,7 +281,6 @@ public:
   bool IsSourcesPath() const;
   bool IsCDDA() const;
   bool IsISO9660() const;
-  bool IsMusicDb() const;
   bool IsVideoDb() const;
   bool IsBlurayPath() const;
   bool IsAndroidApp() const;

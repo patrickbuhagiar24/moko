@@ -27,7 +27,6 @@
 #if defined(TARGET_WINDOWS)
 #include "platform/win32/CharsetConverter.h"
 #endif
-#include "pvr/channels/PVRChannelsPath.h"
 #include "settings/AdvancedSettings.h"
 #include "utils/FileExtensionProvider.h"
 #include "utils/log.h"
@@ -47,7 +46,6 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 
-using namespace PVR;
 using namespace XFILE;
 
 const CAdvancedSettings* URIUtils::m_advancedSettings = nullptr;
@@ -1154,7 +1152,7 @@ bool URIUtils::IsRemote(const std::string& strFile)
   if (url.IsSourcesPath())
     return false;
 
-  if (url.IsVideoDb() || url.IsMusicDb())
+  if (url.IsVideoDb())
     return false;
 
   if (url.IsLibraryFolder())
@@ -1562,51 +1560,6 @@ bool URIUtils::IsTCP(const std::string& strFile)
   return IsProtocol(strFile, "tcp");
 }
 
-bool URIUtils::IsPVR(const std::string& strFile)
-{
-  if (IsStack(strFile))
-    return IsPVR(CStackDirectory::GetFirstStackedFile(strFile));
-
-  return IsProtocol(strFile, "pvr");
-}
-
-bool URIUtils::IsPVRChannel(const std::string& strFile)
-{
-  if (IsStack(strFile))
-    return IsPVRChannel(CStackDirectory::GetFirstStackedFile(strFile));
-
-  return IsProtocol(strFile, "pvr") && CPVRChannelsPath(strFile).IsChannel();
-}
-
-bool URIUtils::IsPVRRadioChannel(const std::string& strFile)
-{
-  if (IsStack(strFile))
-    return IsPVRRadioChannel(CStackDirectory::GetFirstStackedFile(strFile));
-
-  if (IsProtocol(strFile, "pvr"))
-  {
-    const CPVRChannelsPath path{strFile};
-    return path.IsChannel() && path.IsRadio();
-  }
-  return false;
-}
-
-bool URIUtils::IsPVRChannelGroup(const std::string& strFile)
-{
-  if (IsStack(strFile))
-    return IsPVRChannelGroup(CStackDirectory::GetFirstStackedFile(strFile));
-
-  return IsProtocol(strFile, "pvr") && CPVRChannelsPath(strFile).IsChannelGroup();
-}
-
-bool URIUtils::IsPVRGuideItem(const std::string& strFile)
-{
-  if (IsStack(strFile))
-    return IsPVRGuideItem(CStackDirectory::GetFirstStackedFile(strFile));
-
-  return StringUtils::StartsWithNoCase(strFile, "pvr://guide");
-}
-
 bool URIUtils::IsDAV(const std::string& strFile)
 {
   if (IsStack(strFile))
@@ -1701,47 +1654,6 @@ bool URIUtils::IsUPnP(const std::string& strFile)
   return IsProtocol(strFile, "upnp");
 }
 
-bool URIUtils::IsLiveTV(const std::string& strFile)
-{
-  std::string strFileWithoutSlash(strFile);
-  RemoveSlashAtEnd(strFileWithoutSlash);
-
-  if (StringUtils::EndsWithNoCase(strFileWithoutSlash, ".pvr") &&
-      !StringUtils::StartsWith(strFileWithoutSlash, "pvr://recordings"))
-    return true;
-
-  return false;
-}
-
-bool URIUtils::IsPVRRecording(const std::string& strFile)
-{
-  std::string strFileWithoutSlash(strFile);
-  RemoveSlashAtEnd(strFileWithoutSlash);
-
-  return StringUtils::EndsWithNoCase(strFileWithoutSlash, ".pvr") &&
-         StringUtils::StartsWith(strFile, "pvr://recordings");
-}
-
-bool URIUtils::IsPVRRecordingFileOrFolder(const std::string& strFile)
-{
-  return StringUtils::StartsWith(strFile, "pvr://recordings");
-}
-
-bool URIUtils::IsPVRTVRecordingFileOrFolder(const std::string& strFile)
-{
-  return StringUtils::StartsWith(strFile, "pvr://recordings/tv");
-}
-
-bool URIUtils::IsPVRRadioRecordingFileOrFolder(const std::string& strFile)
-{
-  return StringUtils::StartsWith(strFile, "pvr://recordings/radio");
-}
-
-bool URIUtils::IsMusicDb(const std::string& strFile)
-{
-  return IsProtocol(strFile, "musicdb");
-}
-
 bool URIUtils::IsNfs(const std::string& strFile)
 {
   if (IsStack(strFile))
@@ -1754,6 +1666,11 @@ bool URIUtils::IsNfs(const std::string& strFile)
     return IsNfs(url.GetHostName());
 
   return IsProtocol(strFile, "nfs");
+}
+
+bool URIUtils::IsLiveTV(const std::string& /*strFile*/)
+{
+  return false;
 }
 
 bool URIUtils::IsVideoDb(const std::string& strFile)
@@ -1814,7 +1731,6 @@ bool URIUtils::IsLibraryContent(const std::string &strFile)
 {
   return (IsProtocol(strFile, "library") ||
           IsProtocol(strFile, "videodb") ||
-          IsProtocol(strFile, "musicdb") ||
           StringUtils::EndsWith(strFile, ".xsp"));
 }
 
@@ -1881,9 +1797,6 @@ bool URIUtils::HasSlashAtEnd(std::string_view file, bool checkURL /* = false */)
 
 void URIUtils::RemoveSlashAtEnd(std::string& strFolder)
 {
-  // performance optimization. pvr guide items are mass objects, uri never has a slash at end, and this method is quite expensive...
-  if (IsPVRGuideItem(strFolder))
-    return;
 
   if (URIPolicy::IsURILocation(strFolder))
   {

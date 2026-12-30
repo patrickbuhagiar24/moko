@@ -11,8 +11,8 @@
 #include "cores/AudioEngine/Utils/AEAudioFormat.h"
 #include "cores/VideoPlayer/Interface/StreamInfo.h"
 #include "filesystem/File.h"
-#include "music/tags/MusicInfoTag.h"
 
+#include "ReplayGain.h"
 #include <string>
 
 #define READ_EOF      -1
@@ -92,7 +92,7 @@ public:
   int m_bitsPerSample;
   int m_bitsPerCodedSample;
   std::string m_CodecName;
-  MUSIC_INFO::CMusicInfoTag m_tag;
+  ReplayGain m_replayGain;
   XFILE::CFile m_file;
   AEAudioFormat m_format;
 };

@@ -28,7 +28,6 @@
 #include "input/actions/Action.h"
 #include "input/actions/ActionIDs.h"
 #include "media/MediaLockState.h"
-#include "music/MusicFileItemClassify.h"
 #include "profiles/ProfileManager.h"
 #include "profiles/dialogs/GUIDialogLockSettings.h"
 #include "resources/LocalizeStrings.h"
@@ -263,7 +262,7 @@ void CGUIDialogContextMenu::GetContextButtons(MediaSection section,
   // Add buttons to the ContextMenu that should be visible for both sources and autosourced items
   // Optical removable drives automatically have the static Eject button added (see CEjectDisk).
   // Here we only add the eject button to HDD drives
-  if (item && item->IsRemovable() && !item->IsDVD() && !MUSIC::IsCDDA(*item))
+  if (item && item->IsRemovable() && !item->IsDVD() && !(*item).GetURL().IsCDDA())
   {
     buttons.Add(CONTEXT_BUTTON_EJECT_DRIVE, 13420); // Remove safely
   }
@@ -675,12 +674,8 @@ void CGUIDialogContextMenu::SwitchMedia(MediaSection section, const std::string&
 {
   // create menu
   CContextButtons choices;
-  if (section != MediaSection::MUSIC)
-    choices.Add(WINDOW_MUSIC_NAV, 2);
   if (section != MediaSection::VIDEO)
     choices.Add(WINDOW_VIDEO_NAV, 3);
-  if (section != MediaSection::PICTURES)
-    choices.Add(WINDOW_PICTURES, 1);
   if (section != MediaSection::FILES)
     choices.Add(WINDOW_FILES, 7);
 

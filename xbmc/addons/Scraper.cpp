@@ -18,11 +18,6 @@
 #include "addons/settings/AddonSettings.h"
 #include "filesystem/Directory.h"
 #include "filesystem/PluginDirectory.h"
-#include "music/Album.h"
-#include "music/Artist.h"
-#include "music/MusicDatabase.h"
-#include "music/infoscanner/MusicAlbumInfo.h"
-#include "music/infoscanner/MusicArtistInfo.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/AdvancedSettings.h"
@@ -46,7 +41,6 @@
 
 using namespace XFILE;
 using namespace KODI;
-using namespace MUSIC_GRABBER;
 
 namespace CONTENT = KODI::MEDIA::CONTENT;
 
@@ -219,17 +213,9 @@ std::string CScraper::GetPathSettingsAsJSON()
 
 bool CScraper::IsInUse() const
 {
-  if (Supports(ContentType::ALBUMS) || Supports(ContentType::ARTISTS))
-  { // music scraper
-    CMusicDatabase db;
-    if (db.Open() && db.ScraperInUse(ID()))
-      return true;
-  }
-  else
-  { // video scraper
-    if (VIDEO::LIBRARY::ScraperInUse(ID()))
-      return true;
-  }
+  // video scraper
+  if (VIDEO::LIBRARY::ScraperInUse(ID()))
+    return true;
   return false;
 }
 
@@ -315,62 +301,7 @@ CScraperUrl FromFileItem<CScraperUrl>(const CFileItem &item)
 }
 
 template<>
-CMusicAlbumInfo FromFileItem<CMusicAlbumInfo>(const CFileItem &item)
-{
-  CMusicAlbumInfo info;
-  const std::string& sTitle = item.GetLabel();
-  std::string sArtist = item.GetProperty("album.artist").asString();
-  std::string sAlbumName;
-  if (!sArtist.empty())
-    sAlbumName = StringUtils::Format("{} - {}", sArtist, sTitle);
-  else
-    sAlbumName = sTitle;
-
-  CScraperUrl url;
-  url.AppendUrl(CScraperUrl::SUrlEntry(item.GetDynPath()));
-
-  info = CMusicAlbumInfo(sTitle, sArtist, sAlbumName, url);
-  if (item.HasProperty("relevance"))
-    info.SetRelevance(item.GetProperty("relevance").asFloat());
-
-  if (item.HasProperty("album.releasestatus"))
-    info.GetAlbum().strReleaseStatus = item.GetProperty("album.releasestatus").asString();
-  if (item.HasProperty("album.type"))
-    info.GetAlbum().strType = item.GetProperty("album.type").asString();
-  if (item.HasProperty("album.year"))
-    info.GetAlbum().strReleaseDate = item.GetProperty("album.year").asString();
-  if (item.HasProperty("album.label"))
-    info.GetAlbum().strLabel = item.GetProperty("album.label").asString();
-  info.GetAlbum().art = item.GetArt();
-
-  return info;
-}
-
 template<>
-CMusicArtistInfo FromFileItem<CMusicArtistInfo>(const CFileItem &item)
-{
-  CMusicArtistInfo info;
-  const std::string& sTitle = item.GetLabel();
-
-  CScraperUrl url;
-  url.AppendUrl(CScraperUrl::SUrlEntry(item.GetDynPath()));
-
-  info = CMusicArtistInfo(sTitle, url);
-  if (item.HasProperty("artist.genre"))
-    info.GetArtist().genre = StringUtils::Split(item.GetProperty("artist.genre").asString(),
-                                                CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_musicItemSeparator);
-  if (item.HasProperty("artist.disambiguation"))
-    info.GetArtist().strDisambiguation = item.GetProperty("artist.disambiguation").asString();
-  if (item.HasProperty("artist.type"))
-    info.GetArtist().strType = item.GetProperty("artist.type").asString();
-  if (item.HasProperty("artist.gender"))
-    info.GetArtist().strGender = item.GetProperty("artist.gender").asString();
-  if (item.HasProperty("artist.born"))
-    info.GetArtist().strBorn = item.GetProperty("artist.born").asString();
-
-  return info;
-}
-
 /*!
  \brief Run a python scraper's search, adding what it finds to \p result
  \return false if the search failed: the scraper said so, or ended without a listing
@@ -445,124 +376,7 @@ template<class T>
 bool DetailsFromFileItem(const CFileItem&, T&);
 
 template<>
-bool DetailsFromFileItem<CAlbum>(const CFileItem& item, CAlbum& album)
-{
-  album.strAlbum = item.GetLabel();
-  album.strMusicBrainzAlbumID = FromString(item, "album.musicbrainzid");
-  album.strReleaseGroupMBID = FromString(item, "album.releasegroupid");
-
-  int nArtists = item.GetProperty("album.artists").asInteger32();
-  album.artistCredits.reserve(nArtists);
-  for (int i = 0; i < nArtists; ++i)
-  {
-    std::stringstream prefix;
-    prefix << "album.artist" << i + 1;
-    CArtistCredit artistCredit;
-    artistCredit.SetArtist(FromString(item, prefix.str() + ".name"));
-    artistCredit.SetMusicBrainzArtistID(FromString(item, prefix.str() + ".musicbrainzid"));
-    album.artistCredits.push_back(artistCredit);
-  }
-
-  album.strArtistDesc = FromString(item, "album.artist_description");
-  album.genre = FromArray(item, "album.genre", 0);
-  album.styles = FromArray(item, "album.styles", 0);
-  album.moods = FromArray(item, "album.moods", 0);
-  album.themes = FromArray(item, "album.themes", 0);
-  album.bCompilation = item.GetProperty("album.compilation").asBoolean();
-  album.strReview = FromString(item, "album.review");
-  album.strReleaseDate = FromString(item, "album.releasedate");
-  if (album.strReleaseDate.empty())
-    album.strReleaseDate = FromString(item, "album.year");
-  album.strOrigReleaseDate = FromString(item, "album.originaldate");
-  album.strLabel = FromString(item, "album.label");
-  album.strType = FromString(item, "album.type");
-  album.strReleaseStatus = FromString(item, "album.releasestatus");
-  album.fRating = item.GetProperty("album.rating").asFloat();
-  album.iUserrating = item.GetProperty("album.user_rating").asInteger32();
-  album.iVotes = item.GetProperty("album.votes").asInteger32();
-  
-  /* Scrapers fetch a list of possible art but do not set the current images used because art
-     selection depends on other preferences so is handled by CMusicInfoScanner
-     album.art = item.GetArt();
-  */
-
-  int nThumbs = item.GetProperty("album.thumbs").asInteger32();
-  ParseThumbs(album.thumbURL, item, nThumbs, "album.thumb");
-  return true;
-}
-
 template<>
-bool DetailsFromFileItem<CArtist>(const CFileItem& item, CArtist& artist)
-{
-  artist.strArtist = item.GetLabel();
-  artist.strSortName = FromString(item, "artist.sortname");
-  artist.strMusicBrainzArtistID = FromString(item, "artist.musicbrainzid");
-  artist.strDisambiguation = FromString(item, "artist.disambiguation");
-  artist.strType = FromString(item, "artist.type");
-  artist.strGender = FromString(item, "artist.gender");
-  artist.genre = FromArray(item, "artist.genre", 0);
-  artist.styles = FromArray(item, "artist.styles", 0);
-  artist.moods = FromArray(item, "artist.moods", 0);
-  artist.yearsActive = FromArray(item, "artist.years_active", 0);
-  artist.instruments = FromArray(item, "artist.instruments", 0);
-  artist.strBorn = FromString(item, "artist.born");
-  artist.strFormed = FromString(item, "artist.formed");
-  artist.strBiography = FromString(item, "artist.biography");
-  artist.strDied = FromString(item, "artist.died");
-  artist.strDisbanded = FromString(item, "artist.disbanded");
-
-  /* Scrapers fetch a list of possible art but do not set the current images used because art
-     selection depends on other preferences so is handled by CMusicInfoScanner
-     artist.art = item.GetArt();
-  */
-
-  int nAlbums = item.GetProperty("artist.albums").asInteger32();
-  artist.discography.reserve(nAlbums);
-  for (int i = 0; i < nAlbums; ++i)
-  {
-    std::stringstream prefix;
-    prefix << "artist.album" << i + 1;
-    CDiscoAlbum discoAlbum;
-    discoAlbum.strAlbum = FromString(item, prefix.str() + ".title");
-    discoAlbum.strYear = FromString(item, prefix.str() + ".year");
-    discoAlbum.strReleaseGroupMBID = FromString(item, prefix.str() + ".musicbrainzreleasegroupid");
-    artist.discography.emplace_back(discoAlbum);
-  }
-
-  const int numvideolinks = item.GetProperty("artist.videolinks").asInteger32();
-  if (numvideolinks > 0)
-  {
-    artist.videolinks.reserve(numvideolinks);
-    for (int i = 1; i <= numvideolinks; ++i)
-    {
-      std::stringstream prefix;
-      prefix << "artist.videolink" << i;
-      ArtistVideoLinks videoLink;
-      videoLink.title = FromString(item, prefix.str() + ".title");
-      videoLink.mbTrackID = FromString(item, prefix.str() + ".mbtrackid");
-      videoLink.videoURL = FromString(item, prefix.str() + ".url");
-      videoLink.thumbURL = FromString(item, prefix.str() + ".thumb");
-      artist.videolinks.emplace_back(std::move(videoLink));
-    }
-  }
-
-  int nThumbs = item.GetProperty("artist.thumbs").asInteger32();
-  ParseThumbs(artist.thumbURL, item, nThumbs, "artist.thumb");
-
-  // Support deprecated fanarts property, add to artist.thumbURL
-  int nFanart = item.GetProperty("artist.fanarts").asInteger32();
-  if (nFanart > 0)
-  {
-    CFanart fanart;
-    fanart.m_xml = ParseFanart(item, nFanart, "artist.fanart");
-    fanart.Unpack();
-    for (unsigned int i = 0; i < fanart.GetNumFanarts(); i++)
-      artist.thumbURL.AddParsedUrl(fanart.GetImageURL(i), ART::TYPE::FANART,
-                                   fanart.GetPreviewURL(i));
-  }
-  return true;
-}
-
 template<>
 bool DetailsFromFileItem<CVideoInfoTag>(const CFileItem& item, CVideoInfoTag& tag)
 {
@@ -693,33 +507,6 @@ std::vector<CScraperUrl> CScraper::FindMovieUncached(const std::string& movieTit
   return vcscurl;
 }
 
-std::vector<CMusicAlbumInfo> CScraper::FindAlbum(const std::string& sAlbum,
-                                                 const std::string& sArtist)
-{
-  CLog::LogF(LOGDEBUG,
-             "Searching for '{} - {}' using {} scraper (path: '{}', content: '{}', version: '{}')",
-             sArtist, sAlbum, Name(), Path(), Content(), Version().asString());
-
-  std::vector<CMusicAlbumInfo> vcali;
-  // A failed search finds nothing here, as the music scanner doesn't catch an error
-  PythonFind(*this,
-             {{"title", sAlbum}, {"artist", sArtist}, {"pathSettings", GetPathSettingsAsJSON()}},
-             vcali);
-  return vcali;
-}
-
-std::vector<CMusicArtistInfo> CScraper::FindArtist(const std::string& sArtist)
-{
-  CLog::LogF(LOGDEBUG,
-             "Searching for '{}' using {} scraper (file: '{}', content: '{}', version: '{}')",
-             sArtist, Name(), Path(), Content(), Version().asString());
-
-  std::vector<CMusicArtistInfo> vcari;
-  // A failed search finds nothing here, as the music scanner doesn't catch an error
-  PythonFind(*this, {{"artist", sArtist}, {"pathSettings", GetPathSettingsAsJSON()}}, vcari);
-  return vcari;
-}
-
 // fetch list of episodes from URL (from video database)
 VIDEO::EPISODELIST CScraper::GetEpisodeList(const CScraperUrl& scurl)
 {
@@ -802,27 +589,6 @@ bool CScraper::GetVideoDetailsUncached(const UniqueIDs& uniqueIDs,
 }
 
 // takes a URL; returns true and populates album on success, false otherwise
-bool CScraper::GetAlbumDetails(const CScraperUrl& scurl, CAlbum& album)
-{
-  CLog::LogF(LOGDEBUG, "Reading '{}' using {} scraper (file: '{}', content: '{}', version: '{}')",
-             scurl.GetFirstThumbUrl(), Name(), Path(), Content(), Version().asString());
-
-  return PythonDetails(*this, "url", scurl.GetFirstThumbUrl(), "getdetails",
-                       GetPathSettingsAsJSON(), album);
-}
-
-bool CScraper::GetArtistDetails(const CScraperUrl& scurl, CArtist& artist)
-{
-  if (!scurl.HasUrls())
-    return false;
-
-  CLog::LogF(LOGDEBUG, "Reading '{}' using {} scraper (file: '{}', content: '{}', version: '{}')",
-             scurl.GetFirstThumbUrl(), Name(), Path(), Content(), Version().asString());
-
-  return PythonDetails(*this, "url", scurl.GetFirstThumbUrl(), "getdetails",
-                       GetPathSettingsAsJSON(), artist);
-}
-
 bool CScraper::GetArtwork(CVideoInfoTag& details)
 {
   if (!details.HasUniqueID())

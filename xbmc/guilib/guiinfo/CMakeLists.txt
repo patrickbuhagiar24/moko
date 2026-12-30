@@ -6,11 +6,8 @@ set(SOURCES GUIInfo.cpp
             GUIInfoColor.cpp
             GUIInfoUtils.cpp
             AddonsGUIInfo.cpp
-            GamesGUIInfo.cpp
             GUIControlsGUIInfo.cpp
             LibraryGUIInfo.cpp
-            MusicGUIInfo.cpp
-            PicturesGUIInfo.cpp
             PlayerGUIInfo.cpp
             SkinGUIInfo.cpp
             SystemGUIInfo.cpp
@@ -29,11 +26,8 @@ set(HEADERS GUIInfo.h
             GUIInfoUtils.h
             IGUIInfoProvider.h
             AddonsGUIInfo.h
-            GamesGUIInfo.h
             GUIControlsGUIInfo.h
             LibraryGUIInfo.h
-            MusicGUIInfo.h
-            PicturesGUIInfo.h
             PlayerGUIInfo.h
             SkinGUIInfo.h
             SystemGUIInfo.h

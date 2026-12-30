@@ -12,8 +12,6 @@
 #include "URL.h"
 #include "Util.h"
 #include "filesystem/File.h"
-#include "music/MusicFileItemClassify.h"
-#include "music/tags/MusicInfoTag.h"
 #include "utils/CharsetConverter.h"
 #include "utils/ItemProperties.h"
 #include "utils/URIUtils.h"
@@ -180,15 +178,14 @@ bool CPlayListM3U::Load(const std::string& strFileName)
           newItem->SetProperty(ITEM::PROPERTY::ITEM_START, iStartOffset);
           newItem->SetEndOffset(iEndOffset);
           newItem->SetProperty(ITEM::PROPERTY::CUE_LOAD_INFORMATION, true);
-          newItem->GetMusicInfoTag()->SetTitle(strInfo);
           if (iEndOffset)
             lDuration = static_cast<int>(CUtil::ConvertMilliSecsToSecsIntRounded(iEndOffset - iStartOffset));
         }
         if (VIDEO::IsVideo(*newItem) &&
             !newItem->HasVideoInfoTag()) // File is a video and needs a VideoInfoTag
           newItem->GetVideoInfoTag()->Reset(); // Force VideoInfoTag creation
-        if (lDuration && MUSIC::IsAudio(*newItem))
-          newItem->GetMusicInfoTag()->SetDuration(lDuration);
+        if (lDuration && newItem->IsAudio())
+          newItem->SetProperty(ITEM::PROPERTY::PLAYLIST_DURATION, lDuration);
         for (auto &prop : properties)
         {
           newItem->SetProperty(prop.first, prop.second);
@@ -268,7 +265,7 @@ void CPlayListM3U::Save(const std::string& strFileName) const
     if (!utf8)
       g_charsetConverter.utf8ToStringCharset(strDescription);
     strLine = StringUtils::Format("{}:{},{}\n", InfoMarker,
-                                  item->GetMusicInfoTag()->GetDuration(), strDescription);
+                                  item->GetProperty(ITEM::PROPERTY::PLAYLIST_DURATION).asInteger(), strDescription);
     if (file.Write(strLine.c_str(), strLine.size()) != static_cast<ssize_t>(strLine.size()))
       return; // error
     if (item->GetStartOffset() != 0 || item->GetEndOffset() != 0)

@@ -25,14 +25,8 @@
 #include "guilib/GUIWindowManager.h"
 #include "input/actions/Action.h"
 #include "input/actions/ActionIDs.h"
-#include "music/MusicFileItemClassify.h"
-#include "music/MusicUtils.h"
 #include "playlists/PlayList.h"
 #include "playlists/PlayListFileItemClassify.h"
-#include "pvr/PVRManager.h"
-#include "pvr/channels/PVRChannel.h"
-#include "pvr/guilib/PVRGUIActionsChannels.h"
-#include "pvr/recordings/PVRRecording.h"
 #include "settings/MediaSettings.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
@@ -289,7 +283,7 @@ static int PlayerControl(const std::vector<std::string>& params)
   {
     std::string strXspPath;
     //empty param=music, "music"=music, "video"=video, else xsp path
-    PartyModeContext context = PartyModeContext::MUSIC;
+    PartyModeContext context = PartyModeContext::VIDEO;
     if (params[0].size() > 9)
     {
       if (params[0].size() == 16 && StringUtils::EndsWithNoCase(params[0], "video)"))
@@ -394,54 +388,10 @@ static int PlayerControl(const std::vector<std::string>& params)
                     static_cast<int>(repeatState));
     CServiceBroker::GetGUI()->GetWindowManager().SendThreadMessage(msg);
   }
-  else if (StringUtils::StartsWithNoCase(params[0], "resumelivetv"))
-  {
-    CFileItem& fileItem(g_application.CurrentFileItem());
-    std::shared_ptr<PVR::CPVRChannel> channel = fileItem.HasPVRRecordingInfoTag() ? fileItem.GetPVRRecordingInfoTag()->Channel() : std::shared_ptr<PVR::CPVRChannel>();
-
-    if (channel)
-    {
-      const std::shared_ptr<PVR::CPVRChannelGroupMember> groupMember =
-          CServiceBroker::GetPVRManager().Get<PVR::GUI::Channels>().GetChannelGroupMember(channel);
-      if (!groupMember)
-      {
-        CLog::Log(LOGERROR, "ResumeLiveTv could not obtain channel group member for channel: {}",
-                  channel->ChannelName());
-        return false;
-      }
-
-      CFileItem playItem(groupMember);
-      if (!g_application.PlayMedia(playItem, "",
-                                   channel->IsRadio() ? PLAYLIST::Id::TYPE_MUSIC
-                                                      : PLAYLIST::Id::TYPE_VIDEO))
-      {
-        CLog::Log(LOGERROR, "ResumeLiveTv could not play channel: {}", channel->ChannelName());
-        return false;
-      }
-    }
-  }
   else if (paramlow == "reset")
   {
     g_application.OnAction(CAction(ACTION_PLAYER_RESET));
   }
-  else if (paramlow == "bezel")
-  {
-    // The current game settings are only filled in once a game is opened
-    if (!appPlayer->IsPlayingGame())
-      return 0;
-
-    CGameSettings& gameSettings = CMediaSettings::GetInstance().GetCurrentGameSettings();
-    gameSettings.SetBezelEnabled(!gameSettings.BezelEnabled());
-
-    // Kept for the games that follow, as the other game video settings are
-    CGameSettings& defaultSettings = CMediaSettings::GetInstance().GetDefaultGameSettings();
-    if (defaultSettings != gameSettings)
-    {
-      defaultSettings = gameSettings;
-      CServiceBroker::GetSettingsComponent()->GetSettings()->Save();
-    }
-  }
-
   return 0;
 }
 
@@ -484,8 +434,9 @@ void GetItemsForPlayList(const std::shared_ptr<CFileItem>& item, CFileItemList& 
   if (VIDEO::UTILS::IsItemPlayable(*item))
     VIDEO::UTILS::GetItemsForPlayList(item, queuedItems,
                                       ContentUtils::PlayMode::CHECK_AUTO_PLAY_NEXT_ITEM);
-  else if (MUSIC_UTILS::IsItemPlayable(*item))
-    MUSIC_UTILS::GetItemsForPlayList(item, queuedItems);
+  else if (item->IsAudio() && !item->IsFolder())
+    VIDEO::UTILS::GetItemsForPlayList(item, queuedItems,
+                                      ContentUtils::PlayMode::CHECK_AUTO_PLAY_NEXT_ITEM);
 }
 
 PLAYLIST::Id GetPlayListId(const CFileItem& item)
@@ -493,7 +444,7 @@ PLAYLIST::Id GetPlayListId(const CFileItem& item)
   PLAYLIST::Id playlistId{PLAYLIST::Id::TYPE_NONE};
   if (VIDEO::IsVideo(item))
     playlistId = PLAYLIST::Id::TYPE_VIDEO;
-  else if (MUSIC::IsAudio(item))
+  else if ((item).IsAudio())
     playlistId = PLAYLIST::Id::TYPE_MUSIC;
 
   return playlistId;
@@ -504,9 +455,7 @@ int PlayOrQueueMedia(const std::vector<std::string>& params,
                      const std::shared_ptr<CGUIListItem>& itemIn)
 {
   // restore to previous window if needed
-  if( CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_SLIDESHOW ||
-      CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_FULLSCREEN_VIDEO ||
-      CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_FULLSCREEN_GAME ||
+  if( CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_FULLSCREEN_VIDEO ||
       CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_VISUALISATION )
     CServiceBroker::GetGUI()->GetWindowManager().PreviousWindow();
 
@@ -531,7 +480,7 @@ int PlayOrQueueMedia(const std::vector<std::string>& params,
   }
 
   if ((VIDEO::IsVideo(item) && !g_passwordManager.IsVideoUnlocked()) ||
-      (MUSIC::IsAudio(item) && !g_passwordManager.IsMusicUnlocked()))
+      ((item).IsAudio() && !g_passwordManager.IsMusicUnlocked()))
   {
     CLog::LogF(LOGERROR, "MasterCode or MediaSource-code is wrong: {} will not be played.",
                item.GetPath());
@@ -689,8 +638,7 @@ int PlayOrQueueMedia(const std::vector<std::string>& params,
 
   if (forcePlay)
   {
-    if ((MUSIC::IsAudio(item) || VIDEO::IsVideo(item)) && !PLAYLIST::IsSmartPlayList(item) &&
-        !item.IsPVR())
+    if (VIDEO::IsVideo(item) && !PLAYLIST::IsSmartPlayList(item))
     {
       if (!item.HasProperty("playlist_type_hint"))
         item.SetProperty("playlist_type_hint", static_cast<int>(GetPlayListId(item)));

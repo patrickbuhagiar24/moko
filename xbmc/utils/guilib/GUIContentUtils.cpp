@@ -11,9 +11,6 @@
 #include "FileItem.h"
 #include "ServiceBroker.h"
 #include "addons/gui/GUIDialogAddonInfo.h"
-#include "music/dialogs/GUIDialogMusicInfo.h"
-#include "pvr/PVRManager.h"
-#include "pvr/guilib/PVRGUIActionsUtils.h"
 #include "video/VideoInfoTag.h"
 #include "video/dialogs/GUIDialogVideoInfo.h"
 
@@ -21,7 +18,7 @@ using namespace KODI::UTILS::GUILIB;
 
 bool CGUIContentUtils::HasInfoForItem(const CFileItem& item)
 {
-  if (item.HasVideoInfoTag() && !item.HasPVRRecordingInfoTag())
+  if (item.HasVideoInfoTag())
   {
     switch (item.GetVideoInfoTag()->GetMediaType())
     {
@@ -38,8 +35,7 @@ bool CGUIContentUtils::HasInfoForItem(const CFileItem& item)
     }
   }
 
-  return item.HasMusicInfoTag() || item.HasAddonInfo() ||
-         CServiceBroker::GetPVRManager().Get<PVR::GUI::Utils>().HasInfoForItem(item);
+  return item.HasAddonInfo();
 }
 
 bool CGUIContentUtils::ShowInfoForItem(const CFileItem& item)
@@ -48,18 +44,9 @@ bool CGUIContentUtils::ShowInfoForItem(const CFileItem& item)
   {
     return CGUIDialogAddonInfo::ShowForItem(std::make_shared<CFileItem>(item));
   }
-  else if (CServiceBroker::GetPVRManager().Get<PVR::GUI::Utils>().HasInfoForItem(item))
-  {
-    return CServiceBroker::GetPVRManager().Get<PVR::GUI::Utils>().OnInfo(item);
-  }
   else if (item.HasVideoInfoTag())
   {
     CGUIDialogVideoInfo::ShowFor(item);
-    return true;
-  }
-  else if (item.HasMusicInfoTag())
-  {
-    CGUIDialogMusicInfo::ShowFor(std::make_shared<CFileItem>(item).get());
     return true;
   }
   return false;

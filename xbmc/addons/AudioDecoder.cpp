@@ -13,8 +13,6 @@
 #include "addons/interfaces/AudioEngine.h"
 #include "cores/AudioEngine/Utils/AEUtil.h"
 #include "filesystem/File.h"
-#include "music/tags/MusicInfoTag.h"
-#include "music/tags/TagLoaderTagLib.h"
 #include "utils/Mime.h"
 #include "utils/StringUtils.h"
 #include "utils/URIUtils.h"
@@ -27,8 +25,6 @@ CAudioDecoder::CAudioDecoder(const AddonInfoPtr& addonInfo)
   : IAddonInstanceHandler(ADDON_INSTANCE_AUDIODECODER, addonInfo)
 {
   m_CodecName = addonInfo->Type(AddonType::AUDIODECODER)->GetValue("@name").asString();
-  m_strExt = m_CodecName + KODI_ADDON_AUDIODECODER_TRACK_EXT;
-  m_hasTags = addonInfo->Type(AddonType::AUDIODECODER)->GetValue("@tags").asBoolean();
 
   // Create all interface parts independent to make API changes easier if
   // something is added
@@ -69,11 +65,6 @@ bool CAudioDecoder::Init(const CFileItem& file, unsigned int filecache)
   if (!m_ifc.audiodecoder->toAddon->init)
     return false;
 
-  /// for replaygain
-  /// @todo About audio decoder in most cases Kodi's one not work, add fallback
-  /// to use addon if this fails. Need API change about addons music info tag!
-  CTagLoaderTagLib tag;
-  tag.Load(file.GetDynPath(), XFILE::CMusicFileDirectory::m_tag, nullptr);
 
   int channels = -1;
   int sampleRate = -1;
@@ -129,129 +120,3 @@ bool CAudioDecoder::Seek(int64_t time)
   return true;
 }
 
-bool CAudioDecoder::Load(const std::string& fileName,
-                         MUSIC_INFO::CMusicInfoTag& tag,
-                         EmbeddedArt* art)
-{
-  if (!m_ifc.audiodecoder->toAddon->read_tag)
-    return false;
-
-  KODI_ADDON_AUDIODECODER_INFO_TAG ifcTag = {};
-  bool ret = m_ifc.audiodecoder->toAddon->read_tag(m_ifc.hdl, fileName.c_str(), &ifcTag);
-  if (ret)
-  {
-    if (ifcTag.title)
-    {
-      tag.SetTitle(ifcTag.title);
-      free(ifcTag.title);
-    }
-    if (ifcTag.artist)
-    {
-      tag.SetArtist(ifcTag.artist);
-      free(ifcTag.artist);
-    }
-    if (ifcTag.album)
-    {
-      tag.SetAlbum(ifcTag.album);
-      free(ifcTag.album);
-    }
-    if (ifcTag.album_artist)
-    {
-      tag.SetAlbumArtist(ifcTag.album_artist);
-      free(ifcTag.album_artist);
-    }
-    if (ifcTag.media_type)
-    {
-      tag.SetType(ifcTag.media_type);
-      free(ifcTag.media_type);
-    }
-    if (ifcTag.genre)
-    {
-      tag.SetGenre(ifcTag.genre);
-      free(ifcTag.genre);
-    }
-    tag.SetDuration(ifcTag.duration);
-    tag.SetTrackNumber(ifcTag.track);
-    tag.SetDiscNumber(ifcTag.disc);
-    if (ifcTag.disc_subtitle)
-    {
-      tag.SetDiscSubtitle(ifcTag.disc_subtitle);
-      free(ifcTag.disc_subtitle);
-    }
-    tag.SetTotalDiscs(ifcTag.disc_total);
-    if (ifcTag.release_date)
-    {
-      tag.SetReleaseDate(ifcTag.release_date);
-      free(ifcTag.release_date);
-    }
-    if (ifcTag.lyrics)
-    {
-      tag.SetLyrics(ifcTag.lyrics);
-      free(ifcTag.lyrics);
-    }
-    tag.SetSampleRate(ifcTag.samplerate);
-    tag.SetNoOfChannels(ifcTag.channels);
-    tag.SetBitRate(ifcTag.bitrate);
-    if (ifcTag.comment)
-    {
-      tag.SetComment(ifcTag.comment);
-      free(ifcTag.comment);
-    }
-
-    if (ifcTag.cover_art_path)
-    {
-      const std::string mimetype =
-          CMime::GetMimeType(URIUtils::GetExtension(ifcTag.cover_art_path));
-      if (StringUtils::StartsWith(mimetype, "image/"))
-      {
-        XFILE::CFile file;
-        std::vector<uint8_t> buf;
-
-        if (file.LoadFile(ifcTag.cover_art_path, buf) > 0)
-        {
-          tag.SetCoverArtInfo(buf.size(), mimetype);
-          if (art)
-            art->Set(reinterpret_cast<const uint8_t*>(buf.data()), buf.size(), mimetype);
-        }
-      }
-      free(ifcTag.cover_art_path);
-    }
-    else if (ifcTag.cover_art_mem_mimetype && ifcTag.cover_art_mem && ifcTag.cover_art_mem_size > 0)
-    {
-      tag.SetCoverArtInfo(ifcTag.cover_art_mem_size, ifcTag.cover_art_mem_mimetype);
-      if (art)
-        art->Set(ifcTag.cover_art_mem, ifcTag.cover_art_mem_size, ifcTag.cover_art_mem_mimetype);
-    }
-
-    if (ifcTag.cover_art_mem_mimetype)
-      free(ifcTag.cover_art_mem_mimetype);
-    if (ifcTag.cover_art_mem)
-      free(ifcTag.cover_art_mem);
-
-    tag.SetLoaded(true);
-  }
-
-  return ret;
-}
-
-int CAudioDecoder::GetTrackCount(const std::string& strPath)
-{
-  if (!m_ifc.audiodecoder->toAddon->track_count)
-    return 0;
-
-  int result = m_ifc.audiodecoder->toAddon->track_count(m_ifc.hdl, strPath.c_str());
-
-  if (result > 1)
-  {
-    if (m_hasTags)
-    {
-      if (!Load(strPath, XFILE::CMusicFileDirectory::m_tag, nullptr))
-        return 0;
-    }
-    else
-      XFILE::CMusicFileDirectory::m_tag.SetTitle(CURL(strPath).GetFileNameWithoutPath());
-    XFILE::CMusicFileDirectory::m_tag.SetLoaded(true);
-  }
-
-  return result;
-}

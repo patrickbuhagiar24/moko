@@ -49,11 +49,6 @@ void Deliver(IAnnouncer& announcer, const ANNOUNCEMENT::VideoLibraryEvent& event
   announcer.OnVideoLibraryEvent(event);
 }
 
-void Deliver(IAnnouncer& announcer, const ANNOUNCEMENT::AudioLibraryEvent& event)
-{
-  announcer.OnAudioLibraryEvent(event);
-}
-
 void Deliver(IAnnouncer& announcer, const ANNOUNCEMENT::InputEvent& event)
 {
   announcer.OnInputEvent(event);

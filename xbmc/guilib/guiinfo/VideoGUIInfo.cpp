@@ -200,8 +200,6 @@ bool CVideoGUIInfo::GetLabel(std::string& value,
       case PLAYER_PATH:
       case PLAYER_FILENAME:
       case PLAYER_FILEPATH:
-        if (item->HasMusicInfoTag()) // special handling for music videos, which have both a videotag and a musictag
-          break;
 
         value = tag->m_strFileNameAndPath;
         if (value.empty())
@@ -615,9 +613,6 @@ bool CVideoGUIInfo::GetLabel(std::string& value,
           value = URIUtils::GetFileName(URIUtils::IsBlurayPath(file) ? URIUtils::GetDiscFile(file)
                                                                      : file);
         }
-        else if (
-            item->HasMusicInfoTag()) // special handling for music videos, which have both a videotag and a musictag
-          break;
         else
           value = URIUtils::GetFileName(item->GetPath());
 
@@ -640,9 +635,6 @@ bool CVideoGUIInfo::GetLabel(std::string& value,
           else
             URIUtils::GetParentPath(tag->m_strFileNameAndPath, value);
         }
-        else if (
-            item->HasMusicInfoTag()) // special handling for music videos, which have both a videotag and a musictag
-          break;
         else
           URIUtils::GetParentPath(item->GetPath(), value);
 
@@ -658,9 +650,6 @@ bool CVideoGUIInfo::GetLabel(std::string& value,
       case LISTITEM_DECODED_FILENAME_AND_PATH:
         if (VIDEO::IsVideoDb(*item))
           value = tag->m_strFileNameAndPath;
-        else if (
-            item->HasMusicInfoTag()) // special handling for music videos, which have both a videotag and a musictag
-          break;
         else
           value = item->GetPath();
 
@@ -1043,8 +1032,7 @@ bool CVideoGUIInfo::GetBool(bool& value,
     case VIDEOPLAYER_ISFULLSCREEN:
       value =
           CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() ==
-              WINDOW_FULLSCREEN_VIDEO ||
-          CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_FULLSCREEN_GAME;
+              WINDOW_FULLSCREEN_VIDEO;
       return true;
     case VIDEOPLAYER_HASMENU:
       value = m_appPlayer->GetSupportedMenuType() != MenuType::NONE;

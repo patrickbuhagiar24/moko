@@ -11,7 +11,6 @@
 #include "FileItem.h"
 #include "ServiceBroker.h"
 #include "URL.h"
-#include "music/MusicFileItemClassify.h"
 #include "network/NetworkFileItemClassify.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
@@ -118,11 +117,11 @@ void CPlayerSelectionRule::GetPlayers(const CFileItem& item, std::vector<std::st
 
   if (m_bStreamDetails && !item.HasVideoInfoTag())
     return;
-  if (m_tAudio >= 0 && (m_tAudio > 0) != MUSIC::IsAudio(item))
+  if (m_tAudio >= 0 && (m_tAudio > 0) != (item).IsAudio())
     return;
   if (m_tVideo >= 0 && (m_tVideo > 0) != VIDEO::IsVideo(item))
     return;
-  if (m_tGame >= 0 && (m_tGame > 0) != item.IsGame())
+  if (m_tGame > 0) // games no longer exist; game-only rules never match
     return;
   if (m_tInternetStream >= 0 && (m_tInternetStream > 0) != NETWORK::IsInternetStream(item))
     return;

@@ -250,13 +250,7 @@ void CApplicationSettingsHandling::OnSettingAction(const std::shared_ptr<const C
     std::vector<std::string> params{KODI::MEDIA::LIBRARY_PATH::VIDEO_FILES, "return"};
     windowManager.ActivateWindow(WINDOW_VIDEO_NAV, params);
   }
-  else if (settingId == CSettings::SETTING_SOURCE_MUSIC)
-  {
-    std::vector<std::string> params{KODI::MEDIA::LIBRARY_PATH::MUSIC_FILES, "return"};
-    windowManager.ActivateWindow(WINDOW_MUSIC_NAV, params);
-  }
-  else if (settingId == CSettings::SETTING_SOURCE_PICTURES)
-    windowManager.ActivateWindow(WINDOW_PICTURES);
+
 }
 
 bool CApplicationSettingsHandling::OnSettingUpdate(const std::shared_ptr<CSetting>& setting,

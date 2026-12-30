@@ -26,10 +26,6 @@ class CVideoInfoTag;
 
 class CGUIListItem;
 
-namespace KODI::GAME
-{
-class CGameInfoTag;
-}
 namespace KODI::GUILIB::GUIINFO
 {
 class CGUIInfo;
@@ -38,10 +34,6 @@ class IGUIInfoProvider;
 namespace INFO
 {
 class InfoSingle;
-}
-namespace MUSIC_INFO
-{
-class CMusicInfoTag;
 }
 
 /*!
@@ -138,15 +130,11 @@ public:
   void ResetCurrentItem();
   void UpdateCurrentItem(const CFileItem& item, bool replaceLabels = true);
 
-  // Current song stuff
   void SetCurrentAlbumThumb(const std::string& thumbFileName);
-  const MUSIC_INFO::CMusicInfoTag* GetCurrentSongTag() const;
 
   // Current video stuff
   const CVideoInfoTag* GetCurrentMovieTag() const;
 
-  // Current game stuff
-  const KODI::GAME::CGameInfoTag* GetCurrentGameTag() const;
 
   void UpdateAVInfo() const;
 
@@ -200,7 +188,6 @@ private:
 
   int TranslateSingleString(const std::string& strCondition);
   int TranslateListItem(const Property& cat, const Property& prop, int id, bool container);
-  int TranslateMusicPlayerString(std::string_view info) const;
   int TranslateVideoPlayerString(std::string_view info) const;
   int TranslatePlayerString(std::string_view info) const;
   static TIME_FORMAT TranslateTimeFormat(const std::string& format);
@@ -253,7 +240,6 @@ private:
   int ResolveMultiInfo(int info) const;
   bool IsListItemInfo(int info) const;
 
-  void SetCurrentSongTag(const MUSIC_INFO::CMusicInfoTag& tag);
   void SetCurrentVideoTag(const CVideoInfoTag& tag);
 
   // Vector of multiple information mapped to a single integer lookup

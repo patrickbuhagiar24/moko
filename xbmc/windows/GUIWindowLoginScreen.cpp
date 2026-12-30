@@ -25,8 +25,6 @@
 #include "profiles/Profile.h"
 #include "profiles/ProfileManager.h"
 #include "profiles/dialogs/GUIDialogProfileSettings.h"
-#include "pvr/PVRManager.h"
-#include "pvr/guilib/PVRGUIActionsPowerManagement.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/Settings.h"
@@ -132,8 +130,7 @@ bool CGUIWindowLoginScreen::OnAction(const CAction &action)
   {
     std::string actionName = action.GetName();
     StringUtils::ToLower(actionName);
-    if ((actionName.find("shutdown") != std::string::npos) &&
-        CServiceBroker::GetPVRManager().Get<PVR::GUI::PowerManagement>().CanSystemPowerdown())
+    if (actionName.find("shutdown") != std::string::npos)
       CBuiltins::GetInstance().Execute(action.GetName());
     return true;
   }

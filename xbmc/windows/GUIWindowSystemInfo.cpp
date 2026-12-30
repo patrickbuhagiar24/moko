@@ -15,7 +15,6 @@
 #include "guilib/WindowIDs.h"
 #include "guilib/guiinfo/GUIInfoLabels.h"
 #include "powermanagement/PowerManager.h"
-#include "pvr/PVRManager.h"
 #include "rendering/RenderSystem.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
@@ -34,7 +33,6 @@ constexpr int CONTROL_TEXT_END = 13; // 12 lines
 #define CONTROL_BT_NETWORK  96
 #define CONTROL_BT_VIDEO    97
 #define CONTROL_BT_HARDWARE 98
-#define CONTROL_BT_PVR      99
 #define CONTROL_BT_POLICY   100
 
 constexpr int CONTROL_BT_DONATE = 101;
@@ -64,7 +62,6 @@ bool CGUIWindowSystemInfo::OnMessage(CGUIMessage& message)
       CGUIWindow::OnMessage(message);
       SET_CONTROL_LABEL(52, CSysInfo::GetAppName() + " " + CSysInfo::GetVersion());
       SET_CONTROL_LABEL(53, CSysInfo::GetBuildDate());
-      CONTROL_ENABLE_ON_CONDITION(CONTROL_BT_PVR, CServiceBroker::GetPVRManager().IsStarted());
       m_hasBattery = CServiceBroker::GetPowerManager().BatteryLevel() >= 0;
       return true;
     }
@@ -88,7 +85,7 @@ bool CGUIWindowSystemInfo::OnMessage(CGUIMessage& message)
         ResetLabels();
         m_section = focusedControl;
       }
-      if (m_section >= CONTROL_BT_STORAGE && m_section <= CONTROL_BT_PVR)
+      if (m_section >= CONTROL_BT_STORAGE)
       {
         SET_CONTROL_HIDDEN(CONTROL_TB_POLICY);
         SET_CONTROL_HIDDEN(CONTROL_GROUP_DONATE);
@@ -253,26 +250,6 @@ void CGUIWindowSystemInfo::FrameMove()
       if (cpuFreq > 0)
         SetControlLabel(i++, "{} {}", 13284, SYSTEM_CPUFREQUENCY);
     }
-  }
-
-  else if (m_section == CONTROL_BT_PVR)
-  {
-    SET_CONTROL_LABEL(40, CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(19166));
-    int i = CONTROL_TEXT_START;
-
-    SetControlLabel(i++, "{}: {}", 19120, PVR_BACKEND_NUMBER);
-    i++;  // empty line
-    SetControlLabel(i++, "{}: {}", 19012, PVR_BACKEND_NAME);
-    SetControlLabel(i++, "{}: {}", 19114, PVR_BACKEND_VERSION);
-    SetControlLabel(i++, "{}: {}", 19115, PVR_BACKEND_HOST);
-    SetControlLabel(i++, "{}: {}", 19116, PVR_BACKEND_DISKSPACE);
-    SetControlLabel(i++, "{}: {}", 19334, PVR_BACKEND_PROVIDERS);
-    SetControlLabel(i++, "{}: {}", 19042, PVR_BACKEND_CHANNEL_GROUPS);
-    SetControlLabel(i++, "{}: {}", 19019, PVR_BACKEND_CHANNELS);
-    SetControlLabel(i++, "{}: {}", 19163, PVR_BACKEND_RECORDINGS);
-    SetControlLabel(i++, "{}: {}", 19168,
-                    PVR_BACKEND_DELETED_RECORDINGS); // Deleted and recoverable recordings
-    SetControlLabel(i++, "{}: {}", 19025, PVR_BACKEND_TIMERS);
   }
 
   else if (m_section == CONTROL_BT_POLICY)

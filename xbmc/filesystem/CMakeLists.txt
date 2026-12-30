@@ -1,5 +1,4 @@
 set(SOURCES AddonsDirectory.cpp
-            AudioBookFileDirectory.cpp
             CacheStrategy.cpp
             CircularCache.cpp
             CurlFile.cpp
@@ -33,10 +32,6 @@ set(SOURCES AddonsDirectory.cpp
             LibraryDirectory.cpp
             MultiPathDirectory.cpp
             MultiPathFile.cpp
-            MusicDatabaseDirectory.cpp
-            MusicDatabaseFile.cpp
-            MusicFileDirectory.cpp
-            MusicSearchDirectory.cpp
             OverrideDirectory.cpp
             OverrideFile.cpp
             PipeFile.cpp
@@ -45,11 +40,9 @@ set(SOURCES AddonsDirectory.cpp
             PlaylistFileDirectory.cpp
             PluginDirectory.cpp
             PluginFile.cpp
-            PVRDirectory.cpp
             ResourceDirectory.cpp
             ResourceFile.cpp
             RSSDirectory.cpp
-            ShoutcastFile.cpp
             SmartPlaylistDirectory.cpp
             SourcesDirectory.cpp
             SpecialProtocol.cpp
@@ -108,13 +101,8 @@ set(HEADERS AddonsDirectory.h
             LibraryPaths.h
             MultiPathDirectory.h
             MultiPathFile.h
-            MusicDatabaseDirectory.h
-            MusicDatabaseFile.h
-            MusicFileDirectory.h
-            MusicSearchDirectory.h
             OverrideDirectory.h
             OverrideFile.h
-            PVRDirectory.h
             PipeFile.h
             PipesManager.h
             PlatformFileSystem.h
@@ -125,7 +113,6 @@ set(HEADERS AddonsDirectory.h
             RSSDirectory.h
             ResourceDirectory.h
             ResourceFile.h
-            ShoutcastFile.h
             SmartPlaylistDirectory.h
             SourcesDirectory.h
             SpecialProtocol.h
@@ -173,11 +160,9 @@ if(TARGET ${APP_NAME_LC}::Bluray)
 endif()
 
 if(ENABLE_OPTICAL)
-  list(APPEND SOURCES CDDADirectory.cpp
-                      CDDAFile.cpp
+  list(APPEND SOURCES CDDAFile.cpp
                       DVDDirectory.cpp)
-  list(APPEND HEADERS CDDADirectory.h
-                      CDDAFile.h
+  list(APPEND HEADERS CDDAFile.h
                       DVDDirectory.h)
 endif()
 

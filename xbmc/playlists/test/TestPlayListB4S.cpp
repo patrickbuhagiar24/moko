@@ -8,7 +8,6 @@
 
 #include "FileItem.h"
 #include "URL.h"
-#include "music/tags/MusicInfoTag.h"
 #include "playlists/PlayListB4S.h"
 #include "test/TestUtils.h"
 #include "utils/URIUtils.h"
@@ -43,5 +42,5 @@ TEST(TestPlayListB4S, LoadData)
   //EXPECT_STREQ(playlist[2]->GetPath().c_str(), "/Users/Shared/test.mp3");
 
   const CFileItemPtr item {playlist[2]};
-  EXPECT_EQ(item->GetMusicInfoTag()->GetDuration(), 264);
+  EXPECT_EQ(item->GetProperty(ITEM::PROPERTY::PLAYLIST_DURATION).asInteger(), 264);
 }

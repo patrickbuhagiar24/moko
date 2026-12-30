@@ -12,7 +12,7 @@
 #include "filesystem/VirtualDirectory.h"
 #include "guilib/GUIDialog.h"
 #include "media/MediaSection.h"
-#include "pictures/PictureThumbLoader.h"
+#include "PictureThumbLoader.h"
 #include "view/GUIViewControl.h"
 
 #include <memory>

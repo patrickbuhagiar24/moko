@@ -11,11 +11,7 @@
 #include "AddonUtils.h"
 #include "ServiceBroker.h"
 #include "Util.h"
-#include "games/GameTypes.h"
-#include "games/tags/GameInfoTag.h"
 #include "language/LanguageTag.h"
-#include "music/tags/MusicInfoTag.h"
-#include "pictures/PictureInfoTag.h"
 #include "settings/AdvancedSettings.h"
 #include "settings/SettingsComponent.h"
 #include "utils/ArtTypes.h"
@@ -571,179 +567,6 @@ namespace XBMCAddon
             "removed in future Kodi versions. Please use the respective setter in InfoTagVideo.");
         }
       }
-      else if (StringUtils::CompareNoCase(type, "music") == 0)
-      {
-        String mediaType;
-        int dbId = -1;
-
-        using InfoTagMusic = xbmc::InfoTagMusic;
-        auto musictag = GetMusicInfoTag();
-        for (const auto& it : infoLabels)
-        {
-          const auto key = StringUtils::ToLower(it.first);
-          const auto& alt = it.second;
-          const String value(alt.which() == first ? alt.former() : emptyString);
-
-          //! @todo add the rest of the infolabels
-          if (key == "count")
-            setCountRaw(strtol(value.c_str(), nullptr, 10));
-          else if (key == "size")
-            setSizeRaw(static_cast<int64_t>(strtoll(value.c_str(), nullptr, 10)));
-          else if (key == "date")
-            setDateTimeRaw(value);
-          else
-          {
-            hasDeprecatedInfoLabel = true;
-
-            if (key == "dbid")
-              dbId = static_cast<int>(strtol(value.c_str(), NULL, 10));
-            else if (key == "mediatype")
-              mediaType = value;
-            else if (key == "tracknumber")
-              InfoTagMusic::setTrackRaw(musictag, strtol(value.c_str(), NULL, 10));
-            else if (key == "discnumber")
-              InfoTagMusic::setDiscRaw(musictag, strtol(value.c_str(), nullptr, 10));
-            else if (key == "duration")
-              InfoTagMusic::setDurationRaw(musictag, strtol(value.c_str(), nullptr, 10));
-            else if (key == "year")
-              InfoTagMusic::setYearRaw(musictag, strtol(value.c_str(), nullptr, 10));
-            else if (key == "listeners")
-              InfoTagMusic::setListenersRaw(musictag, strtol(value.c_str(), nullptr, 10));
-            else if (key == "playcount")
-              InfoTagMusic::setPlayCountRaw(musictag, strtol(value.c_str(), nullptr, 10));
-            else if (key == "genre")
-              InfoTagMusic::setGenresRaw(musictag, getMusicStringArray(alt, key, value));
-            else if (key == "album")
-              InfoTagMusic::setAlbumRaw(musictag, value);
-            else if (key == "artist")
-              InfoTagMusic::setArtistRaw(musictag, value);
-            else if (key == "title")
-              InfoTagMusic::setTitleRaw(musictag, value);
-            else if (key == "rating")
-              InfoTagMusic::setRatingRaw(musictag,
-                                         static_cast<float>(strtod(value.c_str(), nullptr)));
-            else if (key == "userrating")
-              InfoTagMusic::setUserRatingRaw(musictag, strtol(value.c_str(), nullptr, 10));
-            else if (key == "lyrics")
-              InfoTagMusic::setLyricsRaw(musictag, value);
-            else if (key == "lastplayed")
-              InfoTagMusic::setLastPlayedRaw(musictag, value);
-            else if (key == "musicbrainztrackid")
-              InfoTagMusic::setMusicBrainzTrackIDRaw(musictag, value);
-            else if (key == "musicbrainzartistid")
-              InfoTagMusic::setMusicBrainzArtistIDRaw(musictag,
-                                                      getMusicStringArray(alt, key, value));
-            else if (key == "musicbrainzalbumid")
-              InfoTagMusic::setMusicBrainzAlbumIDRaw(musictag, value);
-            else if (key == "musicbrainzalbumartistid")
-              InfoTagMusic::setMusicBrainzAlbumArtistIDRaw(musictag,
-                                                           getMusicStringArray(alt, key, value));
-            else if (key == "comment")
-              InfoTagMusic::setCommentRaw(musictag, value);
-            else
-              CLog::Log(LOGERROR, "NEWADDON Unknown Music Info Key \"{}\"", key);
-          }
-
-          // This should probably be set outside of the loop but since the original
-          //  implementation set it inside of the loop, I'll leave it that way. - Jim C.
-          musictag->SetLoaded(true);
-        }
-
-        if (dbId > 0 && !mediaType.empty())
-          InfoTagMusic::setDbIdRaw(musictag, dbId, mediaType);
-
-        if (hasDeprecatedInfoLabel)
-        {
-          CLog::Log(
-              LOGWARNING,
-              "Setting most music properties through ListItem.setInfo() is deprecated and might be "
-              "removed in future Kodi versions. Please use the respective setter in InfoTagMusic.");
-        }
-      }
-      else if (StringUtils::CompareNoCase(type, "pictures") == 0)
-      {
-        for (const auto& it : infoLabels)
-        {
-          const auto key = StringUtils::ToLower(it.first);
-          const auto& alt = it.second;
-          const String value(alt.which() == first ? alt.former() : emptyString);
-
-          if (key == "count")
-            setCountRaw(strtol(value.c_str(), nullptr, 10));
-          else if (key == "size")
-            setSizeRaw(static_cast<int64_t>(strtoll(value.c_str(), nullptr, 10)));
-          else if (key == "title")
-            setTitleRaw(value);
-          else if (key == "picturepath")
-            setPathRaw(value);
-          else if (key == "date")
-            setDateTimeRaw(value);
-          else
-          {
-            hasDeprecatedInfoLabel = true;
-
-            String exifkey = key;
-            if (!StringUtils::StartsWithNoCase(exifkey, "exif:") || exifkey.length() < 6)
-            {
-              CLog::Log(LOGWARNING, "ListItem.setInfo: unknown pictures info key \"{}\"", key);
-              continue;
-            }
-
-            exifkey = StringUtils::Mid(exifkey, 5);
-            if (exifkey == "resolution")
-              xbmc::InfoTagPicture::setResolutionRaw(item->GetPictureInfoTag(), value);
-            else if (exifkey == "exiftime")
-              xbmc::InfoTagPicture::setDateTimeTakenRaw(item->GetPictureInfoTag(), value);
-            else
-              CLog::Log(LOGWARNING, "ListItem.setInfo: unknown pictures info key \"{}\"", key);
-          }
-        }
-
-        if (hasDeprecatedInfoLabel)
-        {
-          CLog::Log(LOGWARNING, "Setting most picture properties through ListItem.setInfo() is "
-                                "deprecated and might be removed in future Kodi versions. Please "
-                                "use the respective setter in InfoTagPicture.");
-        }
-      }
-      else if (StringUtils::EqualsNoCase(type, "game"))
-      {
-        auto gametag = item->GetGameInfoTag();
-        for (const auto& it : infoLabels)
-        {
-          const auto key = StringUtils::ToLower(it.first);
-          const auto& alt = it.second;
-          const String value(alt.which() == first ? alt.former() : emptyString);
-
-          if (key == "title")
-          {
-            setTitleRaw(value);
-            xbmc::InfoTagGame::setTitleRaw(gametag, value);
-          }
-          else if (key == "platform")
-            xbmc::InfoTagGame::setPlatformRaw(gametag, value);
-          else if (key == "genres")
-            xbmc::InfoTagGame::setGenresRaw(gametag, getStringArray(alt, key, value, ","));
-          else if (key == "publisher")
-            xbmc::InfoTagGame::setPublisherRaw(gametag, value);
-          else if (key == "developer")
-            xbmc::InfoTagGame::setDeveloperRaw(gametag, value);
-          else if (key == "overview")
-            xbmc::InfoTagGame::setOverviewRaw(gametag, value);
-          else if (key == "year")
-            xbmc::InfoTagGame::setYearRaw(gametag, strtoul(value.c_str(), nullptr, 10));
-          else if (key == "gameclient")
-            xbmc::InfoTagGame::setGameClientRaw(gametag, value);
-        }
-
-        if (!infoLabels.empty())
-        {
-          CLog::Log(
-              LOGWARNING,
-              "Setting game properties through ListItem.setInfo() is deprecated and might be "
-              "removed in future Kodi versions. Please use the respective setter in InfoTagGame.");
-        }
-      }
       else
         CLog::Log(LOGWARNING, "ListItem.setInfo: unknown \"type\" parameter value: {}", type);
     } // end ListItem::setInfo
@@ -921,24 +744,6 @@ namespace XBMCAddon
       return new xbmc::InfoTagVideo(GetVideoInfoTag(), m_offscreen);
     }
 
-    xbmc::InfoTagMusic* ListItem::getMusicInfoTag()
-    {
-      XBMCAddonUtils::GuiLock lock(languageHook, m_offscreen);
-      return new xbmc::InfoTagMusic(GetMusicInfoTag(), m_offscreen);
-    }
-
-    xbmc::InfoTagPicture* ListItem::getPictureInfoTag()
-    {
-      XBMCAddonUtils::GuiLock lock(languageHook, m_offscreen);
-      return new xbmc::InfoTagPicture(item->GetPictureInfoTag(), m_offscreen);
-    }
-
-    xbmc::InfoTagGame* ListItem::getGameInfoTag()
-    {
-      XBMCAddonUtils::GuiLock lock(languageHook, m_offscreen);
-      return new xbmc::InfoTagGame(item->GetGameInfoTag(), m_offscreen);
-    }
-
     std::vector<std::string> ListItem::getStringArray(const InfoLabelValue& alt,
                                                       const std::string& tag,
                                                       std::string value,
@@ -970,15 +775,6 @@ namespace XBMCAddon
           CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_videoItemSeparator);
     }
 
-    std::vector<std::string> ListItem::getMusicStringArray(const InfoLabelValue& alt,
-                                                           const std::string& tag,
-                                                           std::string value /* = "" */)
-    {
-      return getStringArray(
-          alt, tag, std::move(value),
-          CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_musicItemSeparator);
-    }
-
     CVideoInfoTag* ListItem::GetVideoInfoTag()
     {
       return item->GetVideoInfoTag();
@@ -987,16 +783,6 @@ namespace XBMCAddon
     const CVideoInfoTag* ListItem::GetVideoInfoTag() const
     {
       return item->GetVideoInfoTag();
-    }
-
-    MUSIC_INFO::CMusicInfoTag* ListItem::GetMusicInfoTag()
-    {
-      return item->GetMusicInfoTag();
-    }
-
-    const MUSIC_INFO::CMusicInfoTag* ListItem::GetMusicInfoTag() const
-    {
-      return item->GetMusicInfoTag();
     }
 
     void ListItem::setTitleRaw(const std::string& title)

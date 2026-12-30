@@ -29,8 +29,6 @@
 #include "interfaces/AnnouncementManager.h"
 #include "messaging/ApplicationMessenger.h"
 #include "messaging/helpers/DialogOKHelper.h"
-#include "music/MusicFileItemClassify.h"
-#include "music/tags/MusicInfoTag.h"
 #include "playlists/PlayList.h"
 #include "playlists/PlayListFileItemClassify.h"
 #include "resources/LocalizeStrings.h"
@@ -278,9 +276,6 @@ bool CPlayListPlayer::PlayItemIdx(int itemIdx)
 
   for (int i = 0; i < playlist.size(); i++)
   {
-    if (playlist[i]->HasMusicInfoTag() &&
-        playlist[i]->GetMusicInfoTag()->GetDatabaseId() == itemIdx)
-      return Play(i, "");
   }
   return Play();
 }
@@ -289,7 +284,7 @@ bool CPlayListPlayer::Play(const CFileItemPtr& pItem, const std::string& player)
 {
   Id playlistId;
   bool isVideo{IsVideo(*pItem)};
-  bool isAudio{MUSIC::IsAudio(*pItem)};
+  bool isAudio{pItem->IsAudio()};
 
   if (isAudio && !isVideo)
     playlistId = Id::TYPE_MUSIC;
@@ -999,7 +994,7 @@ void PLAYLIST::CPlayListPlayer::OnApplicationMessage(KODI::MESSAGING::ThreadMess
             return;
           }
           const bool isVideo{VIDEO::IsVideo(*item)};
-          const bool isAudio{MUSIC::IsAudio(*item)};
+          const bool isAudio{item->IsAudio()};
           if (isAudio || isVideo)
           {
             if ((isVideo && !g_passwordManager.IsVideoUnlocked()) ||
@@ -1053,22 +1048,16 @@ void PLAYLIST::CPlayListPlayer::OnApplicationMessage(KODI::MESSAGING::ThreadMess
   case TMSG_MEDIA_STOP:
   {
     // restore to previous window if needed
-    bool stopSlideshow = true;
     bool stopVideo = true;
-    bool stopMusic = true;
 
     Id playlistId = Id{pMsg->param1};
     if (playlistId != Id::TYPE_NONE)
     {
-      stopSlideshow = (playlistId == Id::TYPE_PICTURE);
       stopVideo = (playlistId == Id::TYPE_VIDEO);
-      stopMusic = (playlistId == Id::TYPE_MUSIC);
     }
 
-    if ((stopSlideshow && CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_SLIDESHOW) ||
-      (stopVideo && CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_FULLSCREEN_VIDEO) ||
-      (stopVideo && CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_FULLSCREEN_GAME) ||
-      (stopMusic && CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_VISUALISATION))
+    if (stopVideo && CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() ==
+                     WINDOW_FULLSCREEN_VIDEO)
       CServiceBroker::GetGUI()->GetWindowManager().PreviousWindow();
 
     wakeScreensaver();

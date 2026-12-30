@@ -20,9 +20,6 @@
 #include "interfaces/AnnouncementManager.h"
 #include "log.h"
 #include "media/MediaType.h"
-#include "music/MusicDatabase.h"
-#include "music/MusicFileItemClassify.h"
-#include "music/tags/MusicInfoTag.h"
 #include "network/upnp/UPnP.h"
 #include "utils/ItemProperties.h"
 #include "utils/Variant.h"
@@ -305,57 +302,5 @@ void CSaveFileState::DoWork(CFileItem& item, CBookmark& bookmark, bool updatePla
       }
     }
 
-    if (MUSIC::IsAudio(item))
-    {
-      std::string redactPath = CURL::GetRedacted(progressTrackingFile);
-      CLog::Log(LOGDEBUG, "{} - Saving file state for audio item {}", __FUNCTION__, redactPath);
-
-      CMusicDatabase musicdatabase;
-      if (!musicdatabase.Open())
-      {
-        CLog::LogF(LOGWARNING, "Unable to open music database. Can not save file state!");
-      }
-      else
-      {
-        bool updated{false};
-        if (updatePlayCount)
-        {
-          // consider this item as played
-          CLog::LogF(LOGDEBUG, "Marking audio item {} as listened", redactPath);
-          musicdatabase.IncrementPlayCount(item);
-          updated = true;
-        }
-
-        if (MUSIC::IsAudioBook(item) && item.GetEndOffset() > 0) // Audio file with chapters
-        {
-          int bookmarkMs;
-          if (bookmark.timeInSeconds > 0.0)
-            bookmarkMs = static_cast<int>(item.GetStartOffset() +
-                                          CUtil::ConvertSecsToMilliSecs(bookmark.timeInSeconds));
-          else
-            bookmarkMs = 0; // bookmarkMs of <= 0 clears the bookmark
-
-          CLog::LogF(LOGDEBUG, "Setting resume point at {} for audio item {}", bookmarkMs,
-                     redactPath);
-          musicdatabase.SetResumeBookmarkForAudioBook(item, bookmarkMs);
-          updated = true;
-        }
-
-        musicdatabase.Close();
-
-        // UPnP announce resume point changes to clients
-        // however not if playcount is modified as that already announces
-        if (updated && item.HasMusicInfoTag() && item.GetMusicInfoTag()->GetDatabaseId() > 0)
-        {
-          const MEDIA::TYPE type{item.GetMusicInfoTag()->GetMediaType()};
-          CServiceBroker::GetAnnouncementManager()->Announce(
-              ANNOUNCEMENT::AudioLibraryEvent{ANNOUNCEMENT::EVENT::LIBRARY::Update{
-                  .type = type,
-                  .otherType =
-                      type == MEDIA::TYPE::NONE ? item.GetMusicInfoTag()->GetType() : std::string{},
-                  .id = item.GetMusicInfoTag()->GetDatabaseId()}});
-        }
-      }
-    }
   }
 }

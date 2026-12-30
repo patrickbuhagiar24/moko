@@ -17,8 +17,6 @@
 #include "Util.h"
 #include "Variant.h"
 #include "addons/IAddon.h"
-#include "music/tags/MusicInfoTag.h"
-#include "pictures/PictureInfoTag.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/AdvancedSettings.h"
@@ -31,7 +29,6 @@
 #include <cstdlib>
 #include <inttypes.h>
 
-using namespace MUSIC_INFO;
 
 /* LabelFormatter
  * ==============
@@ -174,31 +171,21 @@ std::string CLabelFormatter::GetMaskContent(const CMaskString &mask, const CFile
 {
   const auto advancedSettings{CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()};
   if (!item) return "";
-  const CMusicInfoTag *music = item->GetMusicInfoTag();
   const CVideoInfoTag *movie = item->GetVideoInfoTag();
-  const CPictureInfoTag *pic = item->GetPictureInfoTag();
   std::string value;
   switch (mask.m_content)
   {
   case 'N':
-    if (music && music->GetTrackNumber() > 0)
-      value = StringUtils::Format("{:02}", music->GetTrackNumber());
     if (movie&& movie->m_iTrack > 0)
       value = StringUtils::Format("{:02}", movie->m_iTrack);
     break;
   case 'S':
-    if (music && music->GetDiscNumber() > 0)
-      value = StringUtils::Format("{:02}", music->GetDiscNumber());
     break;
   case 'A':
-    if (music && !music->GetArtistString().empty())
-      value = music->GetArtistString();
     if (movie && !movie->m_artist.empty())
       value = StringUtils::Join(movie->m_artist, advancedSettings->m_videoItemSeparator);
     break;
   case 'T':
-    if (music && !music->GetTitle().empty())
-      value = music->GetTitle();
     if (movie && !movie->m_strTitle.empty())
       value = movie->m_strTitle;
     break;
@@ -207,20 +194,14 @@ std::string CLabelFormatter::GetMaskContent(const CMaskString &mask, const CFile
       value = movie->m_strShowTitle;
     break;
   case 'B':
-    if (music && !music->GetAlbum().empty())
-      value = music->GetAlbum();
-    else if (movie)
+    if (movie)
       value = movie->m_strAlbum;
     break;
   case 'G':
-    if (music && !music->GetGenre().empty())
-      value = StringUtils::Join(music->GetGenre(), advancedSettings->m_musicItemSeparator);
     if (movie && !movie->m_genre.empty())
       value = StringUtils::Join(movie->m_genre, advancedSettings->m_videoItemSeparator);
     break;
   case 'Y':
-    if (music)
-      value = music->GetYearString();
     if (movie)
     {
       if (movie->m_firstAired.IsValid())
@@ -247,8 +228,6 @@ std::string CLabelFormatter::GetMaskContent(const CMaskString &mask, const CFile
   case 'D':
     { // duration
       int nDuration=0;
-      if (music)
-        nDuration = music->GetDuration();
       if (movie)
         nDuration = movie->GetDuration();
       if (nDuration > 0)
@@ -279,9 +258,7 @@ std::string CLabelFormatter::GetMaskContent(const CMaskString &mask, const CFile
     break;
   }
   case 'R': // rating
-    if (music && music->GetRating() != 0.f)
-      value = StringUtils::Format("{:.1f}", music->GetRating());
-    else if (movie && movie->GetRating().rating != 0.f)
+    if (movie && movie->GetRating().rating != 0.f)
       value = StringUtils::Format("{:.1f}", movie->GetRating().rating);
     break;
   case 'C': // programs count
@@ -334,8 +311,6 @@ std::string CLabelFormatter::GetMaskContent(const CMaskString &mask, const CFile
     }
     break;
   case 'V': // Playcount
-    if (music)
-      value = std::to_string(music->GetPlayCount());
     if (movie)
       value = std::to_string(movie->GetPlayCount());
     break;
@@ -348,28 +323,14 @@ std::string CLabelFormatter::GetMaskContent(const CMaskString &mask, const CFile
     }
     break;
    case 'W': // Listeners
-     if (!item->IsFolder() && music && music->GetListeners() != 0)
-       value = StringUtils::Format("{} {}", music->GetListeners(),
-                                   CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(
-                                       music->GetListeners() == 1 ? 20454 : 20455));
      break;
   case 'a': // Date Added
     if (movie && movie->m_dateAdded.IsValid())
       value = movie->m_dateAdded.GetAsLocalizedDate();
-    if (music && music->GetDateAdded().IsValid())
-      value = music->GetDateAdded().GetAsLocalizedDate();
     break;
   case 'b': // Total number of discs
-    if (music)
-      value = std::to_string(music->GetTotalDiscs());
     break;
   case 'e': // Original release date
-    if (music)
-    {
-      value = music->GetOriginalDate();
-      if (!advancedSettings->m_bMusicLibraryUseISODates)
-        value = StringUtils::ISODateToLocalizedDate(value);
-    }
     break;
   case 'd': // date and time
   {
@@ -381,18 +342,12 @@ std::string CLabelFormatter::GetMaskContent(const CMaskString &mask, const CFile
   case 'p': // Last played
     if (movie && movie->m_lastPlayed.IsValid())
       value = movie->m_lastPlayed.GetAsLocalizedDate();
-    if (music && music->GetLastPlayed().IsValid())
-      value = music->GetLastPlayed().GetAsLocalizedDate();
     break;
   case 'r': // userrating
     if (movie && movie->m_iUserRating != 0)
       value = std::to_string(movie->m_iUserRating);
-    if (music && music->GetUserrating() != 0)
-      value = std::to_string(music->GetUserrating());
     break;
   case 't': // Date Taken
-    if (pic && pic->GetDateTimeTaken().IsValid())
-      value = pic->GetDateTimeTaken().GetAsLocalizedDate();
     break;
   case 's': // Addon status
     if (item->HasProperty(KODI::ITEM::PROPERTY::ADDON_STATUS))
@@ -411,9 +366,6 @@ std::string CLabelFormatter::GetMaskContent(const CMaskString &mask, const CFile
       value = item->GetAddonInfo()->LastUpdated().GetAsLocalizedDate();
     break;
   case 'f': // BPM
-    if (music)
-      value = std::to_string(music->GetBPM());
-    break;
   case 'h': //plugin label2
     value = item->GetLabel2();
     break;
@@ -461,65 +413,5 @@ void CLabelFormatter::AssembleMask(unsigned int label, const std::string& mask)
   }
   SplitMask(label, work);
   assert(m_staticContent[label].size() == m_dynamicContent[label].size() + 1);
-}
-
-bool CLabelFormatter::FillMusicTag(const std::string &fileName, CMusicInfoTag *tag) const
-{
-  // run through and find static content to split the string up
-  size_t pos1 = fileName.find(m_staticContent[0][0], 0);
-  if (pos1 == std::string::npos)
-    return false;
-  for (unsigned int i = 1; i < m_staticContent[0].size(); i++)
-  {
-    size_t pos2 = !m_staticContent[0][i].empty() ? fileName.find(m_staticContent[0][i], pos1)
-                                                 : fileName.size();
-    if (pos2 == std::string::npos)
-      return false;
-    // found static content - thus we have the dynamic content surrounded
-    FillMusicMaskContent(m_dynamicContent[0][i - 1].m_content, fileName.substr(pos1, pos2 - pos1), tag);
-    pos1 = pos2 + m_staticContent[0][i].size();
-  }
-  return true;
-}
-
-void CLabelFormatter::FillMusicMaskContent(const char mask, const std::string &value, CMusicInfoTag *tag) const
-{
-  if (!tag) return;
-  switch (mask)
-  {
-  case 'N':
-    tag->SetTrackNumber(atol(value.c_str()));
-    break;
-  case 'S':
-    tag->SetDiscNumber(atol(value.c_str()));
-    break;
-  case 'A':
-    tag->SetArtist(value);
-    break;
-  case 'T':
-    tag->SetTitle(value);
-    break;
-  case 'B':
-    tag->SetAlbum(value);
-    break;
-  case 'G':
-    tag->SetGenre(value);
-    break;
-  case 'Y':
-    tag->SetYear(atol(value.c_str()));
-    break;
-  case 'D':
-    tag->SetDuration(StringUtils::TimeStringToSeconds(value));
-    break;
-  case 'R': // rating
-    tag->SetRating(static_cast<float>(atof(value.c_str())));
-    break;
-  case 'r': // userrating
-    tag->SetUserrating(atoi(value.c_str()));
-    break;
-  case 'b': // total discs
-    tag->SetTotalDiscs(atol(value.c_str()));
-    break;
-  }
 }
 

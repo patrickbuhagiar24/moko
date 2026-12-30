@@ -34,6 +34,8 @@ inline constexpr char CHECK_AUTOPLAY_NEXT_ITEM[] = "CheckAutoPlayNextItem";
 inline constexpr char EPG_PLAYLIST_ITEM[] = "epg_playlist_item";
 inline constexpr char AUDIOBOOK_BOOKMARK[] = "audiobook_bookmark";
 inline constexpr char CUE_LOAD_INFORMATION[] = "cueloadinformation";
+//! Duration (seconds) carried by a playlist entry, e.g. from an .m3u/.pls/.b4s file
+inline constexpr char PLAYLIST_DURATION[] = "playlist_duration";
 
 // Listings
 inline constexpr char SET_VIDEODB_DETAILS[] = "set_videodb_details";

@@ -324,7 +324,7 @@ void CURL::Parse(std::string strURL1)
   std::string strProtocol2 = GetTranslatedProtocol();
   if (IsProtocol("rss") || IsProtocol("rsss") || IsProtocol("rar") || IsProtocol("apk") ||
       IsProtocol("xbt") || IsProtocol("zip") || IsProtocol("addons") || IsProtocol("image") ||
-      IsProtocol("videodb") || IsProtocol("musicdb") || IsProtocol("androidapp") ||
+      IsProtocol("videodb") || IsProtocol("androidapp") ||
       IsProtocol("pvr") || IsProtocol("bluray") || IsProtocol("episodes"))
     sep = "?";
   else if (IsProtocolEqual(strProtocol2, "http") || IsProtocolEqual(strProtocol2, "https") ||
@@ -435,7 +435,7 @@ void CURL::Parse(std::string strURL1)
       m_strFileName = strURL.substr(iPos, iEnd - iPos);
   }
 
-  if (IsProtocol("musicdb") || IsProtocol("videodb") || IsProtocol("sources") || IsProtocol("pvr"))
+  if (IsProtocol("videodb") || IsProtocol("sources") || IsProtocol("pvr"))
   {
     if (!m_strHostName.empty() && !m_strFileName.empty())
     {
@@ -956,11 +956,6 @@ bool CURL::IsISO9660() const
   return IsProtocol("iso9660");
 }
 
-bool CURL::IsMusicDb() const
-{
-  return IsProtocol("musicdb");
-}
-
 bool CURL::IsVideoDb() const
 {
   return IsProtocol("videodb");
@@ -1049,7 +1044,7 @@ bool CURL::HasEncodedFilename() const
 
 bool CURL::IsLibraryContent() const
 {
-  return (IsLibraryFolder() || IsVideoDb() || IsMusicDb() || HasExtension(".xsp"));
+  return (IsLibraryFolder() || IsVideoDb() || HasExtension(".xsp"));
 }
 
 bool CURL::IsBDFile() const

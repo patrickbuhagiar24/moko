@@ -25,7 +25,6 @@
 #include "guilib/GUIComponent.h"
 #include "guilib/GUIWindowManager.h"
 #include "messaging/helpers/DialogHelper.h"
-#include "music/MusicFileItemClassify.h"
 #include "playlists/PlayList.h"
 #include "profiles/ProfileManager.h"
 #include "resources/LocalizeStrings.h"
@@ -48,10 +47,6 @@
 #include "utils/Variant.h"
 #include "utils/log.h"
 #include "video/VideoLibrary.h"
-
-#ifdef HAS_CDDA_RIPPER
-#include "cdrip/CDDARipper.h"
-#endif
 
 using namespace XFILE;
 using namespace MEDIA_DETECT;
@@ -86,18 +81,6 @@ bool CAutorun::ExecuteAutorun(const std::string& path)
 
   bool success = false;
 
-#ifdef HAS_CDDA_RIPPER
-  const auto& settings = CServiceBroker::GetSettingsComponent()->GetSettings();
-  const auto& profileManager = CServiceBroker::GetSettingsComponent()->GetProfileManager();
-  const AutoCDAction action =
-      static_cast<AutoCDAction>(settings->GetInt(CSettings::SETTING_AUDIOCDS_AUTOACTION));
-  if (action == AutoCDAction::RIP && pInfo->IsAudio(1) &&
-      !profileManager->GetCurrentProfile().musicLocked())
-  {
-    success = KODI::CDRIP::CCDDARipper::GetInstance().RipCD();
-  }
-  else
-#endif
   {
     PlayDiscOptions options;
     success = PlayDisc(path, options);
@@ -490,7 +473,7 @@ bool CAutorun::RunDisc(IDirectory* pDir,
     for (int i = 0; i < vecItems.Size(); i++)
     {
       CFileItemPtr pItem = vecItems[i];
-      if (!pItem->IsFolder() && MUSIC::IsAudio(*pItem))
+      if (!pItem->IsFolder() && pItem->IsAudio())
       {
         nAddedToPlaylist++;
         CServiceBroker::GetPlaylistPlayer().Add(PLAYLIST::Id::TYPE_MUSIC, pItem);
@@ -604,10 +587,6 @@ void CAutorun::SettingOptionAudioCdActionsFiller(const SettingConstPtr& setting,
                     static_cast<int>(AutoCDAction::NONE));
   list.emplace_back(CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(208), // Play
                     static_cast<int>(AutoCDAction::PLAY));
-#ifdef HAS_CDDA_RIPPER
-  list.emplace_back(CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(14096), // Rip
-                    static_cast<int>(AutoCDAction::RIP));
-#endif
 }
 
 void CAutorun::SettingOptionVideoDiscActionsFiller(const SettingConstPtr& setting,

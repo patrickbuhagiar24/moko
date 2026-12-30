@@ -19,10 +19,8 @@
 #include "addons/VFSEntry.h"
 #include "addons/binary-addons/BinaryAddonManager.h"
 #include "cores/DataCacheCore.h"
-#include "cores/RetroPlayer/guibridge/GUIGameRenderManager.h"
 #include "cores/playercorefactory/PlayerCoreFactory.h"
 #include "favourites/FavouritesService.h"
-#include "games/GameServices.h"
 #include "games/controllers/ControllerManager.h"
 #include "input/InputManager.h"
 #include "interfaces/generic/ScriptInvocationManager.h"
@@ -40,11 +38,9 @@
 #endif // HAS_FILESYSTEM_SMB
 #include "powermanagement/PowerManager.h"
 #include "profiles/ProfileManager.h"
-#include "pvr/PVRManager.h"
 #if !defined(TARGET_WINDOWS) && defined(HAS_OPTICAL_DRIVE)
 #include "storage/DetectDVDType.h"
 #endif
-#include "pictures/SlideShowDelegator.h"
 #include "storage/MediaManager.h"
 #include "utils/FileExtensionProvider.h"
 #include "utils/log.h"
@@ -119,7 +115,6 @@ bool CServiceManager::InitStageOne()
 #endif
 
   m_playlistPlayer = std::make_unique<PLAYLIST::CPlayListPlayer>();
-  m_slideShowDelegator = std::make_unique<CSlideShowDelegator>();
 
   m_network = CNetworkBase::GetNetwork();
 
@@ -176,7 +171,6 @@ bool CServiceManager::InitStageTwo(const std::string& profilesUserDataFolder)
   m_vfsAddonCache = std::make_unique<ADDON::CVFSAddonCache>();
   m_vfsAddonCache->Init();
 
-  m_PVRManager = std::make_unique<PVR::CPVRManager>();
 
   m_dataCacheCore = std::make_unique<CDataCacheCore>();
 
@@ -196,7 +190,6 @@ bool CServiceManager::InitStageTwo(const std::string& profilesUserDataFolder)
   m_peripherals =
       std::make_unique<PERIPHERALS::CPeripherals>(*m_inputManager, *m_gameControllerManager);
 
-  m_gameRenderManager = std::make_unique<RETRO::CGUIGameRenderManager>();
 
   m_fileExtensionProvider->Initialize(*m_addonMgr);
 
@@ -236,16 +229,9 @@ bool CServiceManager::InitStageThree(const std::shared_ptr<CProfileManager>& pro
   // Peripherals depends on strings being loaded before stage 3
   m_peripherals->Initialise();
 
-  m_gameServices = std::make_unique<GAME::CGameServices>(
-      *m_gameControllerManager, *m_gameRenderManager, *m_peripherals, *m_inputManager, *m_addonMgr,
-      *m_fileExtensionProvider);
-  m_gameServices->Initialize();
 
   m_contextMenuManager->Init();
 
-  // Init PVR manager after login, not already on login screen
-  if (!profileManager->UsingLoginScreen())
-    m_PVRManager->Init();
 
   m_playerCoreFactory = std::make_unique<CPlayerCoreFactory>(*profileManager);
 
@@ -269,10 +255,7 @@ void CServiceManager::DeinitStageThree()
   m_DetectDVDType.reset();
 #endif
   m_playerCoreFactory.reset();
-  m_PVRManager->Deinit();
   m_contextMenuManager->Deinit();
-  m_gameServices->Deinitialize();
-  m_gameServices.reset();
   m_peripherals->Clear();
 
   m_Platform->DeinitStageThree();
@@ -292,7 +275,6 @@ void CServiceManager::DeinitStageTwo()
   m_weatherManager.reset();
   m_powerManager.reset();
   m_fileExtensionProvider->Deinitialize();
-  m_gameRenderManager.reset();
   m_peripherals.reset();
   m_inputManager.reset();
   m_gameControllerManager.reset();
@@ -301,7 +283,6 @@ void CServiceManager::DeinitStageTwo()
   m_favouritesService.reset();
   m_binaryAddonCache.reset();
   m_dataCacheCore.reset();
-  m_PVRManager.reset();
   m_extsMimeSupportList.reset();
   m_vfsAddonCache.reset();
   m_repositoryUpdater.reset();
@@ -326,7 +307,6 @@ void CServiceManager::DeinitStageOne()
 
   m_network.reset();
   m_playlistPlayer.reset();
-  m_slideShowDelegator.reset();
 #ifdef HAS_PYTHON
   CScriptInvocationManager::GetInstance().UnregisterLanguageInvocationHandler(m_XBPython.get());
   // a script left running can still call into it from its own thread
@@ -396,11 +376,6 @@ MEDIA_DETECT::CDetectDVDMedia& CServiceManager::GetDetectDVDMedia()
 }
 #endif
 
-PVR::CPVRManager& CServiceManager::GetPVRManager()
-{
-  return *m_PVRManager;
-}
-
 CContextMenuManager& CServiceManager::GetContextMenuManager()
 {
   return *m_contextMenuManager;
@@ -424,16 +399,6 @@ PLAYLIST::CPlayListPlayer& CServiceManager::GetPlaylistPlayer()
 GAME::CControllerManager& CServiceManager::GetGameControllerManager()
 {
   return *m_gameControllerManager;
-}
-
-GAME::CGameServices& CServiceManager::GetGameServices()
-{
-  return *m_gameServices;
-}
-
-KODI::RETRO::CGUIGameRenderManager& CServiceManager::GetGameRenderManager()
-{
-  return *m_gameRenderManager;
 }
 
 PERIPHERALS::CPeripherals& CServiceManager::GetPeripherals()
@@ -486,7 +451,3 @@ CMediaManager& CServiceManager::GetMediaManager()
   return *m_mediaManager;
 }
 
-CSlideShowDelegator& CServiceManager::GetSlideShowDelegator()
-{
-  return *m_slideShowDelegator;
-}

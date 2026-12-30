@@ -63,7 +63,7 @@ void CViewDatabase::UpdateTables(int version)
     m_pDS->exec("alter table view add skin text");
   if (version < 5)
   {
-    // translate legacy videodb:// and musicdb:// paths
+    // translate legacy videodb:// paths
     std::vector< std::pair<int, std::string> > paths;
     if (m_pDS->query("SELECT idView, path FROM view"))
     {
@@ -71,9 +71,7 @@ void CViewDatabase::UpdateTables(int version)
       {
         std::string originalPath = m_pDS->fv(1).get_asString();
         std::string path = originalPath;
-        if (URIUtils::IsMusicDb(path))
-          path = CLegacyPathTranslation::TranslateMusicDbPath(path);
-        else if (URIUtils::IsVideoDb(path))
+        if (URIUtils::IsVideoDb(path))
           path = CLegacyPathTranslation::TranslateVideoDbPath(path);
 
         if (!StringUtils::EqualsNoCase(path, originalPath))

@@ -12,12 +12,6 @@
 
 TEST(TestLegacyPathTranslation, ALongerLegacyPathIsNotTakenForItsPrefix)
 {
-  EXPECT_EQ(CLegacyPathTranslation::TranslateMusicDbPath("musicdb://10/"), "musicdb://singles/");
-  EXPECT_EQ(CLegacyPathTranslation::TranslateMusicDbPath("musicdb://1/"), "musicdb://genres/");
-  EXPECT_EQ(CLegacyPathTranslation::TranslateMusicDbPath("musicdb://5/1/"),
-            "musicdb://top100/albums/");
-  EXPECT_EQ(CLegacyPathTranslation::TranslateMusicDbPath("musicdb://5/"), "musicdb://top100/");
-
   EXPECT_EQ(CLegacyPathTranslation::TranslateVideoDbPath("videodb://1/2/"),
             "videodb://movies/titles/");
   EXPECT_EQ(CLegacyPathTranslation::TranslateVideoDbPath("videodb://1/"), "videodb://movies/");
@@ -29,5 +23,4 @@ TEST(TestLegacyPathTranslation, ACurrentPathIsLeftAsItIs)
 {
   EXPECT_EQ(CLegacyPathTranslation::TranslateVideoDbPath("videodb://movies/titles/"),
             "videodb://movies/titles/");
-  EXPECT_EQ(CLegacyPathTranslation::TranslateMusicDbPath("musicdb://albums/"), "musicdb://albums/");
 }

@@ -28,7 +28,6 @@
 #include "input/actions/ActionIDs.h"
 #include "interfaces/AnnouncementManager.h"
 #include "messaging/ApplicationMessenger.h"
-#include "music/tags/MusicInfoTag.h"
 #include "network/Network.h"
 #include "network/Zeroconf.h"
 #include "network/ZeroconfBrowser.h"
@@ -119,19 +118,12 @@ void CAirTunesServer::ResetMetadata()
 void CAirTunesServer::RefreshMetadata()
 {
   std::unique_lock lock(m_metadataLock);
-  MUSIC_INFO::CMusicInfoTag tag;
-  CGUIInfoManager& infoMgr = CServiceBroker::GetGUI()->GetInfoManager();
-  if (infoMgr.GetCurrentSongTag())
-    tag = *infoMgr.GetCurrentSongTag();
-  if (!m_metadata[0].empty())
-    tag.SetAlbum(m_metadata[0]);//album
+  CFileItem item;
   if (!m_metadata[1].empty())
-    tag.SetTitle(m_metadata[1]);//title
-  if (!m_metadata[2].empty())
-    tag.SetArtist(m_metadata[2]);//artist
+    item.SetLabel(m_metadata[1]); //title
 
   CServiceBroker::GetAppMessenger()->PostMsg(TMSG_UPDATE_CURRENT_ITEM, 1, -1,
-                                             static_cast<void*>(new CFileItem(tag)));
+                                             static_cast<void*>(new CFileItem(item)));
 }
 
 void CAirTunesServer::RefreshCoverArt(const char *outputFilename/* = NULL*/)

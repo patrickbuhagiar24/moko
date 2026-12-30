@@ -11,10 +11,6 @@
 #include "ServiceBroker.h"
 #include "TextureDatabase.h"
 #include "addons/AddonDatabase.h"
-#include "games/database/GameDatabase.h"
-#include "music/MusicDatabase.h"
-#include "pvr/PVRDatabase.h"
-#include "pvr/epg/EpgDatabase.h"
 #include "settings/AdvancedSettings.h"
 #include "settings/SettingsComponent.h"
 #include "utils/log.h"
@@ -25,7 +21,6 @@
 #include <mutex>
 #include <stdexcept>
 
-using namespace PVR;
 
 CDatabaseManager::CDatabaseManager() :
   m_bIsUpgrading(false)
@@ -81,17 +76,12 @@ bool CDatabaseManager::InitializeInternal()
   //       before CVideoDatabase.
   if (CViewDatabase db; !UpdateDatabase(db))
     return false;
-  if (KODI::GAME::CGameDatabase db; !UpdateDatabase(db))
     return false;
   if (CTextureDatabase db; !UpdateDatabase(db))
     return false;
-  if (CMusicDatabase db; !UpdateDatabase(db, &advancedSettings->m_databaseMusic))
-    return false;
   if (CVideoDatabase db; !UpdateDatabase(db, &advancedSettings->m_databaseVideo))
     return false;
-  if (CPVRDatabase db; !UpdateDatabase(db, &advancedSettings->m_databaseTV))
     return false;
-  if (CPVREpgDatabase db; !UpdateDatabase(db, &advancedSettings->m_databaseEpg))
     return false;
 
   CLog::LogF(LOGDEBUG, "updating databases... DONE");

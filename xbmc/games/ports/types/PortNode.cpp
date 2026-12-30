@@ -8,8 +8,8 @@
 
 #include "PortNode.h"
 
-#include "addons/kodi-dev-kit/include/kodi/c-api/addon-instance/game.h"
 #include "games/controllers/Controller.h"
+#include "games/controllers/ControllerIDs.h"
 #include "games/controllers/ControllerTranslator.h"
 #include "games/controllers/types/ControllerHub.h"
 #include "games/ports/input/PhysicalPort.h"

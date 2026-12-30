@@ -19,7 +19,7 @@
 #include "guilib/Texture.h"
 #include "imagefiles/ImageFileURL.h"
 #include "imagefiles/SpecialImageLoaderFactory.h"
-#include "pictures/Picture.h"
+#include "Picture.h"
 #include "settings/AdvancedSettings.h"
 #include "settings/SettingsComponent.h"
 #include "utils/Mime.h"
@@ -81,17 +81,10 @@ namespace
 {
 // Most PVR images use "type" to signify 'ownership' of basic images for easy
 // cache cleaning, rather than special generated images
-bool IsPVROwnedImage(const std::string& specialType)
-{
-  return specialType == "pvrchannel_radio" || specialType == "pvrchannel_tv" ||
-         specialType == "pvrprovider" || specialType == "pvrrecording" ||
-         StringUtils::StartsWith(specialType, "epgtag_");
-}
-
 // special generated images and images served via HTTP should not be regularly checked for changes
 bool ShouldCheckForChanges(const std::string& specialType, const std::string& url)
 {
-  const bool isSpecialImage = !specialType.empty() && !IsPVROwnedImage(specialType);
+  const bool isSpecialImage = !specialType.empty();
   if (isSpecialImage)
     return false;
 
@@ -190,7 +183,7 @@ std::unique_ptr<CTexture> CTextureCacheJob::LoadImage(const IMAGE_FILES::CImageF
                                                       unsigned int maxWidth,
                                                       unsigned int maxHeight)
 {
-  if (imageURL.IsSpecialImage() && !IsPVROwnedImage(imageURL.GetSpecialType()))
+  if (imageURL.IsSpecialImage())
   {
     // The target of a generated image is a media file or a folder, not a picture
     IMAGE_FILES::CSpecialImageLoaderFactory specialImageLoader{};

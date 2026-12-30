@@ -18,8 +18,6 @@
 #include "input/actions/Action.h"
 #include "input/actions/ActionIDs.h"
 #include "messaging/helpers/DialogHelper.h"
-#include "music/MusicFileItemClassify.h"
-#include "music/MusicThumbLoader.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
 #include "utils/StringUtils.h"
@@ -80,8 +78,6 @@ bool CUPnPPlayer::BuildResource(const CFileItem& file, std::string& uri, std::st
 
   if (VIDEO::IsVideoDb(file))
     thumb_loader = NPT_Reference<CThumbLoader>(new CVideoThumbLoader());
-  else if (MUSIC::IsMusicDb(item))
-    thumb_loader = NPT_Reference<CThumbLoader>(new CMusicThumbLoader());
 
   NPT_Reference<PLT_MediaObject> obj(
       BuildObject(item, path, false, thumb_loader, NULL, CUPnP::GetServer(), UPnPPlayer));
@@ -323,7 +319,7 @@ bool CUPnPPlayer::OpenFile(const CFileItem& file, const CPlayerOptions& options)
   {
     m_hasVideo = true;
   }
-  else if (MUSIC::IsAudio(file))
+  else if ((file).IsAudio())
   {
     m_hasAudio = true;
   }
@@ -492,7 +488,7 @@ void CUPnPPlayer::FollowQueue()
   if (started)
   {
     m_hasVideo = VIDEO::IsVideo(*started);
-    m_hasAudio = !m_hasVideo && MUSIC::IsAudio(*started);
+    m_hasAudio = !m_hasVideo && started->IsAudio();
     m_callback.OnPlayBackStarted(*started);
     m_callback.OnAVStarted(*started);
   }

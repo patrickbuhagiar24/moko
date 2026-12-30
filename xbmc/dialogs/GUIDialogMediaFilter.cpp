@@ -550,7 +550,7 @@ bool CGUIDialogMediaFilter::SetPath(const std::string &path)
     m_dbUrl.reset();
     CLog::Log(
         LOGWARNING,
-        "CGUIDialogMediaFilter::SetPath({}): invalid path (neither videodb:// nor musicdb://)",
+        "CGUIDialogMediaFilter::SetPath({}): invalid path (not a videodb:// path)",
         path);
     return false;
   }

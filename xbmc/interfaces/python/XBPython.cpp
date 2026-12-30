@@ -171,11 +171,6 @@ void XBPython::OnVideoLibraryEvent(const ANNOUNCEMENT::VideoLibraryEvent& event)
   OnLibraryEvent(event, "video");
 }
 
-void XBPython::OnAudioLibraryEvent(const ANNOUNCEMENT::AudioLibraryEvent& event)
-{
-  OnLibraryEvent(event, "music");
-}
-
 void XBPython::OnLibraryEvent(const ANNOUNCEMENT::LibraryEvent& event, const std::string& library)
 {
   namespace LIBRARY = ANNOUNCEMENT::EVENT::LIBRARY;

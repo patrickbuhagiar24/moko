@@ -412,19 +412,6 @@ namespace XBMCAddon
           CServiceBroker::GetAppComponents().GetComponent<CApplicationContentGeometry>()->Get());
     }
 
-    InfoTagMusic* Player::getMusicInfoTag()
-    {
-      XBMC_TRACE;
-      if (getAppPlayer()->IsPlayingVideo() || !getAppPlayer()->IsPlayingAudio())
-        throw PlayerException("Kodi is not playing any music file");
-
-      const MUSIC_INFO::CMusicInfoTag* tag = CServiceBroker::GetGUI()->GetInfoManager().GetCurrentSongTag();
-      if (tag)
-        return new InfoTagMusic(tag);
-
-      return new InfoTagMusic(true);
-    }
-
     void Player::updateInfoTag(const XBMCAddon::xbmcgui::ListItem* item)
     {
       XBMC_TRACE;
@@ -433,33 +420,6 @@ namespace XBMCAddon
 
       CGUIMessage msg(GUI_MSG_NOTIFY_ALL, 0, 0, GUI_MSG_UPDATE_ITEM, 0, item->item);
       CServiceBroker::GetGUI()->GetWindowManager().SendMessage(msg);
-    }
-
-    InfoTagGame* Player::getGameInfoTag()
-    {
-      XBMC_TRACE;
-      if (!getAppPlayer()->IsPlayingGame())
-        throw PlayerException("Kodi is not playing any game file");
-
-      const KODI::GAME::CGameInfoTag* game =
-          CServiceBroker::GetGUI()->GetInfoManager().GetCurrentGameTag();
-      if (game)
-        return new InfoTagGame(game);
-
-      return new InfoTagGame();
-    }
-
-    InfoTagRadioRDS* Player::getRadioRDSInfoTag()
-    {
-      XBMC_TRACE;
-      if (getAppPlayer()->IsPlayingVideo() || !getAppPlayer()->IsPlayingRDS())
-        throw PlayerException("Kodi is not playing any music file with RDS");
-
-      std::shared_ptr<CFileItem> item = g_application.CurrentFileItemPtr();
-      if (item && item->HasPVRChannelInfoTag())
-        return new InfoTagRadioRDS(item->GetPVRChannelInfoTag());
-
-      return new InfoTagRadioRDS();
     }
 
     double Player::getTotalTime()

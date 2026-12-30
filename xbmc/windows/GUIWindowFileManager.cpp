@@ -40,9 +40,7 @@
 #include "jobs/JobManager.h"
 #include "messaging/ApplicationMessenger.h"
 #include "messaging/helpers/DialogOKHelper.h"
-#include "music/MusicFileItemClassify.h"
 #include "network/Network.h"
-#include "pictures/SlideShowDelegator.h"
 #include "platform/Filesystem.h"
 #include "playlists/PlayList.h"
 #include "playlists/PlayListFactory.h"
@@ -647,15 +645,10 @@ void CGUIWindowFileManager::OnStart(CFileItem *pItem, const std::string &player)
     g_application.ProcessAndStartPlaylist(strPlayList, *pPlayList, PLAYLIST::Id::TYPE_MUSIC);
     return;
   }
-  if (MUSIC::IsAudio(*pItem) || VIDEO::IsVideo(*pItem))
+  if (pItem->IsAudio() || VIDEO::IsVideo(*pItem))
   {
     CServiceBroker::GetPlaylistPlayer().Play(std::make_shared<CFileItem>(*pItem), player);
     return;
-  }
-  if (pItem->IsGame())
-  {
-    g_application.PlayFile(*pItem, player);
-    return ;
   }
 #ifdef HAS_PYTHON
   if (pItem->IsPythonScript())
@@ -664,21 +657,6 @@ void CGUIWindowFileManager::OnStart(CFileItem *pItem, const std::string &player)
     return ;
   }
 #endif
-  if (pItem->IsPicture())
-  {
-    const auto& components = CServiceBroker::GetAppComponents();
-    const auto appPlayer = components.GetComponent<CApplicationPlayer>();
-    if (appPlayer->IsPlayingVideo() || appPlayer->HasNextVideo())
-      g_application.StopPlaying();
-
-    CSlideShowDelegator& slideShow = CServiceBroker::GetSlideShowDelegator();
-    slideShow.Reset();
-    slideShow.Add(pItem);
-    slideShow.Select(pItem->GetPath());
-
-    CServiceBroker::GetGUI()->GetWindowManager().ActivateWindow(WINDOW_SLIDESHOW);
-    return;
-  }
   if (pItem->IsType(".txt") || pItem->IsType(".xml"))
     CGUIDialogTextViewer::ShowForFile(pItem->GetPath(), true);
 }

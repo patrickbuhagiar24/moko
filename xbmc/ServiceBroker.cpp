@@ -129,11 +129,6 @@ MEDIA_DETECT::CDetectDVDMedia& CServiceBroker::GetDetectDVDMedia()
 }
 #endif
 
-PVR::CPVRManager& CServiceBroker::GetPVRManager()
-{
-  return g_application.m_ServiceManager->GetPVRManager();
-}
-
 CContextMenuManager& CServiceBroker::GetContextMenuManager()
 {
   return g_application.m_ServiceManager->GetContextMenuManager();
@@ -172,16 +167,6 @@ std::shared_ptr<CSettingsComponent> CServiceBroker::GetSettingsComponent()
 GAME::CControllerManager& CServiceBroker::GetGameControllerManager()
 {
   return g_application.m_ServiceManager->GetGameControllerManager();
-}
-
-GAME::CGameServices& CServiceBroker::GetGameServices()
-{
-  return g_application.m_ServiceManager->GetGameServices();
-}
-
-KODI::RETRO::CGUIGameRenderManager& CServiceBroker::GetGameRenderManager()
-{
-  return g_application.m_ServiceManager->GetGameRenderManager();
 }
 
 PERIPHERALS::CPeripherals& CServiceBroker::GetPeripherals()
@@ -270,11 +255,6 @@ CPlayerCoreFactory& CServiceBroker::GetPlayerCoreFactory()
 CDatabaseManager& CServiceBroker::GetDatabaseManager()
 {
   return g_application.m_ServiceManager->GetDatabaseManager();
-}
-
-CSlideShowDelegator& CServiceBroker::GetSlideShowDelegator()
-{
-  return g_application.m_ServiceManager->GetSlideShowDelegator();
 }
 
 CEventLog* CServiceBroker::GetEventLog()

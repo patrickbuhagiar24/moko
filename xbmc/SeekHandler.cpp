@@ -18,7 +18,6 @@
 #include "guilib/GUIWindowManager.h"
 #include "input/actions/Action.h"
 #include "input/actions/ActionIDs.h"
-#include "music/MusicFileItemClassify.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/AdvancedSettings.h"
@@ -348,7 +347,7 @@ bool CSeekHandler::OnAction(const CAction &action)
     return false;
 
   const SeekType type =
-      MUSIC::IsAudio(g_application.CurrentFileItem()) ? SeekType::MUSIC : SeekType::VIDEO;
+      g_application.CurrentFileItem().IsAudio() ? SeekType::MUSIC : SeekType::VIDEO;
 
   if (SeekTimeCode(action))
     return true;

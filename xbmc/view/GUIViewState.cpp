@@ -25,15 +25,11 @@
 #include "dialogs/GUIDialogSelect.h"
 #include "events/windows/GUIViewStateEventLog.h"
 #include "favourites/GUIViewStateFavourites.h"
-#include "games/windows/GUIViewStateWindowGames.h"
 #include "guilib/GUIComponent.h"
 #include "guilib/GUIWindowManager.h"
-#include "music/GUIViewStateMusic.h"
-#include "pictures/GUIViewStatePictures.h"
 #include "playlists/PlayListFileItemClassify.h"
 #include "profiles/ProfileManager.h"
 #include "programs/GUIViewStatePrograms.h"
-#include "pvr/windows/GUIViewStatePVR.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/MediaSourceSettings.h"
@@ -49,7 +45,6 @@
 
 using namespace KODI;
 using namespace ADDON;
-using namespace PVR;
 using KODI::MEDIA::MediaSection;
 
 std::string CGUIViewState::m_strPlaylistDirectory;
@@ -71,21 +66,10 @@ CGUIViewState* CGUIViewState::GetViewState(int windowId, const CFileItemList& it
   if (items.HasSortDetails())
     return new CGUIViewStateFromItems(items);
 
-  if (url.IsProtocol("musicdb"))
-    return new CGUIViewStateMusicDatabase(items);
-
-  if (url.IsProtocol("musicsearch"))
-    return new CGUIViewStateMusicSearch(items);
-
   if (PLAYLIST::IsSmartPlayList(items) || url.IsProtocol("upnp") || items.IsLibraryFolder())
   {
-    if (items.GetContent() == MEDIA::CONTENT::SONGS ||
-        items.GetContent() == MEDIA::CONTENT::ALBUMS || items.GetContent() == MEDIA::CONTENT::MIXED)
-      return new CGUIViewStateMusicSmartPlaylist(items);
     // The artists of an UPnP server are browsed like any other list of folders
-    else if (items.GetContent() == MEDIA::CONTENT::ARTISTS && !url.IsProtocol("upnp"))
-      return new CGUIViewStateMusicSmartPlaylist(items);
-    else if (items.GetContent() == MEDIA::CONTENT::MUSICVIDEOS)
+    if (items.GetContent() == MEDIA::CONTENT::MUSICVIDEOS)
       return new CGUIViewStateVideoMusicVideos(items);
     else if (items.GetContent() == MEDIA::CONTENT::TVSHOWS)
       return new CGUIViewStateVideoTVShows(items);
@@ -103,15 +87,8 @@ CGUIViewState* CGUIViewState::GetViewState(int windowId, const CFileItemList& it
 
   if (PLAYLIST::IsPlayList(items))
   {
-    // Playlists (like .strm) can be music or video type
-    if (windowId == WINDOW_VIDEO_NAV)
-      return new CGUIViewStateVideoPlaylist(items);
-    else
-      return new CGUIViewStateMusicPlaylist(items);
+    return new CGUIViewStateVideoPlaylist(items);
   }
-
-  if (items.GetPath() == CUtil::PlaylistsPathOf(MediaSection::MUSIC))
-    return new CGUIViewStateWindowMusicNav(items);
 
   if (url.IsProtocol("androidapp"))
     return new CGUIViewStateWindowPrograms(items);
@@ -119,71 +96,14 @@ CGUIViewState* CGUIViewState::GetViewState(int windowId, const CFileItemList& it
   if (url.IsProtocol("activities"))
     return new CGUIViewStateEventLog(items);
 
-  if (windowId == WINDOW_MUSIC_NAV)
-    return new CGUIViewStateWindowMusicNav(items);
-
-  if (windowId == WINDOW_MUSIC_PLAYLIST)
-    return new CGUIViewStateWindowMusicPlaylist(items);
-
-  if (windowId == WINDOW_MUSIC_PLAYLIST_EDITOR)
-    return new CGUIViewStateWindowMusicNav(items);
-
   if (windowId == WINDOW_VIDEO_NAV)
     return new CGUIViewStateWindowVideoNav(items);
 
   if (windowId == WINDOW_VIDEO_PLAYLIST)
     return new CGUIViewStateWindowVideoPlaylist(items);
 
-  if (windowId == WINDOW_TV_CHANNELS)
-    return new CGUIViewStateWindowPVRChannels(windowId, items);
-
-  if (windowId == WINDOW_TV_RECORDINGS)
-    return new CGUIViewStateWindowPVRRecordings(windowId, items);
-
-  if (windowId == WINDOW_TV_GUIDE)
-    return new CGUIViewStateWindowPVRGuide(windowId, items);
-
-  if (windowId == WINDOW_TV_TIMERS)
-    return new CGUIViewStateWindowPVRTimers(windowId, items);
-
-  if (windowId == WINDOW_TV_TIMER_RULES)
-    return new CGUIViewStateWindowPVRTimers(windowId, items);
-
-  if (windowId == WINDOW_TV_SEARCH)
-    return new CGUIViewStateWindowPVRSearch(windowId, items);
-
-  if (windowId == WINDOW_TV_PROVIDERS)
-    return new CGUIViewStateWindowPVRProviders(windowId, items);
-
-  if (windowId == WINDOW_RADIO_CHANNELS)
-      return new CGUIViewStateWindowPVRChannels(windowId, items);
-
-  if (windowId == WINDOW_RADIO_RECORDINGS)
-    return new CGUIViewStateWindowPVRRecordings(windowId, items);
-
-  if (windowId == WINDOW_RADIO_GUIDE)
-    return new CGUIViewStateWindowPVRGuide(windowId, items);
-
-  if (windowId == WINDOW_RADIO_TIMERS)
-    return new CGUIViewStateWindowPVRTimers(windowId, items);
-
-  if (windowId == WINDOW_RADIO_TIMER_RULES)
-    return new CGUIViewStateWindowPVRTimers(windowId, items);
-
-  if (windowId == WINDOW_RADIO_SEARCH)
-    return new CGUIViewStateWindowPVRSearch(windowId, items);
-
-  if (windowId == WINDOW_RADIO_PROVIDERS)
-    return new CGUIViewStateWindowPVRProviders(windowId, items);
-
-  if (windowId == WINDOW_PICTURES)
-    return new CGUIViewStateWindowPictures(items);
-
   if (windowId == WINDOW_PROGRAMS)
     return new CGUIViewStateWindowPrograms(items);
-
-  if (windowId == WINDOW_GAMES)
-    return new GAME::CGUIViewStateWindowGames(items);
 
   if (windowId == WINDOW_ADDON_BROWSER)
     return new CGUIViewStateAddonBrowser(items);

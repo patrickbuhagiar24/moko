@@ -10,7 +10,6 @@
 
 #include "FileItem.h"
 #include "FileItemList.h"
-#include "PVROperations.h"
 #include "ServiceBroker.h"
 #include "Util.h"
 #include "VideoLibrarySetSourceContent.h"
@@ -1311,18 +1310,6 @@ bool CVideoLibrary::FillFileItemList(const CVariant &parameterObject, CFileItemL
       success = true;
     }
   }
-  if (recordingID > 0)
-  {
-    std::shared_ptr<CFileItem> recordingFileItem =
-        CPVROperations::GetRecordingFileItem(recordingID);
-
-    if (recordingFileItem)
-    {
-      list.Add(recordingFileItem);
-      success = true;
-    }
-  }
-
   return success;
 }
 

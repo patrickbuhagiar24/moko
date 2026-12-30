@@ -4,6 +4,10 @@ set(SOURCES AutoSwitch.cpp
             ContextMenuManager.cpp
             ContextMenus.cpp
             CueDocument.cpp
+            Picture.cpp
+            PictureScalingAlgorithm.cpp
+            PictureThumbLoader.cpp
+            ReplayGain.cpp
             DatabaseManager.cpp
             DbUrl.cpp
             DynamicDll.cpp
@@ -17,8 +21,8 @@ set(SOURCES AutoSwitch.cpp
             MediaSource.cpp
             NfoFile.cpp
             PasswordManager.cpp
-            PlayListPlayer.cpp
             PartyModeManager.cpp
+            PlayListPlayer.cpp
             SectionLoader.cpp
             SeekHandler.cpp
             ServiceBroker.cpp
@@ -39,6 +43,11 @@ set(HEADERS AutoSwitch.h
             ContextMenuManager.h
             ContextMenus.h
             CueDocument.h
+            Picture.h
+            PictureScalingAlgorithm.h
+            PictureThumbLoader.h
+            ReplayGain.h
+            UltraHdr.h
             DatabaseManager.h
             DatabaseTypes.h
             DbUrl.h
@@ -59,8 +68,8 @@ set(HEADERS AutoSwitch.h
             LockMode.h
             MediaSource.h
             NfoFile.h
-            PartyModeManager.h
             PasswordManager.h
+            PartyModeManager.h
             PlayListPlayer.h
             SectionLoader.h
             SeekHandler.h

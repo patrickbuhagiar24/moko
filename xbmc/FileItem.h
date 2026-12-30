@@ -25,15 +25,10 @@
 #include <string>
 #include <string_view>
 
-class CAlbum;
-class CArtist;
 class CBookmark;
 class CCueDocument;
 class CFileItemList;
-class CGenre;
 class CMediaSource;
-class CPictureInfoTag;
-class CSong;
 class CVariant;
 class CVideoInfoTag;
 class IEvent;
@@ -41,27 +36,6 @@ class IEvent;
 namespace ADDON
 {
 class IAddon;
-}
-
-namespace KODI::GAME
-{
-class CGameInfoTag;
-}
-
-namespace MUSIC_INFO
-{
-class CMusicInfoTag;
-}
-
-namespace PVR
-{
-class CPVRChannel;
-class CPVRChannelGroupMember;
-class CPVREpgInfoTag;
-class CPVREpgSearchFilter;
-class CPVRProvider;
-class CPVRRecording;
-class CPVRTimerInfoTag;
 }
 
 enum class VideoDbContentType;
@@ -107,24 +81,9 @@ public:
   CFileItem(std::string_view path, const char* label) : CFileItem(path, std::string_view{label}) {}
   CFileItem(const CURL& path, bool bIsFolder);
   CFileItem(std::string_view strPath, bool bIsFolder);
-  explicit CFileItem(const CSong& song);
-  CFileItem(const CSong& song, const MUSIC_INFO::CMusicInfoTag& music);
-  CFileItem(const CURL &path, const CAlbum& album);
-  CFileItem(std::string_view path, const CAlbum& album);
-  CFileItem(std::string_view path, const CArtist& artist);
-  explicit CFileItem(const CGenre& genre);
-  explicit CFileItem(const MUSIC_INFO::CMusicInfoTag& music);
   explicit CFileItem(const CVideoInfoTag& movie);
   //! \brief An item filled in from the tag like CFileItem(tag), that refers to path instead
   CFileItem(std::string_view path, const CVideoInfoTag& tag);
-  explicit CFileItem(const std::shared_ptr<PVR::CPVREpgInfoTag>& tag);
-  explicit CFileItem(const std::shared_ptr<PVR::CPVREpgSearchFilter>& filter);
-  explicit CFileItem(const std::shared_ptr<PVR::CPVRChannelGroupMember>& channelGroupMember);
-  explicit CFileItem(const std::shared_ptr<PVR::CPVRRecording>& record);
-  explicit CFileItem(const std::shared_ptr<PVR::CPVRTimerInfoTag>& timer);
-  CFileItem(std::string_view path, const std::shared_ptr<PVR::CPVRTimerInfoTag>& timer);
-  explicit CFileItem(const std::string_view path,
-                     const std::shared_ptr<PVR::CPVRProvider>& provider);
   explicit CFileItem(const CMediaSource& share);
   explicit CFileItem(const std::shared_ptr<const ADDON::IAddon>& addonInfo);
   CFileItem(std::string_view path, const std::shared_ptr<const ADDON::IAddon>& addonInfo);
@@ -158,15 +117,18 @@ public:
     anything with a picture info tag, so that may include eg. folders.
    \return true if item is picture, false otherwise.
    */
-  bool IsPicture() const;
 
   /*!
    \brief Check whether an item is 'deleted' (for example, a trashed pvr recording).
    \return true if item is 'deleted', false otherwise.
    */
   bool IsDeleted() const;
+  bool IsPicture() const;
+  bool IsAudio() const;
+  bool IsLiveTV() const;
+  bool IsInProgressPVRRecording() const;
+  bool IsUsablePVRRecording() const;
 
-  bool IsGame() const;
   bool IsLibraryFolder() const;
   bool IsStrm() const;
   bool IsPythonScript() const;
@@ -193,15 +155,6 @@ public:
   bool IsStack() const;
   bool IsFavourite() const;
   bool IsMultiPath() const;
-  bool IsEPG() const;
-  bool IsPVRChannel() const;
-  bool IsPVRChannelGroup() const;
-  bool IsPVRRecording() const;
-  bool IsUsablePVRRecording() const;
-  bool IsDeletedPVRRecording() const;
-  bool IsInProgressPVRRecording() const;
-  bool IsPVRTimer() const;
-  bool IsPVRProvider() const;
   bool IsType(const char *ext) const;
   bool IsVirtualDirectoryRoot() const;
   bool IsReadOnly() const;
@@ -210,8 +163,6 @@ public:
   bool IsParentFolder() const;
   bool IsFileFolder(FileFolderType types = FileFolderType::MASK_ALL) const;
   bool IsRemovable() const;
-  bool IsPVR() const;
-  bool IsLiveTV() const;
   bool IsRSS() const;
   bool IsAndroidApp() const;
 
@@ -250,65 +201,11 @@ public:
   bool SortsOnBottom() const { return m_specialSort == SortSpecial::BOTTOM; }
   void SetSpecialSort(SortSpecial sort) { m_specialSort = sort; }
 
-  inline bool HasMusicInfoTag() const { return m_musicInfoTag != nullptr; }
-
-  MUSIC_INFO::CMusicInfoTag* GetMusicInfoTag();
-
-  inline const MUSIC_INFO::CMusicInfoTag* GetMusicInfoTag() const
-  {
-    return m_musicInfoTag;
-  }
-
   bool HasVideoInfoTag() const;
 
   CVideoInfoTag* GetVideoInfoTag();
 
   const CVideoInfoTag* GetVideoInfoTag() const;
-
-  inline bool HasEPGInfoTag() const { return m_epgInfoTag.get() != nullptr; }
-
-  inline std::shared_ptr<PVR::CPVREpgInfoTag> GetEPGInfoTag() const { return m_epgInfoTag; }
-
-  bool HasEPGSearchFilter() const { return m_epgSearchFilter != nullptr; }
-
-  inline std::shared_ptr<PVR::CPVREpgSearchFilter> GetEPGSearchFilter() const
-  {
-    return m_epgSearchFilter;
-  }
-
-  inline bool HasPVRChannelGroupMemberInfoTag() const
-  {
-    return m_pvrChannelGroupMemberInfoTag.get() != nullptr;
-  }
-
-  inline std::shared_ptr<PVR::CPVRChannelGroupMember> GetPVRChannelGroupMemberInfoTag() const
-  {
-    return m_pvrChannelGroupMemberInfoTag;
-  }
-
-  bool HasPVRChannelInfoTag() const;
-  std::shared_ptr<PVR::CPVRChannel> GetPVRChannelInfoTag() const;
-
-  inline bool HasPVRRecordingInfoTag() const { return m_pvrRecordingInfoTag != nullptr; }
-
-  inline std::shared_ptr<PVR::CPVRRecording> GetPVRRecordingInfoTag() const
-  {
-    return m_pvrRecordingInfoTag;
-  }
-
-  inline bool HasPVRTimerInfoTag() const { return m_pvrTimerInfoTag != nullptr; }
-
-  inline std::shared_ptr<PVR::CPVRTimerInfoTag> GetPVRTimerInfoTag() const
-  {
-    return m_pvrTimerInfoTag;
-  }
-
-  inline bool HasPVRProviderInfoTag() const { return m_pvrProviderInfoTag != nullptr; }
-
-  inline std::shared_ptr<PVR::CPVRProvider> GetPVRProviderInfoTag() const
-  {
-    return m_pvrProviderInfoTag;
-  }
 
   /*!
    \brief return the item to play. will be almost 'this', but can be different (e.g. "Play recording" from PVR EPG grid window)
@@ -370,26 +267,9 @@ public:
    */
   void SetEndOffset(const int64_t offset) { m_lEndOffset = offset; }
 
-  inline bool HasPictureInfoTag() const { return m_pictureInfoTag != nullptr; }
-
-  inline const CPictureInfoTag* GetPictureInfoTag() const
-  {
-    return m_pictureInfoTag;
-  }
-
   bool HasAddonInfo() const { return m_addonInfo != nullptr; }
   inline std::shared_ptr<const ADDON::IAddon> GetAddonInfo() const { return m_addonInfo; }
 
-  inline bool HasGameInfoTag() const { return m_gameInfoTag != nullptr; }
-
-  KODI::GAME::CGameInfoTag* GetGameInfoTag();
-
-  inline const KODI::GAME::CGameInfoTag* GetGameInfoTag() const
-  {
-    return m_gameInfoTag;
-  }
-
-  CPictureInfoTag* GetPictureInfoTag();
 
   /*! \brief Assemble the filename of a particular piece of local artwork for an item,
              and check for file existence.
@@ -425,8 +305,6 @@ public:
    */
   std::string GetBaseMoviePath(bool useFolderNames) const;
 
-  // Gets the user thumb, if it exists
-  std::string GetUserMusicThumb(bool alwaysCheckRemote = false, bool fallbackToFolder = false) const;
 
   /*! \brief Get the path where we expect local metadata to reside.
    For a folder, this is just the existing path (eg tvshow folder)
@@ -448,8 +326,6 @@ public:
    */
   std::string GetSubtitleAnchorPath() const;
 
-  bool LoadMusicTag();
-  bool LoadGameTag();
 
   /*! \brief Load detailed data for an item constructed with only a path and a folder flag
    Fills item's video info tag, sets item properties.
@@ -517,33 +393,12 @@ public:
 
   bool IsSamePath(const CFileItem *item) const;
 
-  bool IsAlbum() const;
 
   /*! \brief Sets details using the information from the CVideoInfoTag object
    Sets the videoinfotag and uses its information to set the label and path.
    \param video video details to use and set
    */
   void SetFromVideoInfoTag(const CVideoInfoTag &video);
-
-  /*! \brief Sets details using the information from the CMusicInfoTag object
-  Sets the musicinfotag and uses its information to set the label and path.
-  \param music music details to use and set
-  */
-  void SetFromMusicInfoTag(const MUSIC_INFO::CMusicInfoTag &music);
-
-  /*! \brief Sets details using the information from the CAlbum object
-   Sets the album in the music info tag and uses its information to set the
-   label and album-specific properties.
-   \param album album details to use and set
-   */
-  void SetFromAlbum(const CAlbum &album);
-  /*! \brief Sets details using the information from the CSong object
-   Sets the song in the music info tag and uses its information to set the
-   label, song-specific properties and artwork, and the path of an item that has none.
-   \param song song details to use and set
-   */
-  void SetFromSong(const CSong &song);
-
   /*!
   \brief Retrieve item's lock information, like lock code, lock mode, etc.
   \return The lock information
@@ -577,11 +432,6 @@ private:
    \return The resume point.
    */
   CBookmark GetResumePoint() const;
-
-  /*!
-   \brief Fill item's music tag from given epg tag.
-   */
-  void FillMusicInfoTag(const std::shared_ptr<const PVR::CPVREpgInfoTag>& tag);
 
   /*!
    \brief Return \p url, parsing \p path into it on first use. \p valid records whether \p url is
@@ -624,19 +474,9 @@ private:
   std::string m_mimetype;
   std::string m_extrainfo;
   bool m_doContentLookup{true};
-  MUSIC_INFO::CMusicInfoTag* m_musicInfoTag{nullptr};
   CVideoInfoTag* m_videoInfoTag{nullptr};
-  std::shared_ptr<PVR::CPVREpgInfoTag> m_epgInfoTag;
-  std::shared_ptr<PVR::CPVREpgSearchFilter> m_epgSearchFilter;
-  std::shared_ptr<PVR::CPVRRecording> m_pvrRecordingInfoTag;
-  std::shared_ptr<PVR::CPVRTimerInfoTag> m_pvrTimerInfoTag;
-  std::shared_ptr<PVR::CPVRChannelGroupMember> m_pvrChannelGroupMemberInfoTag;
-  std::shared_ptr<PVR::CPVRProvider> m_pvrProviderInfoTag;
-  CPictureInfoTag* m_pictureInfoTag{nullptr};
   std::shared_ptr<const ADDON::IAddon> m_addonInfo;
-  KODI::GAME::CGameInfoTag* m_gameInfoTag{nullptr};
   std::shared_ptr<const IEvent> m_eventLogEntry;
-  bool m_bIsAlbum{false};
   int64_t m_lStartOffset{0};
   int64_t m_lEndOffset{0};
 

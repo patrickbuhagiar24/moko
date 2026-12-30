@@ -8,27 +8,13 @@
 
 #include "FileItemHandler.h"
 
-#include "AudioLibrary.h"
 #include "FileItemList.h"
 #include "FileOperations.h"
-#include "PVREpgFields.h"
 #include "ServiceBroker.h"
 #include "Util.h"
 #include "VideoLibrary.h"
-#include "addons/kodi-dev-kit/include/kodi/c-api/addon-instance/pvr/pvr_epg.h" // EPG_TAG_INVALID_UID
 #include "filesystem/Directory.h"
 #include "imagefiles/ImageFileURL.h"
-#include "music/MusicThumbLoader.h"
-#include "music/tags/MusicInfoTag.h"
-#include "pictures/PictureInfoTag.h"
-#include "pvr/PVRManager.h"
-#include "pvr/channels/PVRChannel.h"
-#include "pvr/channels/PVRChannelGroupMember.h"
-#include "pvr/epg/EpgInfoTag.h"
-#include "pvr/recordings/PVRRecording.h"
-#include "pvr/recordings/PVRRecordings.h"
-#include "pvr/timers/PVRTimerInfoTag.h"
-#include "pvr/timers/PVRTimers.h"
 #include "utils/ArtTypes.h"
 #include "utils/Artwork.h"
 #include "utils/FileUtils.h"
@@ -45,7 +31,6 @@
 #include <memory>
 #include <string.h>
 
-using namespace MUSIC_INFO;
 using namespace JSONRPC;
 using namespace XFILE;
 
@@ -69,82 +54,6 @@ bool CFileItemHandler::GetField(const std::string& field,
       return true;
     }
 
-    if (item->HasPVRChannelInfoTag())
-    {
-      // Translate PVR.Details.Broadcast -> List.Item.Base format
-      if (field == "cast")
-      {
-        // string -> Video.Cast
-        result[field] = TranslateEpgCast(info[field].asString());
-        return true;
-      }
-      else if (field == "director" || field == "writer")
-      {
-        // string -> Array.String
-        result[field] = StringUtils::Split(info[field].asString(), EPG_STRING_TOKEN_SEPARATOR);
-        return true;
-      }
-      else if (field == "isrecording")
-      {
-        result[field] = CServiceBroker::GetPVRManager().Timers()->IsRecordingOnChannel(
-            *item->GetPVRChannelInfoTag());
-        return true;
-      }
-      else if (field == "broadcastnow" || field == "broadcastnext")
-      {
-        // Both slots are PVR.Details.Broadcast, whose label and field set only the handler supplies
-        const std::shared_ptr<const PVR::CPVRChannel> channel{item->GetPVRChannelInfoTag()};
-        const std::shared_ptr<PVR::CPVREpgInfoTag> tag{
-            field == "broadcastnow" ? channel->GetEPGNow() : channel->GetEPGNext()};
-        if (tag)
-        {
-          HandleFileItem("broadcastid", false, field.c_str(), std::make_shared<CFileItem>(tag),
-                         CVariant{CVariant::VariantTypeObject}, BroadcastFields(), result, false);
-        }
-        return true;
-      }
-    }
-
-    if (item->HasEPGInfoTag())
-    {
-      if (field == "hastimer")
-      {
-        const std::shared_ptr<PVR::CPVRTimerInfoTag> timer =
-            CServiceBroker::GetPVRManager().Timers()->GetTimerForEpgTag(item->GetEPGInfoTag());
-        result[field] = (timer != nullptr);
-        return true;
-      }
-      else if (field == "hasreminder")
-      {
-        const std::shared_ptr<PVR::CPVRTimerInfoTag> timer =
-            CServiceBroker::GetPVRManager().Timers()->GetTimerForEpgTag(item->GetEPGInfoTag());
-        result[field] = (timer && timer->IsReminder());
-        return true;
-      }
-      else if (field == "hastimerrule")
-      {
-        const std::shared_ptr<PVR::CPVRTimerInfoTag> timer =
-            CServiceBroker::GetPVRManager().Timers()->GetTimerForEpgTag(item->GetEPGInfoTag());
-        result[field] = (timer && timer->HasParent());
-        return true;
-      }
-      else if (field == "hasrecording")
-      {
-        const std::shared_ptr<PVR::CPVRRecording> recording =
-            CServiceBroker::GetPVRManager().Recordings()->GetRecordingForEpgTag(
-                item->GetEPGInfoTag());
-        result[field] = (recording != nullptr);
-        return true;
-      }
-      else if (field == "recording")
-      {
-        const std::shared_ptr<PVR::CPVRRecording> recording =
-            CServiceBroker::GetPVRManager().Recordings()->GetRecordingForEpgTag(
-                item->GetEPGInfoTag());
-        result[field] = recording ? recording->m_strFileNameAndPath : "";
-        return true;
-      }
-    }
   }
 
   // check for serialized values
@@ -157,25 +66,6 @@ bool CFileItemHandler::GetField(const std::string& field,
   // check if the field requires special handling
   if (item)
   {
-    if (item->IsAlbum())
-    {
-      if (field == "albumlabel")
-      {
-        result[field] = item->GetProperty("album_label");
-        return true;
-      }
-      if (item->HasProperty("album_" + field + "_array"))
-      {
-        result[field] = item->GetProperty("album_" + field + "_array");
-        return true;
-      }
-      if (item->HasProperty("album_" + field))
-      {
-        result[field] = item->GetProperty("album_" + field);
-        return true;
-      }
-    }
-
     if (item->HasProperty("artist_" + field + "_array"))
     {
       result[field] = item->GetProperty("artist_" + field + "_array");
@@ -191,8 +81,7 @@ bool CFileItemHandler::GetField(const std::string& field,
     {
       if (thumbLoader && !item->GetProperty(KODI::ITEM::PROPERTY::LIBRARY_ART_FILLED).asBoolean() &&
           !fetchedArt &&
-          ((item->HasVideoInfoTag() && item->GetVideoInfoTag()->m_iDbId > -1) ||
-           (item->HasMusicInfoTag() && item->GetMusicInfoTag()->GetDatabaseId() > -1)))
+          ((item->HasVideoInfoTag() && item->GetVideoInfoTag()->m_iDbId > -1)))
       {
         thumbLoader->FillLibraryArt(*item);
         fetchedArt = true;
@@ -213,12 +102,12 @@ bool CFileItemHandler::GetField(const std::string& field,
     if (field == "thumbnail")
     {
       if (thumbLoader != NULL && !item->HasArt(KODI::ART::TYPE::THUMB) && !fetchedArt &&
-        ((item->HasVideoInfoTag() && item->GetVideoInfoTag()->m_iDbId > -1) || (item->HasMusicInfoTag() && item->GetMusicInfoTag()->GetDatabaseId() > -1)))
+        ((item->HasVideoInfoTag() && item->GetVideoInfoTag()->m_iDbId > -1)))
       {
         thumbLoader->FillLibraryArt(*item);
         fetchedArt = true;
       }
-      else if (item->HasPictureInfoTag() && !item->HasArt(KODI::ART::TYPE::THUMB))
+      else if (item->IsPicture() && !item->HasArt(KODI::ART::TYPE::THUMB))
         item->SetArt(KODI::ART::TYPE::THUMB, IMAGE_FILES::URLFromFile(item->GetPath()));
 
       if (item->HasArt(KODI::ART::TYPE::THUMB))
@@ -232,7 +121,7 @@ bool CFileItemHandler::GetField(const std::string& field,
     if (field == "fanart")
     {
       if (thumbLoader != NULL && !item->HasArt(KODI::ART::TYPE::FANART) && !fetchedArt &&
-        ((item->HasVideoInfoTag() && item->GetVideoInfoTag()->m_iDbId > -1) || (item->HasMusicInfoTag() && item->GetMusicInfoTag()->GetDatabaseId() > -1)))
+        ((item->HasVideoInfoTag() && item->GetVideoInfoTag()->m_iDbId > -1)))
       {
         thumbLoader->FillLibraryArt(*item);
         fetchedArt = true;
@@ -317,8 +206,6 @@ void CFileItemHandler::HandleFileItemList(const char *ID, bool allowFile, const 
   {
     if (items.Get(start)->HasVideoInfoTag())
       thumbLoader = new CVideoThumbLoader();
-    else if (items.Get(start)->HasMusicInfoTag())
-      thumbLoader = new CMusicThumbLoader();
 
     if (thumbLoader != NULL)
       thumbLoader->OnLoaderStart();
@@ -385,10 +272,6 @@ void CFileItemHandler::HandleFileItem(const char* ID,
         {
           object["file"] = item->GetVideoInfoTag()->GetPath().c_str();
         }
-        if (item->HasMusicInfoTag() && !item->GetMusicInfoTag()->GetURL().empty())
-          object["file"] = item->GetMusicInfoTag()->GetURL().c_str();
-        if (item->HasPVRTimerInfoTag() && !item->GetPVRTimerInfoTag()->Path().empty())
-          object["file"] = item->GetPVRTimerInfoTag()->Path().c_str();
 
         if (!object.isMember("file"))
           object["file"] = item->GetDynPath().c_str();
@@ -412,51 +295,16 @@ void CFileItemHandler::HandleFileItem(const char* ID,
 
     if (ID)
     {
-      if (item->HasPVRChannelInfoTag() && item->GetPVRChannelInfoTag()->ChannelID() > 0)
-         object[ID] = item->GetPVRChannelInfoTag()->ChannelID();
-      else if (item->HasEPGInfoTag() && item->GetEPGInfoTag()->DatabaseID() > 0)
-        object[ID] = item->GetEPGInfoTag()->DatabaseID();
-      else if (item->HasPVRRecordingInfoTag() && item->GetPVRRecordingInfoTag()->RecordingID() > 0)
-        object[ID] = item->GetPVRRecordingInfoTag()->RecordingID();
-      else if (item->HasPVRTimerInfoTag() && item->GetPVRTimerInfoTag()->TimerID() > 0)
-        object[ID] = item->GetPVRTimerInfoTag()->TimerID();
-      else if (item->HasMusicInfoTag() && item->GetMusicInfoTag()->GetDatabaseId() > 0)
-        object[ID] = item->GetMusicInfoTag()->GetDatabaseId();
-      else if (item->HasVideoInfoTag() && item->GetVideoInfoTag()->m_iDbId > 0)
+      if (item->HasVideoInfoTag() && item->GetVideoInfoTag()->m_iDbId > 0)
         object[ID] = item->GetVideoInfoTag()->m_iDbId;
 
       if (StringUtils::CompareNoCase(ID, "id") == 0)
       {
-        if (item->HasPVRChannelInfoTag())
-          object["type"] = "channel";
-        else if (item->HasPVRRecordingInfoTag())
-          object["type"] = "recording";
-        else if (item->HasMusicInfoTag())
-        {
-          std::string type = item->GetMusicInfoTag()->GetType();
-          if (type == KODI::MEDIA::NameOf(KODI::MEDIA::TYPE::ALBUM) || type == KODI::MEDIA::NameOf(KODI::MEDIA::TYPE::SONG) || type == KODI::MEDIA::NameOf(KODI::MEDIA::TYPE::ARTIST))
-            object["type"] = type;
-          else if (!item->IsFolder())
-            object["type"] = KODI::MEDIA::NameOf(KODI::MEDIA::TYPE::SONG);
-        }
-        else if (item->HasVideoInfoTag() && !item->GetVideoInfoTag()->m_type.empty())
+        if (item->HasVideoInfoTag() && !item->GetVideoInfoTag()->m_type.empty())
         {
           std::string type = item->GetVideoInfoTag()->m_type;
           if (type == KODI::MEDIA::NameOf(KODI::MEDIA::TYPE::MOVIE) || type == KODI::MEDIA::NameOf(KODI::MEDIA::TYPE::TV_SHOW) || type == KODI::MEDIA::NameOf(KODI::MEDIA::TYPE::EPISODE) || type == KODI::MEDIA::NameOf(KODI::MEDIA::TYPE::MUSIC_VIDEO))
             object["type"] = type;
-        }
-        else if (item->HasPictureInfoTag())
-          object["type"] = "picture";
-
-        if (!object.isMember("type"))
-          object["type"] = "unknown";
-
-        if (fields.contains("filetype"))
-        {
-          if (item->IsFolder())
-            object["filetype"] = "directory";
-          else
-            object["filetype"] = "file";
         }
       }
     }
@@ -466,8 +314,6 @@ void CFileItemHandler::HandleFileItem(const char* ID,
     {
       if (item->HasVideoInfoTag())
         thumbLoader = new CVideoThumbLoader();
-      else if (item->HasMusicInfoTag())
-        thumbLoader = new CMusicThumbLoader();
 
       if (thumbLoader != NULL)
       {
@@ -476,22 +322,8 @@ void CFileItemHandler::HandleFileItem(const char* ID,
       }
     }
 
-    if (item->HasPVRChannelInfoTag())
-      FillDetails(item->GetPVRChannelInfoTag().get(), item, fields, object, thumbLoader);
-    if (item->HasPVRChannelGroupMemberInfoTag())
-      FillDetails(item->GetPVRChannelGroupMemberInfoTag().get(), item, fields, object, thumbLoader);
-    if (item->HasEPGInfoTag())
-      FillDetails(item->GetEPGInfoTag().get(), item, fields, object, thumbLoader);
-    if (item->HasPVRRecordingInfoTag())
-      FillDetails(item->GetPVRRecordingInfoTag().get(), item, fields, object, thumbLoader);
-    if (item->HasPVRTimerInfoTag())
-      FillDetails(item->GetPVRTimerInfoTag().get(), item, fields, object, thumbLoader);
     if (item->HasVideoInfoTag())
       FillDetails(item->GetVideoInfoTag(), item, fields, object, thumbLoader);
-    if (item->HasMusicInfoTag())
-      FillDetails(item->GetMusicInfoTag(), item, fields, object, thumbLoader);
-    if (item->HasPictureInfoTag())
-      FillDetails(item->GetPictureInfoTag(), item, fields, object, thumbLoader);
 
     FillDetails(item.get(), item, fields, object, thumbLoader);
 
@@ -514,7 +346,6 @@ void CFileItemHandler::HandleFileItem(const char* ID,
 
 bool CFileItemHandler::FillFileItemList(const CVariant &parameterObject, CFileItemList &list)
 {
-  CAudioLibrary::FillFileItemList(parameterObject, list);
   CVideoLibrary::FillFileItemList(parameterObject, list);
   CFileOperations::FillFileItemList(parameterObject, list);
 
@@ -526,7 +357,7 @@ bool CFileItemHandler::FillFileItemList(const CVariant &parameterObject, CFileIt
     for (int index = 0; index < list.Size(); index++)
     {
       if (list[index]->GetDynPath() == file ||
-          list[index]->GetMusicInfoTag()->GetURL() == file || list[index]->GetVideoInfoTag()->GetPath() == file)
+          list[index]->GetVideoInfoTag()->GetPath() == file)
       {
         added = true;
         break;
@@ -536,12 +367,6 @@ bool CFileItemHandler::FillFileItemList(const CVariant &parameterObject, CFileIt
     if (!added)
     {
       CFileItemPtr item = std::make_shared<CFileItem>(file, false);
-      if (item->IsPicture())
-      {
-        CPictureInfoTag picture;
-        picture.Load(item->GetPath());
-        *item->GetPictureInfoTag() = picture;
-      }
       if (item->GetLabel().empty())
       {
         item->SetLabel(CUtil::GetTitleFromPath(file, false));

@@ -4,13 +4,9 @@
 set(HEADERS
   AudioDecoder.h
   AudioEncoder.h
-  Game.h
-  ImageDecoder.h
   Inputstream.h
-  PVR.h
   Peripheral.h
   Screensaver.h
-  ShaderPreset.h
   VFS.h
   VideoCodec.h
   Visualization.h

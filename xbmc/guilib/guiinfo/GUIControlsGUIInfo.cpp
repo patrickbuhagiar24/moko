@@ -9,6 +9,7 @@
 #include "guilib/guiinfo/GUIControlsGUIInfo.h"
 
 #include "FileItem.h"
+#include "FileItemList.h"
 #include "ServiceBroker.h"
 #include "URL.h"
 #include "dialogs/GUIDialogKeyboardGeneric.h"
@@ -22,9 +23,6 @@
 #include "guilib/guiinfo/GUIInfo.h"
 #include "guilib/guiinfo/GUIInfoHelper.h"
 #include "guilib/guiinfo/GUIInfoLabels.h"
-#include "music/dialogs/GUIDialogMusicInfo.h"
-#include "music/dialogs/GUIDialogSongInfo.h"
-#include "music/tags/MusicInfoTag.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/Settings.h"
@@ -222,8 +220,6 @@ bool CGUIControlsGUIInfo::GetLabel(std::string& value,
           else if (info.GetInfo() == CONTAINER_TOTALUNWATCHED && i->HasVideoInfoTag() &&
                    i->GetVideoInfoTag()->GetPlayCount() == 0)
             count += 1;
-          else if (info.GetInfo() == CONTAINER_TOTALTIME && i->HasMusicInfoTag())
-            count += i->GetMusicInfoTag()->GetDuration();
           else if (info.GetInfo() == CONTAINER_TOTALTIME && i->HasVideoInfoTag())
             count += i->GetVideoInfoTag()->m_streamDetails.GetVideoDuration();
         }
@@ -552,11 +548,7 @@ bool CGUIControlsGUIInfo::GetBool(bool& value,
       CGUIWindow* window{GUIINFO::GetWindow(contextWindow)};
       if (window)
       {
-        if (window->GetID() == WINDOW_DIALOG_MUSIC_INFO)
-          content = static_cast<CGUIDialogMusicInfo*>(window)->GetContent();
-        else if (window->GetID() == WINDOW_DIALOG_SONG_INFO)
-          content = static_cast<CGUIDialogSongInfo*>(window)->GetContent();
-        else if (window->GetID() == WINDOW_DIALOG_VIDEO_INFO)
+        if (window->GetID() == WINDOW_DIALOG_VIDEO_INFO)
           content = static_cast<CGUIDialogVideoInfo*>(window)->CurrentDirectory().GetContent();
       }
       if (content.empty())

@@ -109,12 +109,11 @@ bool CFileUtils::RenameFile(const std::string &strFile)
 namespace
 {
 //! The paths remote clients may always access, by prefix
-constexpr std::array<std::string_view, 10> ALWAYS_ALLOWED_PREFIXES{
+constexpr std::array<std::string_view, 9> ALWAYS_ALLOWED_PREFIXES{
     "virtualpath://upnproot/",
     "sources://video/",
     KODI::MEDIA::LIBRARY_PATH::VIDEO,
     KODI::MEDIA::LIBRARY_PATH::VIDEO_FLAT,
-    KODI::MEDIA::LIBRARY_PATH::MUSIC,
     KODI::ADDONS::SOURCES,
     "special://skin",
     "special://profile/addon_data",
@@ -141,7 +140,7 @@ bool CFileUtils::RemoteAccessAllowed(const std::string &strPath)
                           { return StringUtils::StartsWithNoCase(folderPath, prefix); }))
     return true;
 
-  if (URIUtils::IsMusicDb(realPath) || URIUtils::IsVideoDb(realPath) ||
+  if (URIUtils::IsVideoDb(realPath) ||
       CUtil::IsInPlaylistsFolder(realPath, MediaSection::MUSIC) ||
       CUtil::IsInPlaylistsFolder(realPath, MediaSection::VIDEO) ||
       CScreenShot::IsScreenshotPath(realPath))

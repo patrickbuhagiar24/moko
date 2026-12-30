@@ -15,12 +15,10 @@
 #include "addons/AddonEvents.h"
 #include "addons/AddonManager.h"
 #include "dialogs/GUIDialogYesNo.h"
-#include "games/GameServices.h"
-#include "games/addons/GameClient.h"
-#include "games/addons/input/GameClientInput.h"
 #include "games/controllers/Controller.h"
 #include "games/controllers/ControllerIDs.h"
 #include "games/controllers/ControllerLayout.h"
+#include "games/controllers/ControllerManager.h"
 #include "games/controllers/guicontrols/GUIControllerButton.h"
 #include "games/controllers/guicontrols/GUIGameController.h"
 #include "games/controllers/types/ControllerTree.h"
@@ -41,12 +39,8 @@ using namespace GAME;
 
 CGUIControllerList::CGUIControllerList(CGUIWindow* window,
                                        IFeatureList* featureList,
-                                       GameClientPtr gameClient,
                                        std::string controllerId)
-  : m_guiWindow(window),
-    m_featureList(featureList),
-    m_gameClient(std::move(gameClient)),
-    m_controllerId(std::move(controllerId))
+  : m_guiWindow(window), m_featureList(featureList), m_controllerId(std::move(controllerId))
 {
   assert(m_featureList != nullptr);
 }
@@ -182,7 +176,7 @@ void CGUIControllerList::ResetController(void)
 bool CGUIControllerList::RefreshControllers(void)
 {
   // Get current controllers
-  CGameServices& gameServices = CServiceBroker::GetGameServices();
+  CControllerManager& gameServices = CServiceBroker::GetGameControllerManager();
   ControllerVector newControllers = gameServices.GetControllers();
 
   // Filter by specified controller ID
@@ -194,19 +188,6 @@ bool CGUIControllerList::RefreshControllers(void)
                          newControllers.end());
   }
   // Filter by current game add-on
-  else if (m_gameClient)
-  {
-    const CControllerTree& controllers = m_gameClient->Input().GetDefaultControllerTree();
-
-    auto ControllerNotAccepted = [&controllers](const ControllerPtr& controller)
-    { return !controllers.IsControllerAccepted(controller->ID()); };
-
-    if (!std::ranges::all_of(newControllers, ControllerNotAccepted))
-      newControllers.erase(
-          std::remove_if(newControllers.begin(), newControllers.end(), ControllerNotAccepted),
-          newControllers.end());
-  }
-
   if (newControllers.empty())
     newControllers.emplace_back(gameServices.GetDefaultController());
 

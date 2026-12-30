@@ -29,7 +29,6 @@
 #include <Platinum/Source/Devices/MediaServer/PltSyncMediaBrowser.h>
 #include <Platinum/Source/Platinum/Platinum.h>
 
-using namespace MUSIC_INFO;
 using namespace XFILE;
 using namespace UPNP;
 

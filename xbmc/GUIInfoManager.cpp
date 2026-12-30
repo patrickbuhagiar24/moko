@@ -16,7 +16,6 @@
 #include "application/ApplicationPlayer.h"
 #include "cores/DataCacheCore.h"
 #include "filesystem/File.h"
-#include "games/tags/GameInfoTag.h"
 #include "guilib/guiinfo/GUIInfo.h"
 #include "guilib/guiinfo/GUIInfoHelper.h"
 #include "guilib/guiinfo/GUIInfoLabels.h"
@@ -1482,22 +1481,6 @@ constexpr std::array<InfoMap, 10> weather = {{
 ///     @return **True** if the profile login screen is enabled.
 ///     <p>
 ///   }
-///   \table_row3{   <b>`System.HasPVR`</b>,
-///                  \anchor System_HasPVR
-///                  _boolean_,
-///     @return **True** if PVR is supported from Kodi.
-///     @note normally always true
-///
-///   }
-///   \table_row3{   <b>`System.HasPVRAddon`</b>,
-///                  \anchor System_HasPVRAddon
-///                  _boolean_,
-///     @return **True** if at least one pvr client addon is installed and enabled.
-///     @param id - addon id of the PVR addon
-///     <p><hr>
-///     @skinning_v17 **[New Boolean Condition]** \link System_HasPVRAddon
-///     `System.HasPVRAddon`\endlink <p>
-///   }
 ///   \table_row3{   <b>`System.HasCMS`</b>,
 ///                  \anchor System_HasCMS
 ///                  _boolean_,
@@ -2136,12 +2119,10 @@ constexpr std::array<InfoMap, 77> system_labels = {{
     {"isinhibit",               SYSTEM_IDLE_SHUTDOWN_INHIBITED}, //! @deprecated, replaced by "idleshutdowninhibited"
     {"idleshutdowninhibited",   SYSTEM_IDLE_SHUTDOWN_INHIBITED},
     {"hasshutdown",             SYSTEM_HAS_SHUTDOWN},
-    {"haspvr",                  SYSTEM_HAS_PVR},
     {"startupwindow",           SYSTEM_STARTUP_WINDOW},
     {"stereoscopicmode",        SYSTEM_STEREOSCOPIC_MODE},
     {"hascms",                  SYSTEM_HAS_CMS},
     {"privacypolicy",           SYSTEM_PRIVACY_POLICY},
-    {"haspvraddon",             SYSTEM_HAS_PVR_ADDON},
     {"addonupdatecount",        SYSTEM_ADDON_UPDATE_COUNT},
     {"supportscpuusage",        SYSTEM_SUPPORTS_CPU_USAGE},
     {"supportedhdrtypes",       SYSTEM_SUPPORTED_HDR_TYPES},
@@ -3082,54 +3063,6 @@ constexpr std::array<InfoMap, 7> musicpartymode = {{
 ///
 /// -----------------------------------------------------------------------------
 // clang-format off
-constexpr std::array<InfoMap, 46> musicplayer = {{
-    {"title",               MUSICPLAYER_TITLE},
-    {"album",               MUSICPLAYER_ALBUM},
-    {"artist",              MUSICPLAYER_ARTIST},
-    {"albumartist",         MUSICPLAYER_ALBUM_ARTIST},
-    {"year",                MUSICPLAYER_YEAR},
-    {"genre",               MUSICPLAYER_GENRE},
-    {"duration",            MUSICPLAYER_DURATION},
-    {"tracknumber",         MUSICPLAYER_TRACK_NUMBER},
-    {"cover",               MUSICPLAYER_COVER},
-    {"bitrate",             MUSICPLAYER_BITRATE},
-    {"playlistlength",      MUSICPLAYER_PLAYLISTLEN},
-    {"playlistposition",    MUSICPLAYER_PLAYLISTPOS},
-    {"channels",            MUSICPLAYER_CHANNELS},
-    {"bitspersample",       MUSICPLAYER_BITSPERSAMPLE},
-    {"samplerate",          MUSICPLAYER_SAMPLERATE},
-    {"codec",               MUSICPLAYER_CODEC},
-    {"discnumber",          MUSICPLAYER_DISC_NUMBER},
-    {"disctitle",           MUSICPLAYER_DISC_TITLE},
-    {"rating",              MUSICPLAYER_RATING},
-    {"ratingandvotes",      MUSICPLAYER_RATING_AND_VOTES},
-    {"userrating",          MUSICPLAYER_USER_RATING},
-    {"votes",               MUSICPLAYER_VOTES},
-    {"comment",             MUSICPLAYER_COMMENT},
-    {"mood",                MUSICPLAYER_MOOD},
-    {"contributors",        MUSICPLAYER_CONTRIBUTORS},
-    {"contributorandrole",  MUSICPLAYER_CONTRIBUTOR_AND_ROLE},
-    {"lyrics",              MUSICPLAYER_LYRICS},
-    {"playlistplaying",     MUSICPLAYER_PLAYLISTPLAYING},
-    {"exists",              MUSICPLAYER_EXISTS},
-    {"hasprevious",         MUSICPLAYER_HASPREVIOUS},
-    {"hasnext",             MUSICPLAYER_HASNEXT},
-    {"playcount",           MUSICPLAYER_PLAYCOUNT},
-    {"lastplayed",          MUSICPLAYER_LASTPLAYED},
-    {"channelname",         MUSICPLAYER_CHANNEL_NAME},
-    {"channellogo",         MUSICPLAYER_CHANNEL_LOGO},
-    {"channelnumberlabel",  MUSICPLAYER_CHANNEL_NUMBER},
-    {"channelgroup",        MUSICPLAYER_CHANNEL_GROUP},
-    {"dbid",                MUSICPLAYER_DBID},
-    {"property",            MUSICPLAYER_PROPERTY},
-    {"releasedate",         MUSICPLAYER_RELEASEDATE},
-    {"originaldate",        MUSICPLAYER_ORIGINALDATE},
-    {"bpm",                 MUSICPLAYER_BPM},
-    {"ismultidisc",         MUSICPLAYER_ISMULTIDISC},
-    {"totaldiscs",          MUSICPLAYER_TOTALDISCS},
-    {"station",             MUSICPLAYER_STATIONNAME},
-    {"mediaproviders",      MUSICPLAYER_MEDIAPROVIDERS},
-}};
 // clang-format on
 
 /// \page modules__infolabels_boolean_conditions
@@ -4810,44 +4743,6 @@ constexpr std::array<InfoMap, 94> videoplayer = {{
 /// \table_end
 ///
 /// -----------------------------------------------------------------------------
-// clang-format off
-constexpr std::array<InfoMap, 33> retroplayer = {{
-    {"title", RETROPLAYER_TITLE},
-    {"platform", RETROPLAYER_PLATFORM},
-    {"genres", RETROPLAYER_GENRES},
-    {"publisher", RETROPLAYER_PUBLISHER},
-    {"developer", RETROPLAYER_DEVELOPER},
-    {"overview", RETROPLAYER_OVERVIEW},
-    {"gameclient", RETROPLAYER_GAME_CLIENT},
-    {"gameclientname", RETROPLAYER_GAME_CLIENT_NAME},
-    {"gameclientplatforms", RETROPLAYER_GAME_CLIENT_PLATFORMS},
-    {"richpresence", RETROPLAYER_RICH_PRESENCE},
-    {"achievementsloggedin", RETROPLAYER_ACHIEVEMENTS_LOGGED_IN},
-    {"hascheats", RETROPLAYER_HAS_CHEATS},
-    {"supportscheats", RETROPLAYER_SUPPORTS_CHEATS},
-    {"supportssavestates", RETROPLAYER_SUPPORTS_SAVESTATES},
-    {"achievementsprogress", RETROPLAYER_ACHIEVEMENTS_PROGRESS},
-    {"achievementschallengetitle", RETROPLAYER_ACHIEVEMENTS_CHALLENGE_TITLE},
-    {"achievementschallengebadge", RETROPLAYER_ACHIEVEMENTS_CHALLENGE_BADGE},
-    {"leaderboardtracker", RETROPLAYER_LEADERBOARD_TRACKER},
-    {"leaderboardtrackertitle", RETROPLAYER_LEADERBOARD_TRACKER_TITLE},
-    {"achievementsindicatortitle", RETROPLAYER_ACHIEVEMENTS_INDICATOR_TITLE},
-    {"achievementsindicatorbadge", RETROPLAYER_ACHIEVEMENTS_INDICATOR_BADGE},
-    {"achievementsindicatorprogress", RETROPLAYER_ACHIEVEMENTS_INDICATOR_PROGRESS},
-    {"achievementsindicatorpercent", RETROPLAYER_ACHIEVEMENTS_INDICATOR_PERCENT},
-    {"achievementshardcore", RETROPLAYER_ACHIEVEMENTS_HARDCORE},
-    {"supportseject", RETROPLAYER_SUPPORTS_EJECT},
-    {"discejected", RETROPLAYER_DISC_EJECTED},
-    {"disclabel", RETROPLAYER_DISC_LABEL},
-    {"emptytray", RETROPLAYER_EMPTY_TRAY},
-    {"hasbezel", RETROPLAYER_HAS_BEZEL},
-    {"bezelenabled", RETROPLAYER_BEZEL_ENABLED},
-    {"videofilter", RETROPLAYER_VIDEO_FILTER},
-    {"stretchmode", RETROPLAYER_STRETCH_MODE},
-    {"videorotation", RETROPLAYER_VIDEO_ROTATION},
-}};
-// clang-format on
-
 /// \page modules__infolabels_boolean_conditions
 /// \subsection modules__infolabels_boolean_conditions_Container Container
 /// \table_start
@@ -11724,35 +11619,6 @@ int CGUIInfoManager::TranslateSingleString(const std::string& strCondition, bool
         return AddMultiInfo(CGUIInfo(LIBRARY_HAS_NODE, prop.param(), 0));
       }
     }
-    else if (cat.Name() == "musicplayer")
-    {
-      for (const auto& player_time : player_times) //! @todo remove these, they're repeats
-      {
-        if (prop.Name() == player_time.str)
-          return AddMultiInfo(CGUIInfo(player_time.val, TranslateTimeFormat(prop.param())));
-      }
-      if (prop.Name() == "content" && prop.num_params())
-      {
-        return AddMultiInfo(CGUIInfo(MUSICPLAYER_CONTENT, prop.param(), 0));
-      }
-      else if (prop.Name() == "genre" && prop.num_params() > 0)
-      {
-        return AddMultiInfo(CGUIInfo(MUSICPLAYER_GENRE, TranslateListSeparator(prop.param()), 0));
-      }
-      else if (prop.Name() == "property")
-      {
-        if (StringUtils::EqualsNoCase(prop.param(), "fanart_image"))
-          return AddMultiInfo(CGUIInfo(PLAYER_ITEM_ART, ART::TYPE::FANART));
-
-        return AddMultiInfo(CGUIInfo(MUSICPLAYER_PROPERTY, prop.param()));
-      }
-      else if (prop.Name() == "channels" && prop.num_params() == 1)
-      {
-        return AddMultiInfo(CGUIInfo(MUSICPLAYER_CHANNELS, prop.param()));
-      }
-
-      return TranslateMusicPlayerString(prop.Name());
-    }
     else if (cat.Name() == "videoplayer")
     {
       if (prop.Name() !=
@@ -11817,33 +11683,6 @@ int CGUIInfoManager::TranslateSingleString(const std::string& strCondition, bool
         return AddMultiInfo(CGUIInfo(VIDEOPLAYER_AUDIO_CHANNELS, prop.param(), 0));
 
       return TranslateVideoPlayerString(prop.Name());
-    }
-    else if (cat.Name() == "retroplayer")
-    {
-      for (const auto& i : retroplayer)
-      {
-        if (prop.Name() != i.str)
-          continue;
-
-        // Several achievements can be attempted at once, so these can name one
-        // by its place
-        if (prop.num_params() == 1 && (i.val == RETROPLAYER_ACHIEVEMENTS_CHALLENGE_TITLE ||
-                                       i.val == RETROPLAYER_ACHIEVEMENTS_CHALLENGE_BADGE))
-        {
-          const std::string& param = prop.param(0);
-          uint32_t place = 0;
-          const auto [end, error] =
-              std::from_chars(param.data(), param.data() + param.size(), place);
-          // CGUIInfo keeps flags in the top 8 bits of its data
-          if (error != std::errc{} || end != param.data() + param.size() || place == 0 ||
-              place >= (1u << 24))
-            return 0;
-
-          return AddMultiInfo(CGUIInfo(i.val, place));
-        }
-
-        return i.val;
-      }
     }
     else if (cat.Name() == "slideshow")
     {
@@ -12064,21 +11903,6 @@ int CGUIInfoManager::TranslateSingleString(const std::string& strCondition, bool
       else if (platform == "webos")
         return SYSTEM_PLATFORM_WEBOS;
     }
-    if (info[0].Name() == "musicplayer")
-    { //! @todo these two don't allow duration(foo) and also don't allow more than this number of levels...
-      if (info[1].Name() == "position")
-      {
-        int position = atoi(info[1].param().c_str());
-        int value = TranslateMusicPlayerString(info[2].Name()); // musicplayer.position(foo).bar
-        return AddMultiInfo(CGUIInfo(value, 2, position)); // 2 => absolute (0 used for not set)
-      }
-      else if (info[1].Name() == "offset")
-      {
-        int position = atoi(info[1].param().c_str());
-        int value = TranslateMusicPlayerString(info[2].Name()); // musicplayer.offset(foo).bar
-        return AddMultiInfo(CGUIInfo(value, 1, position)); // 1 => relative
-      }
-    }
     else if (info[0].Name() == "videoplayer")
     { //! @todo these two don't allow duration(foo) and also don't allow more than this number of levels...
       if (info[1].Name() == "position")
@@ -12220,16 +12044,6 @@ int CGUIInfoManager::TranslateListItem(const Property& cat,
     return AddMultiInfo(CGUIInfo(ret, id, offset, flags, data3, data4));
   }
 
-  return 0;
-}
-
-int CGUIInfoManager::TranslateMusicPlayerString(std::string_view info) const
-{
-  for (const auto& i : musicplayer)
-  {
-    if (info == i.str)
-      return i.val;
-  }
   return 0;
 }
 
@@ -13051,35 +12865,10 @@ void CGUIInfoManager::SetCurrentVideoTag(const CVideoInfoTag& tag)
       ANNOUNCEMENT::InfoEvent{ANNOUNCEMENT::EVENT::INFO::Changed{}});
 }
 
-void CGUIInfoManager::SetCurrentSongTag(const MUSIC_INFO::CMusicInfoTag& tag)
-{
-  m_currentFile->SetFromMusicInfoTag(tag);
-  m_currentFile->SetStartOffset(0);
-
-  CServiceBroker::GetAnnouncementManager()->Announce(
-      ANNOUNCEMENT::InfoEvent{ANNOUNCEMENT::EVENT::INFO::Changed{}});
-}
-
-const MUSIC_INFO::CMusicInfoTag* CGUIInfoManager::GetCurrentSongTag() const
-{
-  if (m_currentFile->HasMusicInfoTag())
-    return m_currentFile->GetMusicInfoTag();
-
-  return nullptr;
-}
-
 const CVideoInfoTag* CGUIInfoManager::GetCurrentMovieTag() const
 {
   if (m_currentFile->HasVideoInfoTag())
     return m_currentFile->GetVideoInfoTag();
-
-  return nullptr;
-}
-
-const KODI::GAME::CGameInfoTag* CGUIInfoManager::GetCurrentGameTag() const
-{
-  if (m_currentFile->HasGameInfoTag())
-    return m_currentFile->GetGameInfoTag();
 
   return nullptr;
 }
@@ -13174,9 +12963,7 @@ void CGUIInfoManager::OnApplicationMessage(KODI::MESSAGING::ThreadMessage* pMsg)
       if (!item)
         return;
 
-      if (pMsg->param1 == 1 && item->HasMusicInfoTag()) // only grab music tag
-        SetCurrentSongTag(*item->GetMusicInfoTag());
-      else if (pMsg->param1 == 2 && item->HasVideoInfoTag()) // only grab video tag
+      if (pMsg->param1 == 2 && item->HasVideoInfoTag()) // only grab video tag
         SetCurrentVideoTag(*item->GetVideoInfoTag());
       else
         SetCurrentItem(*item);

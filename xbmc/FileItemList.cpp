@@ -13,10 +13,8 @@
 #include "URL.h"
 #include "filesystem/Directory.h"
 #include "filesystem/File.h"
-#include "filesystem/MusicDatabaseDirectory.h"
 #include "filesystem/StackDirectory.h"
 #include "filesystem/VideoDatabaseDirectory.h"
-#include "music/MusicFileItemClassify.h"
 #include "playlists/PlayListFileItemClassify.h"
 #include "settings/AdvancedSettings.h"
 #include "settings/Settings.h"
@@ -595,7 +593,7 @@ void CFileItemList::FilterCueItems()
   {
     if (!pItem->IsFolder())
     { // see if it's a .CUE sheet
-      if (MUSIC::IsCUESheet(*pItem))
+      if ((*pItem).GetURL().HasExtension(".cue"))
       {
         const auto cuesheet(std::make_shared<CCueDocument>());
         if (cuesheet->ParseFile(pItem->GetPath()))
@@ -624,7 +622,7 @@ void CFileItemList::FilterCueItems()
                 strMediaFile = pItem->GetPath();
                 URIUtils::RemoveExtension(strMediaFile);
                 CFileItem item(strMediaFile, false);
-                if (MUSIC::IsAudio(item) && Contains(strMediaFile))
+                if ((item).IsAudio() && Contains(strMediaFile))
                 {
                   bFoundMediaFile = true;
                 }
@@ -636,7 +634,7 @@ void CFileItemList::FilterCueItems()
                   {
                     strMediaFile = URIUtils::ReplaceExtension(pItem->GetPath(), ext);
                     CFileItem media_item(strMediaFile, false);
-                    if (!MUSIC::IsCUESheet(media_item) && !PLAYLIST::IsPlayList(media_item) &&
+                    if (!(media_item).GetURL().HasExtension(".cue") && !PLAYLIST::IsPlayList(media_item) &&
                         Contains(strMediaFile))
                     {
                       bFoundMediaFile = true;
@@ -722,7 +720,7 @@ void CFileItemList::Stack()
   std::unique_lock lock(m_lock);
 
   // not allowed here
-  if (IsVirtualDirectoryRoot() || IsLiveTV() || IsSourcesPath() || IsLibraryFolder())
+  if (IsVirtualDirectoryRoot() || IsSourcesPath() || IsLibraryFolder())
     return;
 
   SetProperty(ITEM::PROPERTY::IS_STACKED, true);
@@ -1025,11 +1023,9 @@ std::string CFileItemList::GetDiscFileCache(int windowID) const
 
   uint32_t crc = Crc32::ComputeFromLowerCase(strPath);
 
-  if (MUSIC::IsCDDA(*this) || IsOnDVD())
+  if ((*this).GetURL().IsCDDA() || IsOnDVD())
     return StringUtils::Format("special://temp/archive_cache/r-{:08x}.fi", crc);
 
-  if (MUSIC::IsMusicDb(*this))
-    return StringUtils::Format("special://temp/archive_cache/mdb-{:08x}.fi", crc);
 
   if (VIDEO::IsVideoDb(*this))
     return StringUtils::Format("special://temp/archive_cache/vdb-{:08x}.fi", crc);
@@ -1046,13 +1042,8 @@ std::string CFileItemList::GetDiscFileCache(int windowID) const
 bool CFileItemList::AlwaysCache() const
 {
   // some database folders are always cached
-  if (MUSIC::IsMusicDb(*this))
-    return CMusicDatabaseDirectory::CanCache(GetPath());
   if (VIDEO::IsVideoDb(*this))
     return CVideoDatabaseDirectory::CanCache(GetPath());
-  if (IsEPG())
-    return true; // always cache
-  return false;
 }
 
 void CFileItemList::Swap(unsigned int item1, unsigned int item2)

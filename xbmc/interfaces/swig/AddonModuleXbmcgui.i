@@ -87,7 +87,7 @@ namespace XBMCAddon { namespace xbmcgui { class ListItem; class Control; } }
 // SWIG mints "xbmc::InfoTagVideo", which does not match the name the xbmc
 // module registers, and cross-module lookup silently yields an opaque pointer.
 namespace XBMCAddon { namespace xbmc {
-  class InfoTagVideo; class InfoTagMusic; class InfoTagPicture; class InfoTagGame;
+  class InfoTagVideo;
 } }
 %traits_swigtype(XBMCAddon::xbmcgui::ListItem);
 %fragment(SWIG_Traits_frag(XBMCAddon::xbmcgui::ListItem));

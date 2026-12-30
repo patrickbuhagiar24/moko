@@ -22,8 +22,6 @@
 #include "addons/addoninfo/AddonInfo.h"
 #include "addons/addoninfo/AddonType.h"
 #include "filesystem/AddonsPaths.h"
-#include "games/GameUtils.h"
-#include "games/addons/GameClient.h"
 #include "guilib/TextureManager.h"
 #include "interfaces/generic/ScriptInvocationManager.h"
 #include "messaging/helpers/DialogOKHelper.h"
@@ -118,13 +116,12 @@ static bool IsGameType(AddonType type)
 
 static bool IsStandaloneGame(const AddonPtr& addon)
 {
-  return GAME::CGameUtils::IsStandaloneGame(addon);
+  return false;
 }
 
 static bool IsEmulator(const AddonPtr& addon)
 {
-  return addon->Type() == AddonType::GAMEDLL &&
-         std::static_pointer_cast<GAME::CGameClient>(addon)->SupportsPath();
+  return false;
 }
 
 static bool IsGameProvider(const AddonPtr& addon)
@@ -139,14 +136,6 @@ static bool IsGameResource(const AddonPtr& addon)
 
 static bool IsGameSupportAddon(const AddonPtr& addon)
 {
-  if (addon->Type() == AddonType::GAMEDLL &&
-      !std::static_pointer_cast<GAME::CGameClient>(addon)->SupportsPath() &&
-      !std::static_pointer_cast<GAME::CGameClient>(addon)->SupportsStandalone())
-    return true;
-
-  if (addon->Type() == AddonType::SHADERDLL)
-    return true;
-
   return false;
 }
 

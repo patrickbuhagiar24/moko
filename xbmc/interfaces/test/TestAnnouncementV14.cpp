@@ -9,10 +9,6 @@
 #include "FileItem.h"
 #include "interfaces/AnnouncementEvents.h"
 #include "interfaces/AnnouncementV14.h"
-#include "music/tags/MusicInfoTag.h"
-#include "pictures/PictureInfoTag.h"
-#include "pvr/channels/PVRChannel.h"
-#include "pvr/channels/PVRChannelGroupMember.h"
 #include "settings/lib/SettingLevel.h"
 #include "utils/JSONVariantParser.h"
 #include "utils/JSONVariantWriter.h"
@@ -103,21 +99,6 @@ TEST(TestAnnouncementV14, PlayerStop)
   // only the slideshow names its streams
   Expect(PlayerEvent{Stop{nullptr, true, VIDEO}}, "OnStop",
          R"({"end":true,"player":{"playerid":2}})");
-}
-
-TEST(TestAnnouncementV14, ASlideIsPlayedByThePicturePlayer)
-{
-  using namespace EVENT::PLAYER;
-  const auto slide = std::make_shared<CFileItem>("/pictures/photo.jpg", false);
-  slide->GetPictureInfoTag();
-  const std::string item = R"("item":{"file":"/pictures/photo.jpg","type":"picture"})";
-
-  Expect(PlayerEvent{Play{slide, 0, VIDEO}}, "OnPlay",
-         "{" + item + R"(,"player":{"playerid":2,"speed":0}})");
-  Expect(PlayerEvent{Pause{slide, VIDEO}}, "OnPause",
-         "{" + item + R"(,"player":{"playerid":2,"speed":0}})");
-  Expect(PlayerEvent{Stop{slide, true, VIDEO}}, "OnStop",
-         R"({"end":true,)" + item + R"(,"player":{"playerid":2}})");
 }
 
 TEST(TestAnnouncementV14, PlayerPropertiesAreAnnouncedAsOnPropertyChanged)
@@ -306,17 +287,6 @@ TEST(TestAnnouncementV14, Input)
   Expect(InputEvent{Finished{}}, "OnInputFinished", "null");
 }
 
-TEST(TestAnnouncementV14, PVR)
-{
-  using namespace EVENT::PVR;
-  Expect(PVREvent{RadioTrafficAnnouncement{true}}, "RDSRadioTA", R"({"on":true})");
-  Expect(PVREvent{RadioClock{"Thu, 08 Oct 2026 18:00:00 GMT"}}, "RDSRadioRTC",
-         R"({"dateTime":"Thu, 08 Oct 2026 18:00:00 GMT"})");
-  Expect(PVREvent{RadioClock{""}}, "RDSRadioRTC", R"({"dateTime":""})");
-  Expect(PVREvent{RadioTrafficMessage{"Radio 1", 0x1234, 0x80, 1, 0x0203, 0x0405}}, "RDSRadioTMC",
-         R"({"channel":"Radio 1","flags":128,"ident":4660,"x":1,"y":515,"z":1029})");
-}
-
 TEST(TestAnnouncementV14, InfoSourcesAndFiles)
 {
   Expect(InfoEvent{EVENT::INFO::Changed{}}, "OnChanged", "null");
@@ -413,27 +383,6 @@ TEST(TestAnnouncementV14, AVideoWithoutATitleIsNamedByItsLabel)
   ExpectItem(item, R"({"title":"film.mkv","type":"movie"})");
 }
 
-TEST(TestAnnouncementV14, ALibrarySongIsNamedByItsId)
-{
-  MUSIC_INFO::CMusicInfoTag tag;
-  tag.SetDatabaseId(9, "song");
-  tag.SetTitle("Song");
-
-  ExpectItem(std::make_shared<CFileItem>(tag), R"({"id":9,"type":"song"})");
-}
-
-TEST(TestAnnouncementV14, ASongOutsideTheLibraryCarriesItsTrackAlbumAndArtist)
-{
-  MUSIC_INFO::CMusicInfoTag tag;
-  tag.SetTitle("Song");
-  tag.SetTrackNumber(3);
-  tag.SetAlbum("Album");
-  tag.SetArtist("Artist");
-
-  ExpectItem(std::make_shared<CFileItem>(tag),
-             R"({"album":"Album","artist":["Artist"],"title":"Song","track":3,"type":"song"})");
-}
-
 TEST(TestAnnouncementV14, AVideoFileWithoutDetailsIsAMovieNamedByItsLabel)
 {
   const auto item = std::make_shared<CFileItem>("/videos/clip.mkv", false);
@@ -442,34 +391,9 @@ TEST(TestAnnouncementV14, AVideoFileWithoutDetailsIsAMovieNamedByItsLabel)
   ExpectItem(item, R"({"title":"clip.mkv","type":"movie"})");
 }
 
-TEST(TestAnnouncementV14, APictureIsNamedByItsFile)
-{
-  const auto item = std::make_shared<CFileItem>("/pictures/photo.jpg", false);
-  item->GetPictureInfoTag();
-
-  ExpectItem(item, R"({"file":"/pictures/photo.jpg","type":"picture"})");
-}
-
 TEST(TestAnnouncementV14, AnythingElseIsUnknown)
 {
   ExpectItem(std::make_shared<CFileItem>("/files/readme.txt", false), R"({"type":"unknown"})");
-}
-
-TEST(TestAnnouncementV14, AChannelNamesItsPlayer)
-{
-  // TV rather than radio, and no group name: either would reach PVR services tests do not have.
-  const auto member{std::make_shared<PVR::CPVRChannelGroupMember>()};
-  member->SetChannel(std::make_shared<PVR::CPVRChannel>(false));
-  const auto item = std::make_shared<CFileItem>(member);
-
-  ExpectItem(item, R"({"channeltype":"tv","id":-1,"title":"","type":"channel"})");
-
-  // The player a channel plays in replaces the one the event names
-  Expect(PlayerEvent{EVENT::PLAYER::Play{item, 1, AUDIO}}, "OnPlay",
-         R"({"item":{"channeltype":"tv","id":-1,"title":"","type":"channel"},
-             "player":{"playerid":1,"speed":1}})");
-  Expect(PlayerEvent{EVENT::PLAYER::Stop{item, true, std::nullopt}}, "OnStop",
-         R"({"end":true,"item":{"channeltype":"tv","id":-1,"title":"","type":"channel"}})");
 }
 
 TEST(TestAnnouncementV14, AnItemJoinsTheDataOfItsEvent)

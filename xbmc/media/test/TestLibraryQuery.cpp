@@ -13,7 +13,6 @@
 #include "media/LibraryQuery.h"
 #include "media/LibraryQueryReferences.h"
 #include "media/MediaSection.h"
-#include "music/MusicDatabase.h"
 #include "settings/Settings.h"
 #include "test/TestUtils.h"
 #include "utils/URIUtils.h"
@@ -268,283 +267,8 @@ TEST(TestLibraryQuery, JsonWithoutATypeItCanBeDoesNotLoad)
 
 namespace
 {
-constexpr auto PLAYLISTS_FOLDER = "special://temp/test-smartplaylist-references/";
 
-class TestLibraryQueryReferences : public ::testing::Test
-{
-protected:
-  void SetUp() override
-  {
-    for (const char* folder : {"music", "video", "mixed"})
-    {
-      ASSERT_TRUE(XFILE::CDirectory::Create(URIUtils::AddFileToFolder(PLAYLISTS_FOLDER, folder)));
-    }
-  }
-  void TearDown() override { XFILE::CDirectory::RemoveRecursive(PLAYLISTS_FOLDER); }
-
-  static std::string PathOf(const std::string& folder, const std::string& name)
-  {
-    return URIUtils::AddFileToFolder(PLAYLISTS_FOLDER, folder, name + ".xsp");
-  }
-
-  //! Writes a playlist of this type into this folder of the playlists path
-  static void WritePlaylist(const std::string& name,
-                            const std::string& rules,
-                            const std::string& type = "songs",
-                            const std::string& folder = "music")
-  {
-    const std::string xml{"<smartplaylist type=\"" + type + "\"><name>" + name +
-                          "</name><match>all</match>" + rules + "</smartplaylist>"};
-    ASSERT_TRUE(WriteTextFile(PathOf(folder, name), xml));
-  }
-
-  //! The file names of a playlist's virtual folders; nullopt if a playlist it names is refused
-  static std::optional<std::vector<std::string>> VirtualFolderNamesOf(
-      const std::string& name, const std::string& folder = "music")
-  {
-    MEDIA::CLibraryQuery playlist;
-    EXPECT_TRUE(playlist.Load(PathOf(folder, name)));
-    const std::optional<MEDIA::CLibraryQueryReferences> references{
-        MEDIA::CLibraryQueryReferences::Resolve(playlist)};
-    if (!references)
-    {
-      return std::nullopt;
-    }
-    std::vector<std::string> folders{references->GetVirtualFolders()};
-    for (auto& virtualFolder : folders)
-    {
-      virtualFolder = URIUtils::GetFileName(virtualFolder);
-    }
-    return folders;
-  }
-
-  //! A loop that is not stopped recurses until the stack overflows, which ends the whole test
-  //! run, so the playlists are first resolved in a process of its own.
-  static void ExpectResolutionEnds(const std::string& name)
-  {
-    GTEST_FLAG_SET(death_test_style, "threadsafe");
-    EXPECT_EXIT(
-        {
-          VirtualFolderNamesOf(name);
-          std::_Exit(0);
-        },
-        ::testing::ExitedWithCode(0), "");
-  }
-
-  //! The clause a playlist gives for songs; nullopt if it is refused
-  std::optional<std::string> ClauseOf(const std::string& name, const std::string& folder = "music")
-  {
-    MEDIA::CLibraryQuery playlist;
-    EXPECT_TRUE(playlist.Load(PathOf(folder, name)));
-    return playlist.GetWhereClause(m_db, MEDIA::TYPE::SONG, false);
-  }
-
-  std::string WhereOf(const std::string& name) { return ClauseOf(name).value_or("no clause"); }
-
-  static std::string Rule(const std::string& field,
-                          const std::string& value,
-                          const std::string& oper = "is")
-  {
-    return "<rule field=\"" + field + "\" operator=\"" + oper + "\"><value>" + value +
-           "</value></rule>";
-  }
-
-  CConnectedTestDatabase<CMusicDatabase> m_connection{"TestLibraryQueryReferences"};
-  CMusicDatabase& m_db{m_connection.Get()};
-
-  const CScopedSetting m_playlistsPath{CSettings::SETTING_SYSTEM_PLAYLISTSPATH, PLAYLISTS_FOLDER};
-};
 } // namespace
-
-TEST_F(TestLibraryQueryReferences, APlaylistNamingItselfIsRefused)
-{
-  WritePlaylist("A", Rule("playlist", "A"));
-
-  ExpectResolutionEnds("A");
-  if (HasFailure())
-  {
-    return;
-  }
-  EXPECT_FALSE(VirtualFolderNamesOf("A"));
-  EXPECT_FALSE(ClauseOf("A"));
-}
-
-TEST_F(TestLibraryQueryReferences, PlaylistsNamingEachOtherAreRefused)
-{
-  WritePlaylist("A", Rule("playlist", "B"));
-  WritePlaylist("B", Rule("playlist", "A") + Rule("virtualfolder", "C"));
-  WritePlaylist("C", Rule("genre", "Rock"));
-
-  ExpectResolutionEnds("A");
-  if (HasFailure())
-  {
-    return;
-  }
-  EXPECT_FALSE(VirtualFolderNamesOf("A"));
-  EXPECT_FALSE(ClauseOf("A"));
-  EXPECT_FALSE(ClauseOf("B"));
-}
-
-TEST_F(TestLibraryQueryReferences, APlaylistNamingAMissingPlaylistIsRefused)
-{
-  WritePlaylist("In", Rule("genre", "Rock") + Rule("playlist", "Gone"));
-  WritePlaylist("Out", Rule("genre", "Rock") + Rule("playlist", "Gone", "isnot"));
-  WritePlaylist("Folder", Rule("genre", "Rock") + Rule("virtualfolder", "Gone"));
-
-  EXPECT_FALSE(ClauseOf("In"));
-  EXPECT_FALSE(ClauseOf("Out"));
-  EXPECT_FALSE(ClauseOf("Folder"));
-  EXPECT_FALSE(VirtualFolderNamesOf("Folder"));
-}
-
-TEST_F(TestLibraryQueryReferences, APlaylistNamingOneWhoseRulesItCannotTakeIsRefused)
-{
-  WritePlaylist("Albums", Rule("genre", "Rock"), "albums");
-  WritePlaylist("In", Rule("playlist", "Albums"));
-
-  EXPECT_FALSE(ClauseOf("In"));
-}
-
-TEST_F(TestLibraryQueryReferences, APlaylistNamedOnTwoBranchesGivesItsRulesOnBoth)
-{
-  WritePlaylist("Rock", Rule("genre", "Rock"));
-  WritePlaylist("B", Rule("playlist", "Rock"));
-  WritePlaylist("C", Rule("playlist", "Rock"));
-  WritePlaylist("A", Rule("playlist", "B") + Rule("playlist", "C"));
-
-  const std::string rock{WhereOf("Rock")};
-  ASSERT_NE(std::string::npos, rock.find("genre.strGenre LIKE 'Rock'")) << rock;
-  EXPECT_EQ("((" + rock + ")) AND ((" + rock + "))", WhereOf("A"));
-}
-
-TEST_F(TestLibraryQueryReferences, APlaylistWithoutRulesHoldsEverything)
-{
-  WritePlaylist("Everything", "");
-  WritePlaylist("In", Rule("playlist", "Everything"));
-  WritePlaylist("Out", Rule("playlist", "Everything", "isnot"));
-
-  EXPECT_EQ("(1)", WhereOf("In"));
-  EXPECT_EQ("(NOT (1))", WhereOf("Out"));
-}
-
-TEST_F(TestLibraryQueryReferences, AMixedPlaylistTakesTheRulesOfOneInTheMixedFolder)
-{
-  WritePlaylist("Rock", Rule("genre", "Rock"));
-  WritePlaylist("Base", Rule("genre", "Rock"), "mixed", "mixed");
-  WritePlaylist("Mixed", Rule("playlist", "Base"), "mixed", "mixed");
-
-  const std::optional<std::string> mixed{ClauseOf("Mixed", "mixed")};
-  ASSERT_TRUE(mixed);
-  EXPECT_EQ("(" + WhereOf("Rock") + ")", *mixed);
-}
-
-TEST_F(TestLibraryQueryReferences, AMixedPlaylistTakesASongsPlaylistsRulesForItsSongsOnly)
-{
-  WritePlaylist("Rock", Rule("genre", "Rock"));
-  WritePlaylist("In", Rule("playlist", "Rock"), "mixed", "mixed");
-  WritePlaylist("Out", Rule("playlist", "Rock", "isnot"), "mixed", "mixed");
-
-  EXPECT_EQ("(" + WhereOf("Rock") + ")", ClauseOf("In", "mixed"));
-
-  // No music video is in a playlist of songs
-  MEDIA::CLibraryQuery in;
-  ASSERT_TRUE(in.Load(PathOf("mixed", "In")));
-  EXPECT_EQ("(0)", in.GetWhereClause(m_db, MEDIA::TYPE::MUSIC_VIDEO, false));
-  MEDIA::CLibraryQuery out;
-  ASSERT_TRUE(out.Load(PathOf("mixed", "Out")));
-  EXPECT_EQ("(1)", out.GetWhereClause(m_db, MEDIA::TYPE::MUSIC_VIDEO, false));
-}
-
-TEST_F(TestLibraryQueryReferences,
-       AMixedPlaylistTakesAMusicVideoPlaylistsRulesForItsMusicVideosOnly)
-{
-  WritePlaylist("Clips", Rule("genre", "Rock"), "musicvideos", "video");
-  WritePlaylist("In", Rule("playlist", "Clips"), "mixed", "mixed");
-  WritePlaylist("Out", Rule("playlist", "Clips", "isnot"), "mixed", "mixed");
-
-  MEDIA::CLibraryQuery clips;
-  ASSERT_TRUE(clips.Load(PathOf("video", "Clips")));
-  const std::optional<std::string> rock{
-      clips.GetWhereClause(m_db, MEDIA::TYPE::MUSIC_VIDEO, false)};
-  ASSERT_TRUE(rock);
-  ASSERT_NE(std::string::npos, rock->find("Rock")) << *rock;
-  MEDIA::CLibraryQuery in;
-  ASSERT_TRUE(in.Load(PathOf("mixed", "In")));
-  EXPECT_EQ("(" + *rock + ")", in.GetWhereClause(m_db, MEDIA::TYPE::MUSIC_VIDEO, false));
-  MEDIA::CLibraryQuery out;
-  ASSERT_TRUE(out.Load(PathOf("mixed", "Out")));
-  EXPECT_EQ("(NOT (" + *rock + "))", out.GetWhereClause(m_db, MEDIA::TYPE::MUSIC_VIDEO, false));
-
-  // No song is in a playlist of music videos
-  EXPECT_EQ("(0)", ClauseOf("In", "mixed"));
-  EXPECT_EQ("(1)", ClauseOf("Out", "mixed"));
-}
-
-TEST_F(TestLibraryQueryReferences, AVirtualFolderRuleAddsNothingToTheClause)
-{
-  WritePlaylist("Rock", Rule("genre", "Rock"));
-  WritePlaylist("Other", Rule("genre", "Pop"));
-  WritePlaylist("Both", Rule("genre", "Rock") + Rule("virtualfolder", "Other"));
-  WritePlaylist("Folder", Rule("virtualfolder", "Other"));
-
-  EXPECT_EQ(WhereOf("Rock"), WhereOf("Both"));
-  EXPECT_EQ("", WhereOf("Folder"));
-}
-
-TEST_F(TestLibraryQueryReferences, TheVirtualFoldersOfAPlaylistNamedTwiceAreListedOnce)
-{
-  WritePlaylist("Folder", Rule("genre", "Rock"));
-  WritePlaylist("Shared", Rule("genre", "Rock") + Rule("virtualfolder", "Folder"));
-  WritePlaylist("B", Rule("playlist", "Shared"));
-  WritePlaylist("C", Rule("playlist", "Shared"));
-  WritePlaylist("A", Rule("playlist", "B") + Rule("playlist", "C"));
-
-  const std::optional<std::vector<std::string>> folders{VirtualFolderNamesOf("A")};
-  ASSERT_TRUE(folders);
-  EXPECT_EQ(std::vector<std::string>{"Folder.xsp"}, *folders);
-}
-
-TEST_F(TestLibraryQueryReferences, AMixedPlaylistFindsAMusicVideoPlaylistAsAVirtualFolder)
-{
-  WritePlaylist("V", Rule("genre", "Rock"), "musicvideos", "video");
-  WritePlaylist("M", Rule("virtualfolder", "V"), "mixed", "mixed");
-
-  const std::optional<std::vector<std::string>> folders{VirtualFolderNamesOf("M", "mixed")};
-  ASSERT_TRUE(folders);
-  EXPECT_EQ(std::vector<std::string>{"V.xsp"}, *folders);
-}
-
-TEST_F(TestLibraryQueryReferences, APlaylistRuleGivesTheClauseOfThePlaylistItNames)
-{
-  WritePlaylist("Rock", Rule("genre", "Rock"));
-  WritePlaylist("In", Rule("playlist", "Rock"));
-  WritePlaylist("Out", Rule("playlist", "Rock", "isnot"));
-
-  const std::string rock{WhereOf("Rock")};
-  ASSERT_NE(std::string::npos, rock.find("genre.strGenre LIKE 'Rock'")) << rock;
-  EXPECT_EQ("(" + rock + ")", WhereOf("In"));
-  EXPECT_EQ("(NOT (" + rock + "))", WhereOf("Out"));
-}
-
-TEST_F(TestLibraryQueryReferences, ASongsPlaylistTakesAMixedPlaylistsRulesAsSongRules)
-{
-  WritePlaylist("Rock", Rule("genre", "Rock"));
-  WritePlaylist("Mixed", Rule("genre", "Rock"), "mixed");
-  WritePlaylist("In", Rule("playlist", "Mixed"));
-
-  EXPECT_EQ("(" + WhereOf("Rock") + ")", WhereOf("In"));
-}
-
-TEST_F(TestLibraryQueryReferences, AMixedPlaylistNamedByASongsPlaylistFindsWhatItNames)
-{
-  WritePlaylist("Clips", Rule("genre", "Rock"), "musicvideos", "video");
-  WritePlaylist("Party", Rule("playlist", "Clips", "isnot"), "mixed", "mixed");
-  WritePlaylist("In", Rule("playlist", "Party"));
-
-  const std::optional<std::string> party{ClauseOf("Party", "mixed")};
-  ASSERT_TRUE(party);
-  EXPECT_EQ("(" + *party + ")", ClauseOf("In"));
-}
 
 TEST(TestLibraryQuery, ThePerformersAreSavedAsTheTypeCallsThem)
 {
@@ -626,20 +350,11 @@ class TestLibraryQueryAppliesTo : public ::testing::TestWithParam<Listing>
 {
 };
 
-constexpr auto MUSIC_LIBRARY = MEDIA::MediaSection::MUSIC;
 constexpr auto VIDEO_LIBRARY = MEDIA::MediaSection::VIDEO;
 
 // clang-format off
 const Listing LISTINGS[] = {
-    {R"("type":"songs")", MUSIC_LIBRARY, "songs", true, true},
-    {R"("type":"songs")", MUSIC_LIBRARY, "albums", false, false},
     {R"("type":"songs")", VIDEO_LIBRARY, "songs", false, false},
-    {R"("type":"albums","group":{"type":"years"})", MUSIC_LIBRARY, "years", true, false},
-    {R"("type":"albums","group":{"type":"originalyears"})", MUSIC_LIBRARY, "years", true, false},
-    {R"("type":"albums","group":{"type":"years"})", MUSIC_LIBRARY, "albums", true, true},
-    {R"("type":"albums","group":{"type":"years"})", MUSIC_LIBRARY, "genres", false, false},
-    {R"("type":"albums","group":{"type":"artists"})", MUSIC_LIBRARY, "artists", true, false},
-    {R"("type":"artists","group":{"type":"genres"})", MUSIC_LIBRARY, "genres", true, false},
     {R"("type":"movies")", VIDEO_LIBRARY, "movies", true, true},
     {R"("type":"movies")", VIDEO_LIBRARY, "sets", false, false},
     {R"("type":"movies","group":{"type":"sets"})", VIDEO_LIBRARY, "sets", true, false},
@@ -655,7 +370,6 @@ const Listing LISTINGS[] = {
     {R"("type":"tvshows")", VIDEO_LIBRARY, "episodes", false, false},
     {R"("type":"episodes")", VIDEO_LIBRARY, "episodes", true, true},
     {R"("type":"episodes")", VIDEO_LIBRARY, "tvshows", true, false},
-    {R"("type":"mixed")", MUSIC_LIBRARY, "songs", true, true},
     {R"("type":"mixed")", VIDEO_LIBRARY, "musicvideos", true, true},
 };
 // clang-format on
@@ -672,31 +386,6 @@ TEST_P(TestLibraryQueryAppliesTo, AQueryAppliesToTheListingsOfItsItemsAndItsGrou
 }
 
 INSTANTIATE_TEST_SUITE_P(Listings, TestLibraryQueryAppliesTo, ::testing::ValuesIn(LISTINGS));
-
-TEST(TestLibraryQuery, WhatSongsAndAlbumsOfferDoesNotFollowTheOriginalDateSetting)
-{
-  using MEDIA::LIBRARY_QUERY::GROUP;
-  using MEDIA::LIBRARY_QUERY::TYPE;
-  for (const bool useOriginalDate : {false, true})
-  {
-    const CScopedSetting setting{CSettings::SETTING_MUSICLIBRARY_USEORIGINALDATE, useOriginalDate};
-    for (const TYPE type : {TYPE::SONGS, TYPE::ALBUMS})
-    {
-      std::vector<std::string> fields;
-      MEDIA::CLibraryQuery::GetAvailableFields(type, fields);
-      EXPECT_NE(fields.end(), std::ranges::find(fields, std::string{"year"})) << useOriginalDate;
-      EXPECT_NE(fields.end(), std::ranges::find(fields, std::string{"originalyear"}))
-          << useOriginalDate;
-
-      const std::vector<SortBy> orders{MEDIA::CLibraryQueryRule::GetOrders(type)};
-      EXPECT_NE(orders.end(), std::ranges::find(orders, SortBy::YEAR)) << useOriginalDate;
-      EXPECT_NE(orders.end(), std::ranges::find(orders, SortBy::ORIG_DATE)) << useOriginalDate;
-    }
-    const std::vector<GROUP> groups{MEDIA::CLibraryQueryRule::GetGroups(TYPE::ALBUMS)};
-    EXPECT_NE(groups.end(), std::ranges::find(groups, GROUP::YEAR)) << useOriginalDate;
-    EXPECT_NE(groups.end(), std::ranges::find(groups, GROUP::ORIGINAL_YEAR)) << useOriginalDate;
-  }
-}
 
 TEST(TestLibraryQuery, AMixedPlaylistOffersTheFieldsSongsAndMusicVideosBothHave)
 {

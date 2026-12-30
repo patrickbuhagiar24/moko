@@ -48,7 +48,6 @@
 #include "Util.h"
 #include "filesystem/Directory.h"
 #include "filesystem/File.h"
-#include "music/tags/MusicInfoTag.h"
 #include "settings/AdvancedSettings.h"
 #include "settings/SettingsComponent.h"
 #include "utils/CharsetConverter.h"
@@ -161,61 +160,6 @@ bool CCueDocument::ParseTag(const std::string &strContent)
 {
   BufferReader reader(strContent);
   return Parse(reader);
-}
-
-//////////////////////////////////////////////////////////////////////////////////
-// Function:GetSongs()
-// Store track information into songs list.
-//////////////////////////////////////////////////////////////////////////////////
-void CCueDocument::GetSongs(std::vector<CSong>& songs)
-{
-  const auto separator =
-      CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_musicItemSeparator;
-
-  std::ranges::transform(
-      m_tracks, std::back_inserter(songs),
-      [&artist = m_strArtist, &album = m_strAlbum, &replayGain = m_albumReplayGain,
-       disc = m_iDiscNumber, year = StringUtils::Format("{:04}", m_iYear),
-       artists = StringUtils::Split(m_strArtist, separator),
-       genres = StringUtils::Split(m_strGenre, separator)](const auto& track)
-      {
-        CSong aSong;
-        //Pass artist to MusicInfoTag object by setting artist description string only.
-        //Artist credits not used during loading from cue sheet.
-        if (track.strArtist.empty() && !artist.empty())
-          aSong.strArtistDesc = artist;
-        else
-          aSong.strArtistDesc = track.strArtist;
-        //Pass album artist to MusicInfoTag object by setting album artist vector.
-        aSong.SetAlbumArtist(artists);
-        aSong.strAlbum = album;
-        aSong.genre = genres;
-        aSong.strReleaseDate = year;
-        aSong.iTrack = track.iTrackNumber;
-        if (disc > 0)
-          aSong.iTrack |= disc << 16; // see CMusicInfoTag::GetDiscNumber()
-        if (track.strTitle.length() == 0) // No track information for this track!
-          aSong.strTitle = StringUtils::Format("Track {:2d}", track.iTrackNumber);
-        else
-          aSong.strTitle = track.strTitle;
-        aSong.strFileName = track.strFile;
-        aSong.iStartOffset = track.iStartTime;
-        aSong.iEndOffset = track.iEndTime;
-        if (aSong.iEndOffset)
-          // Convert offset in frames (75 per second) to duration in whole seconds with rounding
-          aSong.iDuration =
-              CUtil::ConvertMilliSecsToSecsIntRounded(aSong.iEndOffset - aSong.iStartOffset);
-        else
-          aSong.iDuration = 0;
-
-        if (replayGain.Valid())
-          aSong.replayGain.Set(ReplayGain::ALBUM, replayGain);
-
-        if (track.replayGain.Valid())
-          aSong.replayGain.Set(ReplayGain::TRACK, track.replayGain);
-
-        return aSong;
-      });
 }
 
 void CCueDocument::UpdateMediaFile(const std::string& oldMediaFile, const std::string& mediaFile)
@@ -478,59 +422,5 @@ bool CCueDocument::ResolvePath(std::string &strPath, const std::string &strBase)
 
 bool CCueDocument::LoadTracks(CFileItemList& scannedItems, const CFileItem& item)
 {
-  const auto& tag = *item.GetMusicInfoTag();
-
-  std::vector<CSong> tracks;
-  this->GetSongs(tracks);
-
-  bool oneFilePerTrack = this->IsOneFilePerTrack();
-
-  int tracksFound = 0;
-  for (auto& song : tracks)
-  {
-    if (song.strFileName == item.GetPath())
-    {
-      if (tag.Loaded())
-      {
-        if (song.strAlbum.empty() && !tag.GetAlbum().empty())
-          song.strAlbum = tag.GetAlbum();
-        //Pass album artist to final MusicInfoTag object via setting song album artist vector.
-        if (song.GetAlbumArtist().empty() && !tag.GetAlbumArtist().empty())
-          song.SetAlbumArtist(tag.GetAlbumArtist());
-        if (song.genre.empty() && !tag.GetGenre().empty())
-          song.genre = tag.GetGenre();
-        //Pass artist to final MusicInfoTag object via setting song artist description string only.
-        //Artist credits not used during loading from cue sheet.
-        if (song.strArtistDesc.empty() && !tag.GetArtistString().empty())
-          song.strArtistDesc = tag.GetArtistString();
-        if (tag.GetDiscNumber())
-          song.iTrack |= (tag.GetDiscNumber() << 16); // see CMusicInfoTag::GetDiscNumber()
-        if (!tag.GetCueSheet().empty())
-          song.strCueSheet = tag.GetCueSheet();
-
-        if (tag.GetYear())
-          song.strReleaseDate = tag.GetReleaseDate();
-        if (song.embeddedArt.Empty() && !tag.GetCoverArtInfo().Empty())
-          song.embeddedArt = tag.GetCoverArtInfo();
-      }
-
-      if (!song.iDuration && tag.GetDuration() > 0)
-      { // must be the last song
-        song.iDuration = CUtil::ConvertMilliSecsToSecsIntRounded(
-            CUtil::ConvertSecsToMilliSecs(tag.GetDuration()) - song.iStartOffset);
-      }
-      if (tag.Loaded() && oneFilePerTrack &&
-          !(tag.GetAlbum().empty() || tag.GetArtist().empty() || tag.GetTitle().empty()))
-      {
-        // If there are multiple files in a cue file, the tags from the files should be preferred if they exist.
-        scannedItems.Add(std::make_shared<CFileItem>(song, tag));
-      }
-      else
-      {
-        scannedItems.Add(std::make_shared<CFileItem>(song));
-      }
-      ++tracksFound;
-    }
-  }
-  return tracksFound != 0;
+  return false;
 }

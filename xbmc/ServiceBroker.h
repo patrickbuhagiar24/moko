@@ -32,11 +32,6 @@ namespace MEDIA_DETECT
 class CDetectDVDMedia;
 }
 
-namespace PVR
-{
-class CPVRManager;
-}
-
 namespace KODI::PLAYLIST
 {
 class CPlayListPlayer;
@@ -88,7 +83,6 @@ class CLog;
 class CPlatform;
 class CTextureCache;
 class CJobManager;
-class CSlideShowDelegator;
 class CDNSNameCache;
 
 namespace WSDiscovery
@@ -106,7 +100,6 @@ class CExtsMimeSupportList;
 namespace GAME
 {
 class CControllerManager;
-class CGameServices;
 } // namespace GAME
 
 namespace KEYBOARD
@@ -114,10 +107,6 @@ namespace KEYBOARD
 class CKeyboardLayoutManager;
 } // namespace KEYBOARD
 
-namespace RETRO
-{
-class CGUIGameRenderManager;
-}
 } // namespace KODI
 
 namespace PERIPHERALS
@@ -163,15 +152,11 @@ public:
   static XBPython& GetXBPython();
   static WSDiscovery::IWSDiscovery& GetWSDiscovery();
   static MEDIA_DETECT::CDetectDVDMedia& GetDetectDVDMedia();
-  static PVR::CPVRManager& GetPVRManager();
   static CContextMenuManager& GetContextMenuManager();
   static CDataCacheCore& GetDataCacheCore();
   static CPlatform& GetPlatform();
   static KODI::PLAYLIST::CPlayListPlayer& GetPlaylistPlayer();
-  static CSlideShowDelegator& GetSlideShowDelegator();
   static KODI::GAME::CControllerManager& GetGameControllerManager();
-  static KODI::GAME::CGameServices& GetGameServices();
-  static KODI::RETRO::CGUIGameRenderManager& GetGameRenderManager();
   static PERIPHERALS::CPeripherals& GetPeripherals();
   static CFavouritesService& GetFavouritesService();
   static ADDON::CServiceAddonManager& GetServiceAddons();
@@ -276,7 +261,6 @@ private:
   std::shared_ptr<KODI::MESSAGING::CApplicationMessenger> m_appMessenger;
   std::shared_ptr<KODI::KEYBOARD::CKeyboardLayoutManager> m_keyboardLayoutManager;
   std::shared_ptr<speech::ISpeechRecognition> m_speechRecognition;
-  std::shared_ptr<CSlideShowDelegator> m_slideshowDelegator;
   std::shared_ptr<CDNSNameCache> m_dnsNameCache;
   std::shared_ptr<XFILE::CBlurayDiscCache> m_blurayDiscCache;
 };

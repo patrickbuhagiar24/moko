@@ -10,9 +10,6 @@
 #include "ServiceBroker.h"
 #include "filesystem/Directory.h"
 #include "filesystem/File.h"
-#include "games/tags/GameInfoTag.h"
-#include "music/tags/MusicInfoTag.h"
-#include "pictures/PictureInfoTag.h"
 #include "test/TestUtils.h"
 #include "utils/FileExtensionProvider.h"
 #include "utils/FileUtils.h"
@@ -117,15 +114,6 @@ TEST_P(VideoTest, IsVideo)
     case 1:
       item.GetVideoInfoTag()->m_strFileNameAndPath = param.path;
       break;
-    case 2:
-      item.GetGameInfoTag()->SetGameClient("some_client");
-      break;
-    case 3:
-      item.GetMusicInfoTag()->SetPlayCount(1);
-      break;
-    case 4:
-      item.GetPictureInfoTag()->SetResolution(1, 1);
-      break;
     default:
       break;
   }
@@ -136,9 +124,6 @@ TEST_P(VideoTest, IsVideo)
 const auto video_tests = std::array{
     VideoClassifyTest{"/home/user/video.avi", true, "video/avi"},
     VideoClassifyTest{"/home/user/video.avi", true, "", 1},
-    VideoClassifyTest{"/home/user/video.gam", false, "", 2},
-    VideoClassifyTest{"/home/user/video.mus", false, "", 3},
-    VideoClassifyTest{"/home/user/video.pic", false, "", 4},
     VideoClassifyTest{"pvr://recordings/tv/1", true},
     VideoClassifyTest{"pvr://123", false},
     VideoClassifyTest{"dvd://VIDEO_TS/video_ts.ifo", true},

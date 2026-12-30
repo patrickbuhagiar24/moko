@@ -17,7 +17,6 @@
 #include "cores/VideoPlayer/DVDDemuxers/DVDFactoryDemuxer.h"
 #include "cores/VideoPlayer/DVDInputStreams/DVDFactoryInputStream.h"
 #include "cores/VideoPlayer/DVDStreamInfo.h"
-#include "music/tags/TagLoaderTagLib.h"
 #include "utils/StringUtils.h"
 #include "utils/log.h"
 
@@ -159,19 +158,6 @@ bool VideoPlayerCodec::Init(const CFileItem &file, unsigned int filecache)
     return false;
   }
 
-  // Extract ReplayGain info
-  // tagLoaderTagLib.Load will try to determine tag type by file extension, so set fallback by contentType
-  std::string strFallbackFileExtension = "";
-  if (m_strContentType == "audio/aacp" ||
-      m_strContentType == "audio/aac")
-    strFallbackFileExtension = "m4a";
-  else if (m_strContentType == "audio/x-ms-wma")
-    strFallbackFileExtension = "wma";
-  else if (m_strContentType == "audio/x-ape" ||
-           m_strContentType == "audio/ape")
-    strFallbackFileExtension = "ape";
-  CTagLoaderTagLib tagLoaderTagLib;
-  tagLoaderTagLib.Load(file.GetDynPath(), m_tag, strFallbackFileExtension);
 
   if (!InitFormatFromStream(static_cast<CDemuxStreamAudio*>(pStream), true))
     return false;

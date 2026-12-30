@@ -66,7 +66,7 @@ TEST(TestFileUtils, RemoteAccessAllowsARootWithOrWithoutItsSlash)
 {
   for (const char* path :
        {"library://video", "library://video/", "library://video/movies/titles/",
-        "library://video_flat", "library://music", "library://music/", "addons://sources",
+        "library://video_flat", "addons://sources",
         "addons://sources/video/", "sources://video", "sources://video/", "sources://video/movies",
         "special://skin", "upnp://", "plugin://plugin.video.x", "virtualpath://upnproot",
         "virtualpath://upnproot/"})

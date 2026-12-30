@@ -12,7 +12,6 @@
 #include "TextureCache.h"
 #include "TextureDatabase.h"
 #include "addons/AddonDatabase.h"
-#include "music/MusicDatabase.h"
 #include "utils/log.h"
 #include "video/VideoDatabase.h"
 
@@ -45,13 +44,6 @@ CImageCacheCleaner::CImageCacheCleaner() : m_textureDB(std::make_unique<CTexture
     CLog::LogF(LOGWARNING, "failed to initialize image cache cleaner: failed to open video DB");
   }
 
-  m_musicDB = std::make_unique<CMusicDatabase>();
-  if (!m_musicDB->Open())
-  {
-    valid = false;
-    CLog::LogF(LOGWARNING, "failed to initialize image cache cleaner: failed to open music DB");
-  }
-
   m_addonDB = std::make_unique<ADDON::CAddonDatabase>();
   if (!m_addonDB->Open())
   {
@@ -65,8 +57,6 @@ CImageCacheCleaner::~CImageCacheCleaner()
 {
   if (m_addonDB)
     m_addonDB->Close();
-  if (m_musicDB)
-    m_musicDB->Close();
   if (m_videoDB)
     m_videoDB->Close();
   if (m_textureDB)
@@ -78,11 +68,8 @@ std::vector<std::string> CImageCacheCleaner::GetUsedImages(
 {
   auto usedImages = m_videoDB->GetUsedImages(images);
 
-  auto nextUsedImages = m_musicDB->GetUsedImages(images);
-  usedImages.insert(usedImages.end(), std::make_move_iterator(nextUsedImages.begin()),
-                    std::make_move_iterator(nextUsedImages.end()));
 
-  nextUsedImages = m_addonDB->GetUsedImages(images);
+  auto nextUsedImages = m_addonDB->GetUsedImages(images);
   usedImages.insert(usedImages.end(), std::make_move_iterator(nextUsedImages.begin()),
                     std::make_move_iterator(nextUsedImages.end()));
 

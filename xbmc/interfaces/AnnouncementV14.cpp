@@ -11,8 +11,6 @@
 #include "FileItem.h"
 #include "interfaces/AnnouncementEvents.h"
 #include "interfaces/json-rpc/JSONUtils.h"
-#include "music/tags/MusicInfoTag.h"
-#include "pvr/channels/PVRChannel.h"
 #include "utils/DatabaseUtils.h"
 #include "utils/StringUtils.h"
 #include "video/VideoDatabase.h"
@@ -287,25 +285,6 @@ CVariant DataOfEvent(const InputEvent& event)
   return data;
 }
 
-CVariant DataOfEvent(const PVREvent& event)
-{
-  using namespace EVENT::PVR;
-  CVariant data(CVariant::VariantTypeObject);
-  std::visit(Overloaded{[&data](const RadioTrafficAnnouncement& e) { data["on"] = e.on; },
-                        [&data](const RadioClock& e) { data["dateTime"] = e.dateTime; },
-                        [&data](const RadioTrafficMessage& e)
-                        {
-                          data["channel"] = e.channel;
-                          data["ident"] = e.ident;
-                          data["flags"] = e.flags;
-                          data["x"] = e.x;
-                          data["y"] = e.y;
-                          data["z"] = e.z;
-                        }},
-             static_cast<const PVREvent::variant&>(event));
-  return data;
-}
-
 CVariant DataOfEvent(const InfoEvent&)
 {
   return CVariant{};
@@ -345,23 +324,6 @@ std::optional<CVariant> DataOfEvent(const SettingsEvent&)
 CVariant DataOfEvent(const OtherEvent& event)
 {
   return event.data;
-}
-
-void CopyPVRTagInfoToObject(const PVR::CPVRChannel& channel, bool copyPlayerId, CVariant& object)
-{
-  auto& objItem = object["item"];
-
-  objItem["type"] = "channel";
-  objItem["title"] = channel.ChannelName();
-  objItem["channeltype"] = channel.IsRadio() ? "radio" : "tv";
-
-  if (copyPlayerId)
-  {
-    object["player"]["playerid"] =
-        static_cast<int>(channel.IsRadio() ? Id::TYPE_MUSIC : Id::TYPE_VIDEO);
-  }
-
-  objItem["id"] = channel.ChannelID();
 }
 
 void CopyVideoTagInfoToObject(const CFileItem& item, CVariant& object)
@@ -415,33 +377,6 @@ void CopyVideoTagInfoToObject(const CFileItem& item, CVariant& object)
   }
 }
 
-void CopyMusicTagInfoToObject(const CFileItem& item, CVariant& object)
-{
-  const MUSIC_INFO::CMusicInfoTag& tag = *item.GetMusicInfoTag();
-
-  auto& objItem = object["item"];
-  const int id = tag.GetDatabaseId();
-  objItem["type"] = KODI::MEDIA::NameOf(KODI::MEDIA::TYPE::SONG);
-
-  if (id <= 0)
-  {
-    objItem["title"] = tag.GetTitle();
-    if (objItem["title"].empty())
-      objItem["title"] = item.GetLabel();
-
-    if (tag.GetTrackNumber() > 0)
-      objItem["track"] = tag.GetTrackNumber();
-    if (!tag.GetAlbum().empty())
-      objItem["album"] = tag.GetAlbum();
-    if (!tag.GetArtist().empty())
-      objItem["artist"] = tag.GetArtist();
-  }
-  else
-  {
-    objItem["id"] = id;
-  }
-}
-
 CVariant CreateDataObjectFromItem(const CFileItem& item, const CVariant& data)
 {
   CVariant object;
@@ -450,18 +385,9 @@ CVariant CreateDataObjectFromItem(const CFileItem& item, const CVariant& data)
   else
     object = CVariant::VariantTypeObject;
 
-  if (item.HasPVRChannelInfoTag())
-  {
-    const bool copyPlayerId = data.isMember("player") && data["player"].isMember("playerid");
-    CopyPVRTagInfoToObject(*item.GetPVRChannelInfoTag(), copyPlayerId, object);
-  }
-  else if (item.HasVideoInfoTag() && !item.HasPVRRecordingInfoTag())
+  if (item.HasVideoInfoTag())
   {
     CopyVideoTagInfoToObject(item, object);
-  }
-  else if (item.HasMusicInfoTag())
-  {
-    CopyMusicTagInfoToObject(item, object);
   }
   else if (KODI::VIDEO::IsVideo(item))
   {
@@ -469,7 +395,7 @@ CVariant CreateDataObjectFromItem(const CFileItem& item, const CVariant& data)
     object["item"]["type"] = "movie";
     object["item"]["title"] = item.GetLabel();
   }
-  else if (item.HasPictureInfoTag())
+  else if (item.IsPicture())
   {
     object["item"]["type"] = "picture";
     object["item"]["file"] = item.GetPath();

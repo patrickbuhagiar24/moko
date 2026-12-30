@@ -22,7 +22,6 @@ public:
   ~CGUIWindowHome(void) override;
   void OnInitWindow() override;
   void OnVideoLibraryEvent(const ANNOUNCEMENT::VideoLibraryEvent& event) override;
-  void OnAudioLibraryEvent(const ANNOUNCEMENT::AudioLibraryEvent& event) override;
 
   bool OnMessage(CGUIMessage& message) override;
   bool OnAction(const CAction &action) override;

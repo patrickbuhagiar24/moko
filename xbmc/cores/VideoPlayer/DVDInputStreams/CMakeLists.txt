@@ -7,10 +7,7 @@ set(SOURCES BlurayStateSerializer.cpp
             DVDInputStreamNavigator.cpp
             DVDStateSerializer.cpp
             InputStreamAddon.cpp
-            InputStreamMultiSource.cpp
-            InputStreamPVRBase.cpp
-            InputStreamPVRChannel.cpp
-            InputStreamPVRRecording.cpp)
+            InputStreamMultiSource.cpp)
 
 set(HEADERS BlurayStateSerializer.h
             DVDFactoryInputStream.h
@@ -23,10 +20,7 @@ set(HEADERS BlurayStateSerializer.h
             DllDvdNav.h
             InputStreamAddon.h
             InputStreamMultiStreams.h
-            InputStreamMultiSource.h
-            InputStreamPVRBase.h
-            InputStreamPVRChannel.h
-            InputStreamPVRRecording.h)
+            InputStreamMultiSource.h)
 
 if(TARGET ${APP_NAME_LC}::Bluray)
   list(APPEND SOURCES DVDInputStreamBluray.cpp)

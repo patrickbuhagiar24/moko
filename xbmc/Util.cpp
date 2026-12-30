@@ -68,7 +68,6 @@
 #include "cores/VideoPlayer/DVDSubtitles/DVDSubtitleStream.h"
 #include "cores/VideoPlayer/DVDSubtitles/DVDSubtitleTagSami.h"
 #include "filesystem/MultiPathDirectory.h"
-#include "filesystem/PVRDirectory.h"
 #include "filesystem/RSSDirectory.h"
 #include "filesystem/StackDirectory.h"
 #ifdef HAS_UPNP
@@ -412,9 +411,6 @@ std::string CUtil::GetTitleFromPath(const CURL& url, bool bIsFolder /* = false *
   else if (url.IsProtocol("sources"))
     strFilename = localizeStrings.Get(744);
 
-  // Music Playlists
-  else if (URIUtils::PathHasParent(path + "/", PlaylistsPathOf(KODI::MEDIA::MediaSection::MUSIC)))
-    strFilename = localizeStrings.Get(136);
 
   // Video Playlists
   else if (URIUtils::PathHasParent(path + "/", PlaylistsPathOf(KODI::MEDIA::MediaSection::VIDEO)))
@@ -1379,9 +1375,6 @@ std::string CUtil::TranslateSpecialSource(const std::string &strSpecial)
       return URIUtils::AddFileToFolder("special://recordings/", strSpecial.substr(11));
     else if (StringUtils::StartsWithNoCase(strSpecial, "$screenshots"))
       return URIUtils::AddFileToFolder("special://screenshots/", strSpecial.substr(12));
-    else if (StringUtils::StartsWithNoCase(strSpecial, "$musicplaylists"))
-      return URIUtils::AddFileToFolder(PlaylistsPathOf(KODI::MEDIA::MediaSection::MUSIC),
-                                       strSpecial.substr(15));
     else if (StringUtils::StartsWithNoCase(strSpecial, "$videoplaylists"))
       return URIUtils::AddFileToFolder(PlaylistsPathOf(KODI::MEDIA::MediaSection::VIDEO),
                                        strSpecial.substr(15));
@@ -1407,12 +1400,6 @@ std::vector<std::string> PlaylistsFoldersOf(KODI::MEDIA::MediaSection section)
 }
 } // namespace
 
-std::string CUtil::MusicPlaylistsLocation()
-{
-  return XFILE::CMultiPathDirectory::ConstructMultiPath(
-      PlaylistsFoldersOf(KODI::MEDIA::MediaSection::MUSIC));
-}
-
 std::string CUtil::VideoPlaylistsLocation()
 {
   return XFILE::CMultiPathDirectory::ConstructMultiPath(
@@ -1423,8 +1410,6 @@ std::string CUtil::PlaylistsPathOf(KODI::MEDIA::MediaSection section)
 {
   switch (section)
   {
-    case KODI::MEDIA::MediaSection::MUSIC:
-      return "special://musicplaylists/";
     case KODI::MEDIA::MediaSection::VIDEO:
       return "special://videoplaylists/";
     default:
@@ -1439,9 +1424,7 @@ bool CUtil::IsPlaylistsPath(const std::string& path, KODI::MEDIA::MediaSection s
     return false;
   if (URIUtils::PathEquals(path, playlists))
     return true;
-  return URIUtils::PathEquals(path, section == KODI::MEDIA::MediaSection::MUSIC
-                                        ? MusicPlaylistsLocation()
-                                        : VideoPlaylistsLocation());
+  return URIUtils::PathEquals(path, VideoPlaylistsLocation());
 }
 
 bool CUtil::IsInPlaylistsFolder(const std::string& path, KODI::MEDIA::MediaSection section)
@@ -1461,11 +1444,6 @@ bool CUtil::IsInPlaylistsFolder(const std::string& path, KODI::MEDIA::MediaSecti
                              { return URIUtils::PathHasParent(path, folder); });
 }
 
-void CUtil::DeleteMusicDatabaseDirectoryCache()
-{
-  CUtil::DeleteDirectoryCache("mdb-");
-  CUtil::DeleteDirectoryCache("sp-"); // overkill as it will delete video smartplaylists, but as we can't differentiate based on URL...
-}
 
 void CUtil::DeleteVideoDatabaseDirectoryCache()
 {
@@ -1622,8 +1600,6 @@ bool CUtil::SupportsWriteFileOperations(const std::string& strPath)
     return true;
   if (URIUtils::IsSmb(strPath))
     return true;
-  if (URIUtils::IsPVRRecording(strPath))
-    return CPVRDirectory::SupportsWriteFileOperations(strPath);
   if (URIUtils::IsNfs(strPath))
     return true;
   if (URIUtils::IsDAV(strPath))
@@ -2308,13 +2284,12 @@ void CUtil::ScanForExternalSubtitles(const std::string& strMovie,
   const bool isOnLAN = URIUtils::IsOnLAN(item.GetDynPath());
   const bool isPlayList = PLAYLIST::IsPlayList(item);
   const bool isVideo = VIDEO::IsVideo(item);
-  const bool isPvr = item.IsPVR();
   CLog::Log(LOGDEBUG,
             "STRM-SUBS scan anchor path='{}' dyn='{}' isStrm={} isPlaylist={} isVideo={} "
-            "isInternetStream={} isOnLAN={} isPvr={}",
+            "isInternetStream={} isOnLAN={}",
             CURL::GetRedacted(item.GetPath()), CURL::GetRedacted(item.GetDynPath()), isStrmAnchor,
-            isPlayList, isVideo, isInternetStream, isOnLAN, isPvr);
-  if ((isInternetStream && !isOnLAN) || (!isStrmAnchor && isPlayList) || isPvr ||
+            isPlayList, isVideo, isInternetStream, isOnLAN);
+  if ((isInternetStream && !isOnLAN) || (!isStrmAnchor && isPlayList) ||
       (!isStrmAnchor && !isVideo))
     return;
 
@@ -2658,8 +2633,7 @@ void CUtil::ScanForExternalAudio(const std::string& videoPath,
                                  const CVideoInfoTag* tag /* = nullptr */)
 {
   CFileItem item(videoPath, false);
-  if (NETWORK::IsInternetStream(item) || PLAYLIST::IsPlayList(item) || item.IsLiveTV() ||
-      item.IsPVR() || !VIDEO::IsVideo(item))
+  if (NETWORK::IsInternetStream(item) || PLAYLIST::IsPlayList(item) || !VIDEO::IsVideo(item))
     return;
 
   // What the caller passes in, such as the video itself ahead of its audio, is kept as it is

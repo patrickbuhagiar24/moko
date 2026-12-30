@@ -19,7 +19,6 @@
 #include "guilib/Texture.h"
 #include "network/NetworkFileItemClassify.h"
 #include "playlists/PlayListFileItemClassify.h"
-#include "pvr/utils/PVRStreamUtils.h"
 #include "settings/AdvancedSettings.h"
 #include "settings/SettingsComponent.h"
 #include "utils/URIUtils.h"
@@ -440,9 +439,7 @@ bool CDVDFileInfo::CanExtract(const CFileItem& fileItem)
   if (fileItem.IsFolder())
     return false;
 
-  if ((URIUtils::IsPVR(fileItem.GetPath()) &&
-       !PVR::UTILS::ProvidesStreamForMetaDataExtraction(fileItem)) ||
-      // plugin path not fully resolved
+  if (URIUtils::IsPlugin(fileItem.GetDynPath()) || URIUtils::IsUPnP(fileItem.GetPath()) ||
       URIUtils::IsPlugin(fileItem.GetDynPath()) || URIUtils::IsUPnP(fileItem.GetPath()) ||
       NETWORK::IsInternetStream(fileItem) || VIDEO::IsDiscStub(fileItem) ||
       PLAYLIST::IsPlayList(fileItem))
@@ -529,7 +526,6 @@ bool CDVDFileInfo::GetFileStreamDetails(CFileItem* pItem,
     if (probed)
       *probed = details;
 
-    if (!pInputStream->IsStreamType(DVDSTREAM_TYPE_PVRMANAGER))
       ProcessExternalSubtitles(*pItem, details, listingFlags);
 
     pItem->GetVideoInfoTag()->m_streamDetails = details;

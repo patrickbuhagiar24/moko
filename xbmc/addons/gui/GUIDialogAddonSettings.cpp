@@ -20,7 +20,6 @@
 #include "addons/settings/AddonSettings.h"
 #include "dialogs/GUIDialogSelect.h"
 #include "dialogs/GUIDialogYesNo.h"
-#include "games/addons/GameClient.h"
 #include "guilib/GUIComponent.h"
 #include "guilib/GUIWindowManager.h"
 #include "guilib/WindowIDs.h"
@@ -451,17 +450,6 @@ void CGUIDialogAddonSettings::SetupView()
   else
     SetProperty("Addon.Icon", ART::DEFAULT::ADDON);
   SetProperty("Addon.Version", m_addon->Version().asString());
-
-  if (m_addon->Type() == ADDON::AddonType::GAMEDLL)
-  {
-    std::shared_ptr<GAME::CGameClient> gameClient =
-        std::dynamic_pointer_cast<GAME::CGameClient>(m_addon);
-    if (gameClient)
-    {
-      SetProperty("GameClient.Name", gameClient->GetEmulatorName());
-      SetProperty("GameClient.Platforms", gameClient->GetPlatforms());
-    }
-  }
 
   // set heading
   SetHeading(StringUtils::Format("$LOCALIZE[10004] - {}",

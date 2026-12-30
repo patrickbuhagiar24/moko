@@ -9,7 +9,7 @@
 #pragma once
 
 #include "jobs/Job.h"
-#include "pictures/PictureScalingAlgorithm.h"
+#include "PictureScalingAlgorithm.h"
 
 #include <cstdint>
 #include <memory>

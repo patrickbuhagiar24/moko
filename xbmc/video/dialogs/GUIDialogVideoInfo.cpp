@@ -34,8 +34,6 @@
 #include "input/actions/Action.h"
 #include "input/actions/ActionIDs.h"
 #include "messaging/helpers/DialogOKHelper.h"
-#include "music/MusicDatabase.h"
-#include "music/dialogs/GUIDialogMusicInfo.h"
 #include "profiles/ProfileManager.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
@@ -400,12 +398,10 @@ void CGUIDialogVideoInfo::SetMovie(const CFileItem *item)
 
   if (type == MEDIA::TYPE::MUSIC_VIDEO)
   { // music video
-    CMusicDatabase database;
-    database.Open();
     const std::vector<std::string> &artists = m_movieItem->GetVideoInfoTag()->m_artist;
     for (std::vector<std::string>::const_iterator it = artists.begin(); it != artists.end(); ++it)
     {
-      std::string thumb = database.GetArtistArtByName(*it, ART::TYPE::THUMB);
+      std::string thumb;
       CFileItemPtr item(new CFileItem(*it));
       if (!thumb.empty())
         item->SetArt(ART::TYPE::THUMB, thumb);
@@ -698,25 +694,6 @@ void CGUIDialogVideoInfo::DoSearch(std::string& strSearch, CFileItemList& items)
       movies, "[" + CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(20391) + "] ",
       items);
   db.Close();
-
-  // Search for music albums by artist with name matching search string
-  CMusicDatabase music_database;
-  if (!music_database.Open())
-    return;
-
-  if (music_database.SearchAlbumsByArtistName(strSearch, movies))
-  {
-    for (int i = 0; i < movies.Size(); ++i)
-    {
-      // Set type so that video thumbloader handles album art
-      movies[i]->GetVideoInfoTag()->SetMediaType(MEDIA::TYPE::ALBUM);
-    }
-    CGUIWindowVideoBase::AppendAndClearSearchItems(
-        movies,
-        "[" + CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(36918) + "] ",
-        items);
-  }
-  music_database.Close();
 }
 
 void CGUIDialogVideoInfo::OnSearchItemFound(const CFileItem* pItem)
@@ -728,13 +705,6 @@ void CGUIDialogVideoInfo::OnSearchItemFound(const CFileItem* pItem)
   CVideoInfoTag movieDetails;
   if (type != VideoDbContentType::MUSICALBUMS)
     VIDEO::LIBRARY::GetDetailsOfItem(*pItem->GetVideoInfoTag(), movieDetails);
-  if (type == VideoDbContentType::MUSICALBUMS)
-  {
-    Close();
-    CGUIDialogMusicInfo::ShowFor(const_cast<CFileItem*>(pItem));
-    return; // No video info to refresh so just close the window and go back to the fileitem list
-  }
-
   CFileItem item(*pItem);
   *item.GetVideoInfoTag() = movieDetails;
   SetMovie(&item);

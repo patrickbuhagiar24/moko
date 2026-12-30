@@ -19,11 +19,6 @@
 #include "interfaces/AnnouncementManager.h"
 #include "interfaces/IAnnouncer.h"
 #include "jobs/JobManager.h"
-#include "music/MusicFileItemClassify.h"
-#include "music/MusicThumbLoader.h"
-#include "pictures/PictureThumbLoader.h"
-#include "pvr/PVRManager.h"
-#include "pvr/PVRThumbLoader.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/Settings.h"
@@ -59,7 +54,6 @@ using namespace XFILE;
 using namespace KODI;
 using namespace KODI::MESSAGING;
 using namespace KODI::UTILS::GUILIB;
-using namespace PVR;
 
 class CDirectoryProvider::CSubscriber : public ANNOUNCEMENT::IAnnouncer
 {
@@ -96,11 +90,6 @@ private:
   void OnVideoLibraryEvent(const ANNOUNCEMENT::VideoLibraryEvent& event) override
   {
     OnLibraryEvent(event, Topic::VIDEO_LIBRARY);
-  }
-
-  void OnAudioLibraryEvent(const ANNOUNCEMENT::AudioLibraryEvent& event) override
-  {
-    OnLibraryEvent(event, Topic::AUDIO_LIBRARY);
   }
 
   void OnLibraryEvent(const ANNOUNCEMENT::LibraryEvent& event, Topic topic)
@@ -161,47 +150,6 @@ public:
   }
 };
 
-class CPVRSubscriber : public CDirectoryProvider::CSubscriber
-{
-public:
-  explicit CPVRSubscriber(ISubscriberCallback& invalidate)
-    : CDirectoryProvider::CSubscriber(invalidate)
-  {
-    CServiceBroker::GetPVRManager().Events().Subscribe(
-        this,
-        [this](const PVR::PVREvent& event)
-        {
-          if (event == PVR::PVREvent::ManagerStarted)
-            m_pvrStarted.test_and_set();
-          else if (event == PVR::PVREvent::ManagerStarting ||
-                   event == PVR::PVREvent::ManagerStopping ||
-                   event == PVR::PVREvent::ManagerStopped)
-            m_pvrStarted.clear();
-
-          if (!m_pvrStarted.test())
-            return;
-
-          using enum PVR::PVREvent;
-          if (event == ManagerStarted || event == ManagerStopped ||
-              event == RecordingsInvalidated || event == TimersInvalidated ||
-              event == ChannelGroupsInvalidated || event == SavedSearchesInvalidated ||
-              event == ClientsInvalidated || event == ClientsPrioritiesInvalidated)
-          {
-            OnEventPublished();
-          }
-        });
-
-    if (CServiceBroker::GetPVRManager().IsStarted())
-      m_pvrStarted.test_and_set();
-  }
-  ~CPVRSubscriber() override { CServiceBroker::GetPVRManager().Events().Unsubscribe(this); }
-
-  bool IsReadyToUse() const override { return m_pvrStarted.test(); }
-
-private:
-  std::atomic_flag m_pvrStarted{};
-};
-
 class CFavouritesSubscriber : public CDirectoryProvider::CSubscriber
 {
 public:
@@ -223,8 +171,6 @@ std::unique_ptr<CDirectoryProvider::CSubscriber> GetSubscriber(const std::string
 {
   if (URIUtils::IsProtocol(url, "addons"))
     return std::make_unique<CAddonsSubscriber>(invalidate);
-  else if (URIUtils::IsProtocol(url, "pvr"))
-    return std::make_unique<CPVRSubscriber>(invalidate);
   else if (URIUtils::IsProtocol(url, "favourites"))
     return std::make_unique<CFavouritesSubscriber>(invalidate);
   else
@@ -338,21 +284,6 @@ public:
     {
       InitThumbLoader<CVideoThumbLoader>(VIDEO);
       return m_thumbloaders[InfoTagType::VIDEO];
-    }
-    if (MUSIC::IsAudio(*item))
-    {
-      InitThumbLoader<CMusicThumbLoader>(AUDIO);
-      return m_thumbloaders[InfoTagType::AUDIO];
-    }
-    if (item->IsPicture())
-    {
-      InitThumbLoader<CPictureThumbLoader>(PICTURE);
-      return m_thumbloaders[InfoTagType::PICTURE];
-    }
-    if (item->IsPVRChannelGroup())
-    {
-      InitThumbLoader<CPVRThumbLoader>(PVR);
-      return m_thumbloaders[PVR];
     }
     InitThumbLoader<CProgramThumbLoader>(PROGRAM);
     return m_thumbloaders[PROGRAM];

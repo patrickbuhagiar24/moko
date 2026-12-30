@@ -12,7 +12,6 @@
 #include "URIUtils.h"
 #include "URL.h"
 #include "filesystem/CurlFile.h"
-#include "music/tags/MusicInfoTag.h"
 #include "utils/StringUtils.h"
 #include "video/VideoInfoTag.h"
 
@@ -550,8 +549,6 @@ std::string CMime::GetMimeType(const CFileItem &item)
   std::string path = item.GetDynPath();
   if (item.HasVideoInfoTag() && !item.GetVideoInfoTag()->GetPath().empty())
     path = item.GetVideoInfoTag()->GetPath();
-  else if (item.HasMusicInfoTag() && !item.GetMusicInfoTag()->GetURL().empty())
-    path = item.GetMusicInfoTag()->GetURL();
 
   return GetMimeType(URIUtils::GetExtension(path));
 }

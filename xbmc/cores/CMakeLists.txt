@@ -5,7 +5,6 @@ set(SOURCES DataCacheCore.cpp
 set(HEADERS DataCacheCore.h
             EdlEdit.h
             FFmpeg.h
-            GameSettings.h
             IPlayer.h
             IPlayerCallback.h
             MenuType.h

@@ -16,7 +16,6 @@
 #include "cores/IPlayerCallback.h"
 #include "cores/VideoPlayer/Interface/InputStreamConstants.h"
 #include "dialogs/GUIDialogContextMenu.h"
-#include "music/MusicFileItemClassify.h"
 #include "profiles/ProfileManager.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
@@ -149,7 +148,7 @@ void CPlayerCoreFactory::GetPlayers(const CFileItem& item, std::vector<std::stri
   // "videodefaultplayer"
   if (defaultInputstreamPlayerOverride == ForcedPlayer::VIDEO_DEFAULT ||
       (defaultInputstreamPlayerOverride == ForcedPlayer::NONE &&
-       (VIDEO::IsVideo(item) || (!MUSIC::IsAudio(item) && !item.IsGame()))))
+       (VIDEO::IsVideo(item) || !(item).IsAudio())))
   {
     const int idx = GetPlayerIndex("videodefaultplayer");
     if (idx > -1)
@@ -170,7 +169,7 @@ void CPlayerCoreFactory::GetPlayers(const CFileItem& item, std::vector<std::stri
   // Set audio default player
   // Pushback all audio players in case we don't know the type
   if (defaultInputstreamPlayerOverride == ForcedPlayer::AUDIO_DEFAULT ||
-      (defaultInputstreamPlayerOverride == ForcedPlayer::NONE && MUSIC::IsAudio(item)))
+      (defaultInputstreamPlayerOverride == ForcedPlayer::NONE && (item).IsAudio()))
   {
     const int idx = GetPlayerIndex("audiodefaultplayer");
     if (idx > -1)
@@ -186,12 +185,6 @@ void CPlayerCoreFactory::GetPlayers(const CFileItem& item, std::vector<std::stri
     }
     GetPlayers(players, true, false); // Audio-only players
     GetPlayers(players, true, true);  // Audio & video players
-  }
-
-  if (item.IsGame())
-  {
-    CLog::Log(LOGDEBUG, "CPlayerCoreFactory::GetPlayers: forcing retroplayer");
-    players = {"RetroPlayer"};
   }
 
   CLog::Log(LOGDEBUG, "CPlayerCoreFactory::GetPlayers: added {0} players", players.size());
@@ -379,9 +372,6 @@ bool CPlayerCoreFactory::LoadConfiguration(const std::string &file, bool clear)
     paplayer->m_bPlaysAudio = true;
     m_vecPlayerConfigs.emplace_back(std::move(paplayer));
 
-    auto retroPlayer = std::make_unique<CPlayerCoreConfig>("RetroPlayer", "game", nullptr);
-    retroPlayer->m_bPlaysGame = true;
-    m_vecPlayerConfigs.emplace_back(std::move(retroPlayer));
   }
 
   if (StringUtils::CompareNoCase(pConfig->Value(), "playercorefactory") != 0)

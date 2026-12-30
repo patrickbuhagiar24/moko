@@ -28,7 +28,6 @@
 #include "guilib/GUIComponent.h"
 #include "guilib/GUIMessage.h"
 #include "guilib/GUIWindowManager.h"
-#include "music/MusicFileItemClassify.h"
 #include "network/NetworkFileItemClassify.h"
 #include "playlists/PlayList.h"
 #include "playlists/PlayListFileItemClassify.h"
@@ -168,7 +167,7 @@ void CAsyncGetItemsForPlaylist::GetItemsForPlaylist(const std::shared_ptr<CFileI
     }
 
     // Check if we add a locked share
-    if (!item->IsPVR() && item->IsShareOrDrive())
+    if (item->IsShareOrDrive())
     {
       if (!g_passwordManager.IsItemUnlocked(item.get(), MediaSection::VIDEO))
         return;
@@ -178,11 +177,6 @@ void CAsyncGetItemsForPlaylist::GetItemsForPlaylist(const std::shared_ptr<CFileI
     XFILE::CDirectory::GetDirectory(item->GetPath(), items, "", XFILE::DIR_FLAG_DEFAULTS);
 
     int viewStateWindowId = WINDOW_VIDEO_NAV;
-    if (URIUtils::IsPVRRadioRecordingFileOrFolder(item->GetPath()))
-      viewStateWindowId = WINDOW_RADIO_RECORDINGS;
-    else if (URIUtils::IsPVRTVRecordingFileOrFolder(item->GetPath()))
-      viewStateWindowId = WINDOW_TV_RECORDINGS;
-
     const std::unique_ptr<CGUIViewState> state(
         CGUIViewState::GetViewState(viewStateWindowId, items));
     if (state)
@@ -538,18 +532,7 @@ bool IsItemPlayable(const CFileItem& item)
   if (item.IsDeleted())
     return false;
 
-  // Include all PVR recordings and recordings folders
-  if (URIUtils::IsPVRRecordingFileOrFolder(item.GetPath()))
-    return true;
 
-  // Include Live TV
-  if (!item.IsFolder() && (item.IsLiveTV() || item.IsEPG()))
-    return true;
-
-  // Exclude all music library items
-  if (MUSIC::IsMusicDb(item) ||
-      StringUtils::StartsWithNoCase(item.GetPath(), MEDIA::LIBRARY_PATH::MUSIC))
-    return false;
 
   // Exclude add-ons
   if (item.IsAddonsPath())
@@ -602,7 +585,7 @@ bool IsItemPlayable(const CFileItem& item)
     return true;
   }
   else if ((!item.IsFolder() && IsVideo(item) && !IsEmptyVideoItem(item)) || item.IsDVD() ||
-           MUSIC::IsCDDA(item))
+           (item).GetURL().IsCDDA())
   {
     return true;
   }

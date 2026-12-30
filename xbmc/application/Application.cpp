@@ -24,6 +24,7 @@
 #include "ServiceBroker.h"
 #include "ServiceManager.h"
 #include "TextureCache.h"
+#include "threads/IRunnable.h"
 #include "URL.h"
 #include "Util.h"
 #include "addons/AddonManager.h"
@@ -63,7 +64,6 @@
 #include "filesystem/DirectoryCache.h"
 #include "filesystem/DllLibCurl.h"
 #include "filesystem/File.h"
-#include "music/MusicFileItemClassify.h"
 #include "network/DNSNameCache.h"
 #include "network/NetworkFileItemClassify.h"
 #include "playlists/PlayListFileItemClassify.h"
@@ -98,11 +98,6 @@
 #include "messaging/ThreadMessage.h"
 #include "messaging/helpers/DialogHelper.h"
 #include "messaging/helpers/DialogOKHelper.h"
-#include "music/MusicLibraryQueue.h"
-#include "music/MusicThumbLoader.h"
-#include "music/MusicUtils.h"
-#include "music/infoscanner/MusicInfoScanner.h"
-#include "music/tags/MusicInfoTag.h"
 #include "network/EventServer.h"
 #include "network/Network.h"
 #include "network/ZeroconfBrowser.h"
@@ -114,15 +109,11 @@
 #include "language/Language.h"
 #include "language/i18n/LanguageTable.h"
 #include "peripherals/Peripherals.h"
-#include "pictures/SlideShowDelegator.h"
 #include "platform/Environment.h"
 #include "playlists/PlayList.h"
 #include "playlists/PlayListFactory.h"
 #include "powermanagement/PowerManager.h"
 #include "profiles/ProfileManager.h"
-#include "pvr/PVRManager.h"
-#include "pvr/guilib/PVRGUIActionsPlayback.h"
-#include "pvr/guilib/PVRGUIActionsPowerManagement.h"
 #include "rendering/RenderSystem.h"
 #include "rendering/capture/CaptureMetadata.h"
 #include "rendering/capture/CapturePixels.h"
@@ -203,10 +194,8 @@ using namespace XFILE;
 #ifdef HAS_OPTICAL_DRIVE
 using namespace MEDIA_DETECT;
 #endif
-using namespace MUSIC_INFO;
 using namespace EVENTSERVER;
 using namespace JSONRPC;
-using namespace PVR;
 using namespace PERIPHERALS;
 using namespace KODI;
 using namespace KODI::MESSAGING;
@@ -1051,9 +1040,7 @@ bool CApplication::OnAction(const CAction &action)
   // playing or ACTION_PLAYER_PLAY if we are seeking (FF/RW) or not playing.
   if (action.GetID() == ACTION_PLAYER_PLAYPAUSE)
   {
-    CSlideShowDelegator& slideShow = CServiceBroker::GetSlideShowDelegator();
-    if ((appPlayer->IsPlaying() && appPlayer->GetPlaySpeed() == 1) ||
-        (slideShow.InSlideShow() && !slideShow.IsPaused()))
+    if (appPlayer->IsPlaying() && appPlayer->GetPlaySpeed() == 1)
       return OnAction(CAction(ACTION_PAUSE));
     else
       return OnAction(CAction(ACTION_PLAYER_PLAY));
@@ -1090,8 +1077,7 @@ bool CApplication::OnAction(const CAction &action)
   // built in functions : execute the built-in
   if (action.GetID() == ACTION_BUILT_IN_FUNCTION)
   {
-    if (!CBuiltins::GetInstance().IsSystemPowerdownCommand(action.GetName()) ||
-        CServiceBroker::GetPVRManager().Get<PVR::GUI::PowerManagement>().CanSystemPowerdown())
+    if (!CBuiltins::GetInstance().IsSystemPowerdownCommand(action.GetName()))
     {
       CBuiltins::GetInstance().Execute(action.GetName());
       GetComponent<CApplicationPowerHandling>()->ResetNavigationTimer();
@@ -1110,59 +1096,7 @@ bool CApplication::OnAction(const CAction &action)
     return true;
   }
 
-  if (action.GetID() == ACTION_SET_RATING && appPlayer->IsPlayingAudio())
-  {
-    int userrating = MUSIC_UTILS::ShowSelectRatingDialog(m_itemCurrentFile->GetMusicInfoTag()->GetUserrating());
-    if (userrating < 0) // Nothing selected, so user rating unchanged
-      return true;
-    userrating = std::min(userrating, 10);
-    if (userrating != m_itemCurrentFile->GetMusicInfoTag()->GetUserrating())
-    {
-      m_itemCurrentFile->GetMusicInfoTag()->SetUserrating(userrating);
-      // Mirror changes to GUI item
-      CServiceBroker::GetGUI()->GetInfoManager().SetCurrentItem(*m_itemCurrentFile);
-
-      // Asynchronously update song userrating in music library
-      MUSIC_UTILS::UpdateSongRatingJob(m_itemCurrentFile, userrating);
-
-      // Tell all windows (e.g. playlistplayer, media windows) to update the fileitem
-      CGUIMessage msg(GUI_MSG_NOTIFY_ALL, 0, 0, GUI_MSG_UPDATE_ITEM, 0, m_itemCurrentFile);
-      CServiceBroker::GetGUI()->GetWindowManager().SendMessage(msg);
-    }
-    return true;
-  }
-
-  else if ((action.GetID() == ACTION_INCREASE_RATING || action.GetID() == ACTION_DECREASE_RATING) &&
-           appPlayer->IsPlayingAudio())
-  {
-    int userrating = m_itemCurrentFile->GetMusicInfoTag()->GetUserrating();
-    bool needsUpdate(false);
-    if (userrating > 0 && action.GetID() == ACTION_DECREASE_RATING)
-    {
-      m_itemCurrentFile->GetMusicInfoTag()->SetUserrating(userrating - 1);
-      needsUpdate = true;
-    }
-    else if (userrating < 10 && action.GetID() == ACTION_INCREASE_RATING)
-    {
-      m_itemCurrentFile->GetMusicInfoTag()->SetUserrating(userrating + 1);
-      needsUpdate = true;
-    }
-    if (needsUpdate)
-    {
-      // Mirror changes to current GUI item
-      CServiceBroker::GetGUI()->GetInfoManager().SetCurrentItem(*m_itemCurrentFile);
-
-      // Asynchronously update song userrating in music library
-      MUSIC_UTILS::UpdateSongRatingJob(m_itemCurrentFile, m_itemCurrentFile->GetMusicInfoTag()->GetUserrating());
-
-      // send a message to all windows to tell them to update the fileitem (eg playlistplayer, media windows)
-      CGUIMessage msg(GUI_MSG_NOTIFY_ALL, 0, 0, GUI_MSG_UPDATE_ITEM, 0, m_itemCurrentFile);
-      CServiceBroker::GetGUI()->GetWindowManager().SendMessage(msg);
-    }
-
-    return true;
-  }
-  else if ((action.GetID() == ACTION_INCREASE_RATING || action.GetID() == ACTION_DECREASE_RATING) &&
+  if ((action.GetID() == ACTION_INCREASE_RATING || action.GetID() == ACTION_DECREASE_RATING) &&
            appPlayer->IsPlayingVideo())
   {
     int rating = m_itemCurrentFile->GetVideoInfoTag()->m_iUserRating;
@@ -1202,18 +1136,10 @@ bool CApplication::OnAction(const CAction &action)
   }
 
   // Now check with the player if action can be handled.
-  bool bIsPlayingPVRChannel = (CServiceBroker::GetPVRManager().IsStarted() &&
-                               CurrentFileItem().IsPVRChannel());
-
   bool bNotifyPlayer = false;
   if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_FULLSCREEN_VIDEO)
     bNotifyPlayer = true;
-  else if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_FULLSCREEN_GAME)
-    bNotifyPlayer = true;
-  else if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_VISUALISATION && bIsPlayingPVRChannel)
-    bNotifyPlayer = true;
-  else if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_DIALOG_VIDEO_OSD ||
-          (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_DIALOG_MUSIC_OSD && bIsPlayingPVRChannel))
+  else if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_DIALOG_VIDEO_OSD)
   {
     switch (action.GetID())
     {
@@ -1310,12 +1236,6 @@ bool CApplication::OnAction(const CAction &action)
         CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() != WINDOW_VIDEO_PLAYLIST)
     {
       CServiceBroker::GetGUI()->GetWindowManager().ActivateWindow(WINDOW_VIDEO_PLAYLIST);
-    }
-    else if (playlistId == PLAYLIST::Id::TYPE_MUSIC &&
-             CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() !=
-                 WINDOW_MUSIC_PLAYLIST)
-    {
-      CServiceBroker::GetGUI()->GetWindowManager().ActivateWindow(WINDOW_MUSIC_PLAYLIST);
     }
     return true;
   }
@@ -1784,9 +1704,6 @@ bool CApplication::Stop(int exitCode)
     m_ExitCode = exitCode;
     CLog::Log(LOGINFO, "Stopping all");
 
-    // Stop scanning before the job manager is cancelled below
-    // otherwise scans underway are not stopped
-    CMusicLibraryQueue::GetInstance().CancelAllJobs();
     CVideoLibraryQueue::GetInstance().CancelAllJobs();
 
     VIDEO::GEOMETRY::CContentGeometryScanner::GetInstance().StopSweep();
@@ -1907,7 +1824,7 @@ bool CApplication::PlayMedia(CFileItem& item, const std::string& player, PLAYLIS
       return ProcessAndStartPlaylist(smartpl.GetName(), playlist, smartplPlaylistId);
     }
   }
-  else if ((PLAYLIST::IsPlayList(item) && !item.IsGame()) || NETWORK::IsInternetStream(item))
+  else if (PLAYLIST::IsPlayList(item) || NETWORK::IsInternetStream(item))
   {
     // Not owner. Dialog auto-deletes itself.
     CGUIDialogCache* dlgCache = new CGUIDialogCache(
@@ -1950,11 +1867,6 @@ bool CApplication::PlayMedia(CFileItem& item, const std::string& player, PLAYLIS
       }
     }
   }
-  else if (item.IsPVR())
-  {
-    return CServiceBroker::GetPVRManager().Get<PVR::GUI::Playback>().PlayMedia(item);
-  }
-
   CURL path(item.GetPath());
   if (path.GetProtocol() == "game")
   {
@@ -2061,8 +1973,6 @@ bool CApplication::PlayFile(CFileItem item, const std::string& player, bool bRes
     gui->GetAudioManager().Enable(false);
 #endif
 
-  if (item.HasPVRChannelInfoTag())
-    CServiceBroker::GetPlaylistPlayer().SetCurrentPlaylist(PLAYLIST::Id::TYPE_NONE);
 
   return true;
 }
@@ -2087,8 +1997,7 @@ void CApplication::PlaybackCleanup()
 
   if (!appPlayer->IsPlayingVideo())
   {
-    if(CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_FULLSCREEN_VIDEO ||
-       CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_FULLSCREEN_GAME)
+    if(CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_FULLSCREEN_VIDEO)
     {
       CServiceBroker::GetGUI()->GetWindowManager().PreviousWindow();
     }
@@ -2103,27 +2012,6 @@ void CApplication::PlaybackCleanup()
   }
 
   const auto appPower = GetComponent<CApplicationPowerHandling>();
-
-  if (!appPlayer->IsPlayingAudio() &&
-      CServiceBroker::GetPlaylistPlayer().GetCurrentPlaylist() == PLAYLIST::Id::TYPE_NONE &&
-      CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_VISUALISATION)
-  {
-    CServiceBroker::GetSettingsComponent()->GetSettings()->Save();  // save vis settings
-    appPower->WakeUpScreenSaverAndDPMS();
-    CServiceBroker::GetGUI()->GetWindowManager().PreviousWindow();
-  }
-
-  // DVD ejected while playing in vis ?
-  if (!appPlayer->IsPlayingAudio() &&
-      (MUSIC::IsCDDA(*m_itemCurrentFile) || m_itemCurrentFile->IsOnDVD()) &&
-      !CServiceBroker::GetMediaManager().IsDiscInDrive() &&
-      CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_VISUALISATION)
-  {
-    // yes, disable vis
-    CServiceBroker::GetSettingsComponent()->GetSettings()->Save();    // save vis settings
-    appPower->WakeUpScreenSaverAndDPMS();
-    CServiceBroker::GetGUI()->GetWindowManager().PreviousWindow();
-  }
 
   if (!appPlayer->IsPlaying())
   {
@@ -2144,9 +2032,7 @@ bool CApplication::IsPlayingFullScreenVideo() const
 
 bool CApplication::IsFullScreen()
 {
-  return IsPlayingFullScreenVideo() ||
-        (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_VISUALISATION) ||
-         CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_SLIDESHOW;
+  return IsPlayingFullScreenVideo();
 }
 
 void CApplication::StopServiceAddons()
@@ -2179,9 +2065,7 @@ void CApplication::StopPlaying()
       const int iWin = gui->GetWindowManager().GetActiveWindow();
 
       // turn off visualisation window when stopping
-      if ((iWin == WINDOW_VISUALISATION ||
-           iWin == WINDOW_FULLSCREEN_VIDEO ||
-           iWin == WINDOW_FULLSCREEN_GAME) &&
+      if (iWin == WINDOW_FULLSCREEN_VIDEO &&
            !m_bStop)
         gui->GetWindowManager().PreviousWindow();
 
@@ -2218,8 +2102,7 @@ bool CApplication::ExecuteXBMCAction(std::string actionStr,
   // user has asked for something to be executed
   if (CBuiltins::GetInstance().HasCommand(actionStr))
   {
-    if (!CBuiltins::GetInstance().IsSystemPowerdownCommand(actionStr) ||
-        CServiceBroker::GetPVRManager().Get<PVR::GUI::PowerManagement>().CanSystemPowerdown())
+    if (!CBuiltins::GetInstance().IsSystemPowerdownCommand(actionStr))
       CBuiltins::GetInstance().Execute(actionStr, item);
   }
   else
@@ -2239,7 +2122,7 @@ bool CApplication::ExecuteXBMCAction(std::string actionStr,
     }
     else
 #endif
-        if (MUSIC::IsAudio(item) || VIDEO::IsVideo(item) || item.IsGame())
+        if ((item).IsAudio() || VIDEO::IsVideo(item))
     { // an audio or video file
       PlayFile(item, "");
     }
@@ -2387,8 +2270,7 @@ void CApplication::ProcessSlow()
   // Temporarily pause pausable jobs when viewing video/picture
   int currentWindow = CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow();
   if (VIDEO::IsVideo(CurrentFileItem()) || CurrentFileItem().IsPicture() ||
-      currentWindow == WINDOW_FULLSCREEN_VIDEO || currentWindow == WINDOW_FULLSCREEN_GAME ||
-      currentWindow == WINDOW_SLIDESHOW)
+      currentWindow == WINDOW_FULLSCREEN_VIDEO)
   {
     CServiceBroker::GetJobManager()->PauseJobs();
   }
@@ -2655,14 +2537,6 @@ float CApplication::GetPercentage() const
 
   if (appPlayer->IsPlaying())
   {
-    if (appPlayer->GetTotalTime() == 0 && appPlayer->IsPlayingAudio() &&
-        m_itemCurrentFile->HasMusicInfoTag())
-    {
-      const CMusicInfoTag& tag = *m_itemCurrentFile->GetMusicInfoTag();
-      if (tag.GetDuration() > 0)
-        return (float)(GetTime() / tag.GetDuration() * 100);
-    }
-
     if (stackHelper->IsPlayingRegularStack() || stackHelper->IsPlayingResolvedDiscStack())
     {
       double totalTime = GetTotalTime();
@@ -2730,13 +2604,6 @@ void CApplication::UpdateLibraries()
         "", false, !settings->GetBool(CSettings::SETTING_VIDEOLIBRARY_BACKGROUNDUPDATE));
   }
 
-  if (settings->GetBool(CSettings::SETTING_MUSICLIBRARY_UPDATEONSTARTUP))
-  {
-    CLog::LogF(LOGINFO, "Starting music library startup scan");
-    CMusicLibraryQueue::GetInstance().ScanLibrary(
-        "", MUSIC_INFO::CMusicInfoScanner::SCAN_NORMAL,
-        !settings->GetBool(CSettings::SETTING_MUSICLIBRARY_BACKGROUNDUPDATE));
-  }
 }
 
 void CApplication::UpdateCurrentPlayArt()
@@ -2744,11 +2611,7 @@ void CApplication::UpdateCurrentPlayArt()
   const auto appPlayer = GetComponent<CApplicationPlayer>();
   if (!appPlayer->IsPlayingAudio())
     return;
-  //Clear and reload the art for the currently playing item to show updated art on OSD
   m_itemCurrentFile->ClearArt();
-  CMusicThumbLoader loader;
-  loader.LoadItem(m_itemCurrentFile.get());
-  // Mirror changes to GUI item
   CServiceBroker::GetGUI()->GetInfoManager().SetCurrentItem(*m_itemCurrentFile);
 }
 

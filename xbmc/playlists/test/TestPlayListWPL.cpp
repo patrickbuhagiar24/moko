@@ -9,7 +9,6 @@
 #include "FileItem.h"
 #include "URL.h"
 #include "Util.h"
-#include "music/tags/MusicInfoTag.h"
 #include "playlists/PlayListWPL.h"
 #include "test/TestUtils.h"
 #include "utils/URIUtils.h"

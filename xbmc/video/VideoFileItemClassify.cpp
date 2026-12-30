@@ -104,22 +104,10 @@ bool IsVideo(const CFileItem& item)
   if (item.HasVideoInfoTag())
     return true;
 
-  if (item.HasGameInfoTag())
-    return false;
 
-  if (item.HasMusicInfoTag())
-    return false;
 
-  if (item.HasPictureInfoTag())
-    return false;
 
-  // TV recordings are videos...
-  if (!item.IsFolder() && URIUtils::IsPVRTVRecordingFileOrFolder(item.GetPath()))
-    return true;
 
-  // ... all other PVR items are not.
-  if (item.IsPVR())
-    return false;
 
   if (URIUtils::IsDVD(item.GetPath()))
     return true;

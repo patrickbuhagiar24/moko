@@ -15,8 +15,6 @@
 #include "filesystem/Directory.h"
 #include "guilib/guiinfo/GUIInfo.h"
 #include "guilib/guiinfo/GUIInfoLabels.h"
-#include "music/MusicDatabase.h"
-#include "music/MusicLibraryQueue.h"
 #include "profiles/ProfileManager.h"
 #include "settings/SettingsComponent.h"
 #include "utils/FileUtils.h"
@@ -48,22 +46,22 @@ auto Ask(Question&& question) -> std::optional<std::invoke_result_t<Question, Da
 
 std::optional<bool> HasSongs()
 {
-  return Ask<CMusicDatabase>([](CMusicDatabase& db) { return db.GetSongsCount() > 0; });
+  return {};
 }
 
 std::optional<bool> HasSingles()
 {
-  return Ask<CMusicDatabase>([](CMusicDatabase& db) { return db.GetSinglesCount() > 0; });
+  return {};
 }
 
 std::optional<bool> HasCompilations()
 {
-  return Ask<CMusicDatabase>([](CMusicDatabase& db) { return db.GetCompilationAlbumsCount() > 0; });
+  return {};
 }
 
 std::optional<bool> HasBoxsets()
 {
-  return Ask<CMusicDatabase>([](CMusicDatabase& db) { return db.GetBoxsetsCount() > 0; });
+  return {};
 }
 
 std::optional<bool> HasMovieSets()
@@ -201,15 +199,6 @@ bool CLibraryGUIInfo::GetBool(bool& value,
         }
       }
       // Otherwise get from DB and store
-      if (artistcount < 0)
-      {
-        if (const std::optional<int> count{Ask<CMusicDatabase>(
-                [&strRole](CMusicDatabase& db) { return db.GetArtistCountForRole(strRole); })})
-        {
-          artistcount = *count;
-          m_libraryRoleCounts.emplace_back(strRole, artistcount);
-        }
-      }
       value = artistcount > 0;
       return true;
     }
@@ -232,8 +221,7 @@ bool CLibraryGUIInfo::GetBool(bool& value,
     }
     case LIBRARY_IS_SCANNING:
     {
-      value = (CMusicLibraryQueue::GetInstance().IsScanningLibrary() ||
-               CVideoLibraryQueue::GetInstance().IsScanningLibrary());
+      value = CVideoLibraryQueue::GetInstance().IsScanningLibrary();
       return true;
     }
     case LIBRARY_IS_SCANNING_VIDEO:
@@ -242,10 +230,8 @@ bool CLibraryGUIInfo::GetBool(bool& value,
       return true;
     }
     case LIBRARY_IS_SCANNING_MUSIC:
-    {
-      value = CMusicLibraryQueue::GetInstance().IsScanningLibrary();
+      value = false;
       return true;
-    }
     default:
       break;
   }

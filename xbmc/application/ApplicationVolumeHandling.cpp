@@ -20,7 +20,7 @@
 #include "input/actions/Action.h"
 #include "input/actions/ActionIDs.h"
 #include "interfaces/AnnouncementManager.h"
-#include "music/tags/ReplayGain.h"
+#include "ReplayGain.h"
 #include "peripherals/Peripherals.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"

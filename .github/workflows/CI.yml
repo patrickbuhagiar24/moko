@@ -25,8 +25,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 360
-    env:
-      HAS_SIGNING_KEY: ${{ secrets.SIGNING_KEY != '' }}
 
     steps:
       - name: Checkout Code
@@ -58,44 +56,29 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358"
 
-      # Same secret names as apup/youtv, so the same keystore can be reused.
-      # Without them a debug keystore is used; it is cached below so every
-      # nightly keeps the same signing key. Android (and therefore Apup)
-      # refuses to install an update signed with a different key, so a
-      # fresh key per run would break update-over-update installs.
+      # Release signing uses only the repository secrets
+      # BASE64_PKCS12_KEYSTORE (base64-encoded PKCS12 keystore),
+      # PASSWORD_KEYSTORE (store and key password) and ALIAS_KEYSTORE
+      # (key alias). No debug-keystore fallback: without them the build
+      # fails here instead of silently changing the signing identity.
+      # Android (and therefore Apup) refuses to install an update signed
+      # with a different key, so the identity must stay constant.
       - name: Configure Build Signing
-        if: ${{ env.HAS_SIGNING_KEY == 'true' }}
         env:
-          STORE_FILE: ${{ github.workspace }}/key.jks
+          STORE_FILE: ${{ github.workspace }}/key.p12
         run: |
           set -euo pipefail
-          echo "${{ secrets.SIGNING_KEY }}" | base64 --decode > "$STORE_FILE"
+          if [ -z "${{ secrets.BASE64_PKCS12_KEYSTORE }}" ]; then
+            echo "::error::BASE64_PKCS12_KEYSTORE secret is not set"
+            exit 1
+          fi
+          echo "${{ secrets.BASE64_PKCS12_KEYSTORE }}" | base64 --decode > "$STORE_FILE"
           {
             echo "KODI_ANDROID_STORE_FILE=$STORE_FILE"
-            echo "KODI_ANDROID_STORE_PASSWORD=${{ secrets.KEY_STORE_PASSWORD }}"
-            echo "KODI_ANDROID_KEY_ALIAS=${{ secrets.ALIAS }}"
-            echo "KODI_ANDROID_KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}"
+            echo "KODI_ANDROID_STORE_PASSWORD=${{ secrets.PASSWORD_KEYSTORE }}"
+            echo "KODI_ANDROID_KEY_ALIAS=${{ secrets.ALIAS_KEYSTORE }}"
+            echo "KODI_ANDROID_KEY_PASSWORD=${{ secrets.PASSWORD_KEYSTORE }}"
           } >> "$GITHUB_ENV"
-
-      - name: Cache debug keystore
-        if: ${{ env.HAS_SIGNING_KEY != 'true' }}
-        uses: actions/cache@v4
-        with:
-          path: debug.keystore
-          key: moko-debug-keystore-v1
-          restore-keys: |
-            moko-debug-keystore-
-
-      - name: Create debug keystore
-        if: ${{ env.HAS_SIGNING_KEY != 'true' }}
-        run: |
-          set -euo pipefail
-          if [ ! -f debug.keystore ]; then
-            keytool -genkey -keystore debug.keystore -alias androiddebugkey \
-              -dname "CN=Android Debug,O=Android,C=US" -keypass android -storepass android \
-              -keyalg RSA -keysize 2048 -validity 10000
-          fi
-          echo "KODI_ANDROID_STORE_FILE=$GITHUB_WORKSPACE/debug.keystore" >> "$GITHUB_ENV"
 
       # Kodi's depends build dominates the runtime; cache the installed
       # prefix and the downloaded tarballs like the Jenkins buildsteps do.
@@ -150,12 +133,27 @@ jobs:
       # the depends toolchain; WITH_CPU pins the armeabi-v7a guard.
       - name: Configure Kodi
         run: |
-          set -euo pipefail
+          set +e
+          set -uo pipefail
           make -C tools/depends/target/cmakebuildsys \
-            CMAKE_EXTRA_ARGUMENTS="-DWITH_CPU=armeabi-v7a"
+            CMAKE_EXTRA_ARGUMENTS="-DWITH_CPU=armeabi-v7a" > configure-output.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            grep -E "CMake Error|CMake Warning|No such file|not found|FAILED" -A6 configure-output.log | head -100 | while IFS= read -r line; do echo "::error::$line"; done
+            tail -40 configure-output.log | while IFS= read -r line; do echo "::error::$line"; done
+            exit $rc
+          fi
 
       - name: Build Kodi
-        run: make -C build -j"$(nproc)"
+        run: |
+          set +e
+          make -C build -j"$(nproc)" > build-output.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            grep -E "error:" build-output.log | head -60 | while IFS= read -r line; do echo "::error::$line"; done
+            grep -E "undefined reference|collect2:" build-output.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done
+            exit $rc
+          fi
 
       # docs/README.Android.md section 8: packages and copies
       # kodiapp-armeabi-v7a-<buildtype>.apk to the source directory.

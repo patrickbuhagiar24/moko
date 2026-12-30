@@ -12,7 +12,6 @@ set(SOURCES AudioSinkAE.cpp
             Edl/EdlParsers/ComskipParser.cpp
             Edl/EdlParsers/EdlFileParser.cpp
             Edl/EdlParsers/MultipleEpisodeEdlParser.cpp
-            Edl/EdlParsers/PvrEdlParser.cpp
             Edl/EdlParsers/VideoReDoParser.cpp
             LiveGeometryMonitor.cpp
             PTSTracker.cpp
@@ -24,7 +23,6 @@ set(SOURCES AudioSinkAE.cpp
             VideoPlayer.cpp
             VideoPlayerAudio.cpp
             VideoPlayerAudioID3.cpp
-            VideoPlayerRadioRDS.cpp
             VideoPlayerSubtitle.cpp
             VideoPlayerTeletext.cpp
             VideoPlayerVideo.cpp
@@ -46,7 +44,6 @@ set(HEADERS AudioSinkAE.h
             Edl/EdlParsers/ComskipParser.h
             Edl/EdlParsers/EdlFileParser.h
             Edl/EdlParsers/MultipleEpisodeEdlParser.h
-            Edl/EdlParsers/PvrEdlParser.h
             Edl/EdlParsers/VideoReDoParser.h
             IVideoPlayer.h
             LiveGeometryMonitor.h
@@ -59,7 +56,6 @@ set(HEADERS AudioSinkAE.h
             VideoPlayer.h
             VideoPlayerAudio.h
             VideoPlayerAudioID3.h
-            VideoPlayerRadioRDS.h
             VideoPlayerSubtitle.h
             VideoPlayerTeletext.h
             VideoPlayerVideo.h

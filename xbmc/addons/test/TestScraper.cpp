@@ -25,10 +25,6 @@
 #include "interfaces/generic/ILanguageInvocationHandler.h"
 #include "interfaces/generic/ILanguageInvoker.h"
 #include "interfaces/generic/ScriptInvocationManager.h"
-#include "music/Album.h"
-#include "music/Artist.h"
-#include "music/infoscanner/MusicAlbumInfo.h"
-#include "music/infoscanner/MusicArtistInfo.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
 #include "settings/lib/Setting.h"
@@ -271,18 +267,6 @@ TEST_F(TestPythonScraper, ASearchThatFindsNothingIsNoError)
   EXPECT_EQ(2U, Threads().size()); // made again, with the title cleaned less
 }
 
-TEST_F(TestPythonScraper, AMusicSearchThatFailsFindsNothing)
-{
-  // The music scanner doesn't catch a scraper's error
-  SearchesFail(true);
-  std::vector<MUSIC_GRABBER::CMusicAlbumInfo> albums;
-  EXPECT_NO_THROW(albums = m_scraper->FindAlbum("Album", "Artist"));
-  EXPECT_TRUE(albums.empty());
-  std::vector<MUSIC_GRABBER::CMusicArtistInfo> artists;
-  EXPECT_NO_THROW(artists = m_scraper->FindArtist("Artist"));
-  EXPECT_TRUE(artists.empty());
-}
-
 TEST_F(TestPythonScraper, AnArtworkRequestIsGivenTheUniqueIDs)
 {
   // An nfo file can make another site's id the default, which the scraper can't tell from its own
@@ -312,8 +296,6 @@ TEST(TestScraper, LocalInformationOnlyLooksNothingUp)
   url.AppendUrl(CScraperUrl::SUrlEntry(R"({"tmdb": "1"})"));
   CVideoInfoTag details;
   details.SetUniqueID("1", "tmdb", true);
-  CAlbum album;
-  CArtist artist;
 
   EXPECT_TRUE(scraper->LibPath().empty());
   EXPECT_TRUE(scraper->IsLocalInformationOnly());
@@ -323,10 +305,6 @@ TEST(TestScraper, LocalInformationOnlyLooksNothingUp)
   EXPECT_FALSE(scraper->GetVideoDetails({{"tmdb", "1"}}, url, true, details));
   EXPECT_TRUE(scraper->GetEpisodeList(url).empty());
   EXPECT_FALSE(scraper->ResolveIDToUrl("1").HasUrls());
-  EXPECT_TRUE(scraper->FindAlbum("Album", "Artist").empty());
-  EXPECT_TRUE(scraper->FindArtist("Artist").empty());
-  EXPECT_FALSE(scraper->GetAlbumDetails(url, album));
-  EXPECT_FALSE(scraper->GetArtistDetails(url, artist));
 }
 
 namespace
@@ -397,26 +375,3 @@ TEST(TestScraper, AScraperARepositoryListsIsKnownByItsLibrary)
   }
 }
 
-TEST(TestScraper, ADefaultScraperKodiNoLongerHasGivesWayToTheSettingsDefault)
-{
-  const auto id{CSettings::SETTING_MUSICLIBRARY_ALBUMSSCRAPER};
-  const auto settings{CServiceBroker::GetSettingsComponent()->GetSettings()};
-  const auto setting{std::dynamic_pointer_cast<const CSettingString>(settings->GetSetting(id))};
-  ASSERT_NE(nullptr, setting);
-  ASSERT_FALSE(setting->GetDefault().empty());
-  const std::string was{settings->GetString(id)};
-  // An installed scraper is the one used
-  const std::vector<std::pair<std::string, std::string>> savedAndUsed{
-      {"metadata.local", "metadata.local"}, {"metadata.album.universal", setting->GetDefault()}};
-  for (const auto& [saved, used] : savedAndUsed)
-  {
-    CXBMCTinyXML xml;
-    EXPECT_TRUE(xml.Parse(R"(<settings version="2"><setting id="musiclibrary.albumsscraper">)" +
-                          saved + "</setting></settings>"));
-    EXPECT_TRUE(settings->LoadSetting(xml.RootElement(), id));
-    AddonPtr addon;
-    EXPECT_TRUE(CAddonSystemSettings::GetInstance().GetActive(AddonType::SCRAPER_ALBUMS, addon));
-    EXPECT_EQ(used, addon ? addon->ID() : "");
-  }
-  settings->SetString(id, was);
-}

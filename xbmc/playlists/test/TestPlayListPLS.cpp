@@ -8,7 +8,6 @@
 
 #include "FileItem.h"
 #include "filesystem/SpecialProtocol.h"
-#include "music/tags/MusicInfoTag.h"
 #include "playlists/PlayListPLS.h"
 #include "utils/URIUtils.h"
 
@@ -53,7 +52,7 @@ TEST(TestPlayListPLS, EntriesKeepTheirTitleAndLength)
   ASSERT_EQ(playlist.size(), 2);
   EXPECT_EQ(playlist[0]->GetPath(), "http://example.com/one");
   EXPECT_EQ(playlist[0]->GetLabel(), "One");
-  EXPECT_EQ(playlist[0]->GetMusicInfoTag()->GetDuration(), 60);
+  EXPECT_EQ(playlist[0]->GetProperty(ITEM::PROPERTY::PLAYLIST_DURATION).asInteger(), 60);
   EXPECT_EQ(playlist[1]->GetPath(), "http://example.com/two");
   EXPECT_EQ(playlist[1]->GetLabel(), "two");
 }

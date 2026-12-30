@@ -19,7 +19,6 @@
 #include "cores/AudioEngine/Interfaces/AE.h"
 #include "cores/DataCacheCore.h"
 #include "dialogs/GUIDialogOK.h"
-#include "filesystem/MusicDatabaseFile.h"
 #include "guilib/GUIComponent.h"
 #include "guilib/GUIWindowManager.h"
 #include "messaging/ApplicationMessenger.h"
@@ -193,8 +192,6 @@ void CExternalPlayer::Process()
       mainFile = url.GetHostName();
       archiveContent = url.GetFileName();
     }
-    if (url.IsProtocol("musicdb"))
-      mainFile = CMusicDatabaseFile::TranslateUrl(url);
     if (url.IsProtocol("bluray"))
     {
       CURL base(url.GetHostName());

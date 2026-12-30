@@ -28,7 +28,7 @@
 
 CGUIWindowHome::CGUIWindowHome(void) : CGUIWindow(WINDOW_HOME, "Home.xml")
 {
-  m_updateRA = (Audio | Video | Totals);
+  m_updateRA = (Video | Totals);
   SetLoadType(KEEP_IN_MEMORY);
 
   CServiceBroker::GetAnnouncementManager()->AddAnnouncer(this, ANNOUNCEMENT::VideoLibrary |
@@ -65,7 +65,7 @@ void CGUIWindowHome::OnInitWindow()
   // this is a temporary solution until remote announcements can be delivered
   if (StringUtils::EqualsNoCase(CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_databaseVideo.type, "mysql") ||
       StringUtils::EqualsNoCase(CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_databaseMusic.type, "mysql") )
-    m_updateRA = (Audio | Video | Totals);
+    m_updateRA = (Video | Totals);
   AddRecentlyAddedJobs( m_updateRA );
 
   CGUIWindow::OnInitWindow();
@@ -74,11 +74,6 @@ void CGUIWindowHome::OnInitWindow()
 void CGUIWindowHome::OnVideoLibraryEvent(const ANNOUNCEMENT::VideoLibraryEvent& event)
 {
   OnLibraryEvent(event, Video);
-}
-
-void CGUIWindowHome::OnAudioLibraryEvent(const ANNOUNCEMENT::AudioLibraryEvent& event)
-{
-  OnLibraryEvent(event, Audio);
 }
 
 void CGUIWindowHome::OnLibraryEvent(const ANNOUNCEMENT::LibraryEvent& event, int library)
@@ -163,7 +158,7 @@ bool CGUIWindowHome::OnMessage(CGUIMessage& message)
   case GUI_MSG_NOTIFY_ALL:
     if (message.GetParam1() == GUI_MSG_WINDOW_RESET || message.GetParam1() == GUI_MSG_REFRESH_THUMBS)
     {
-      int updateRA = (message.GetSenderId() == GetID()) ? message.GetParam2() : (Video | Audio | Totals);
+      int updateRA = (message.GetSenderId() == GetID()) ? message.GetParam2() : (Video | Totals);
 
       if (IsActive())
         AddRecentlyAddedJobs(updateRA);

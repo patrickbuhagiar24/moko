@@ -16,7 +16,6 @@
 #include "filesystem/File.h"
 #include "filesystem/MultiPathDirectory.h"
 #include "filesystem/StackDirectory.h"
-#include "music/MusicFileItemClassify.h"
 #include "network/NetworkFileItemClassify.h"
 #include "playlists/PlayListFileItemClassify.h"
 #include "settings/AdvancedSettings.h"
@@ -55,12 +54,6 @@ namespace KODI::ART
 
 void FillInDefaultIcon(CFileItem& item)
 {
-  if (URIUtils::IsPVRGuideItem(item.GetPath()))
-  {
-    // epg items never have a default icon. no need to execute this expensive method.
-    // when filling epg grid window, easily tens of thousands of epg items are processed.
-    return;
-  }
 
   // find the default icon for a file or folder item
   // for files this can be the (depending on the file type)
@@ -83,41 +76,15 @@ void FillInDefaultIcon(CFileItem& item)
        * in mind the complexity of the code behind the check in the
        * case of IsWhatever() returns false.
        */
-      if (item.IsPVRChannel())
-      {
-        if (URIUtils::IsPVRRadioChannel(item.GetPath()))
-          item.SetArt(ART::TYPE::ICON, ART::DEFAULT::MUSIC_SONGS);
-        else
-          item.SetArt(ART::TYPE::ICON, ART::DEFAULT::TV_SHOWS);
-      }
-      else if (item.IsLiveTV())
-      {
-        // Live TV Channel
-        item.SetArt(ART::TYPE::ICON, ART::DEFAULT::TV_SHOWS);
-      }
-      else if (URIUtils::IsArchive(item.GetPath()))
+      if (URIUtils::IsArchive(item.GetPath()))
       { // archive
         item.SetArt(ART::TYPE::ICON, ART::DEFAULT::FILE);
-      }
-      else if (item.IsUsablePVRRecording())
-      {
-        // PVR recording
-        item.SetArt(ART::TYPE::ICON, ART::DEFAULT::VIDEO);
-      }
-      else if (item.IsDeletedPVRRecording())
-      {
-        // PVR deleted recording
-        item.SetArt(ART::TYPE::ICON, ART::DEFAULT::VIDEO_DELETED);
-      }
-      else if (item.IsPVRProvider())
-      {
-        item.SetArt(ART::TYPE::ICON, ART::DEFAULT::PVR_PROVIDER);
       }
       else if (PLAYLIST::IsPlayList(item) || PLAYLIST::IsSmartPlayList(item))
       {
         item.SetArt(ART::TYPE::ICON, ART::DEFAULT::PLAYLIST);
       }
-      else if (MUSIC::IsAudio(item))
+      else if ((item).IsAudio())
       {
         // audio
         item.SetArt(ART::TYPE::ICON, ART::DEFAULT::AUDIO);
@@ -125,10 +92,6 @@ void FillInDefaultIcon(CFileItem& item)
       else if (VIDEO::IsVideo(item))
       {
         // video
-        item.SetArt(ART::TYPE::ICON, ART::DEFAULT::VIDEO);
-      }
-      else if (item.IsPVRTimer())
-      {
         item.SetArt(ART::TYPE::ICON, ART::DEFAULT::VIDEO);
       }
       else if (item.IsPicture())

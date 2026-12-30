@@ -17,7 +17,7 @@ class CURL;
 /*!
  \brief Translates old internal paths into new ones
 
- Translates old videodb:// and musicdb:// paths which used numbers
+ Translates old videodb:// paths which used numbers
  to indicate a specific category to new paths using more descriptive
  strings to indicate categories.
  */
@@ -32,13 +32,4 @@ public:
    */
   static std::string TranslateVideoDbPath(const CURL& legacyPath);
   static std::string TranslateVideoDbPath(const std::string& legacyPath);
-
-  /*!
-   \brief Translates old musicdb:// paths to new ones
-
-   \param legacyPath Path in the old musicdb:// format using numbers
-   \return Path in the new musicdb:// format using descriptive strings
-   */
-  static std::string TranslateMusicDbPath(const CURL& legacyPath);
-  static std::string TranslateMusicDbPath(const std::string& legacyPath);
 };

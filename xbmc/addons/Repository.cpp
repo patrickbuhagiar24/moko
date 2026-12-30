@@ -19,7 +19,6 @@
 #include "addons/addoninfo/AddonType.h"
 #include "filesystem/File.h"
 #include "filesystem/ZipFile.h"
-#include "games/GameServices.h"
 #include "messaging/helpers/DialogHelper.h"
 #include "utils/Base64.h"
 #include "utils/Digest.h"
@@ -188,9 +187,6 @@ CRepository::CRepository(const AddonInfoPtr& addonInfo) : CAddon(addonInfo, Addo
 
 void CRepository::OnPostInstall(bool update, bool modal)
 {
-  // The repo may contain game add-ons, which can introduce new file
-  // extensions to the list of known game extensions
-  KODI::GAME::CGameServices::OnAddonRepoInstalled();
 }
 
 bool CRepository::FetchChecksum(const std::string& url,

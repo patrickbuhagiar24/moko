@@ -22,11 +22,6 @@ class CServiceAddonManager;
 class CRepositoryUpdater;
 } // namespace ADDON
 
-namespace PVR
-{
-class CPVRManager;
-}
-
 namespace KODI::PLAYLIST
 {
 class CPlayListPlayer;
@@ -48,7 +43,6 @@ class CNetworkBase;
 class CWinSystemBase;
 class CPowerManager;
 class CWeatherManager;
-class CSlideShowDelegator;
 
 namespace KODI
 {
@@ -60,13 +54,8 @@ class CExtsMimeSupportList;
 namespace GAME
 {
 class CControllerManager;
-class CGameServices;
 } // namespace GAME
 
-namespace RETRO
-{
-class CGUIGameRenderManager;
-}
 } // namespace KODI
 
 namespace MEDIA_DETECT
@@ -180,7 +169,6 @@ public:
 #if defined(HAS_FILESYSTEM_SMB)
   WSDiscovery::IWSDiscovery& GetWSDiscovery();
 #endif
-  PVR::CPVRManager& GetPVRManager();
   CContextMenuManager& GetContextMenuManager();
   CDataCacheCore& GetDataCacheCore();
   /*!
@@ -190,12 +178,9 @@ public:
    */
   CPlatform& GetPlatform();
   KODI::GAME::CControllerManager& GetGameControllerManager();
-  KODI::GAME::CGameServices& GetGameServices();
-  KODI::RETRO::CGUIGameRenderManager& GetGameRenderManager();
   PERIPHERALS::CPeripherals& GetPeripherals();
 
   KODI::PLAYLIST::CPlayListPlayer& GetPlaylistPlayer();
-  CSlideShowDelegator& GetSlideShowDelegator();
   int init_level = 0;
 
   CFavouritesService& GetFavouritesService();
@@ -230,14 +215,11 @@ protected:
 #ifdef HAS_PYTHON
   std::unique_ptr<XBPython> m_XBPython;
 #endif
-  std::unique_ptr<PVR::CPVRManager> m_PVRManager;
   std::unique_ptr<CContextMenuManager> m_contextMenuManager;
   std::unique_ptr<CDataCacheCore> m_dataCacheCore;
   std::unique_ptr<CPlatform> m_Platform;
   std::unique_ptr<KODI::PLAYLIST::CPlayListPlayer> m_playlistPlayer;
   std::unique_ptr<KODI::GAME::CControllerManager> m_gameControllerManager;
-  std::unique_ptr<KODI::GAME::CGameServices> m_gameServices;
-  std::unique_ptr<KODI::RETRO::CGUIGameRenderManager> m_gameRenderManager;
   std::unique_ptr<PERIPHERALS::CPeripherals> m_peripherals;
   std::unique_ptr<CFavouritesService> m_favouritesService;
   std::unique_ptr<CInputManager> m_inputManager;
@@ -251,5 +233,4 @@ protected:
 #if !defined(TARGET_WINDOWS) && defined(HAS_OPTICAL_DRIVE)
   std::unique_ptr<MEDIA_DETECT::CDetectDVDMedia> m_DetectDVDType;
 #endif
-  std::unique_ptr<CSlideShowDelegator> m_slideShowDelegator;
 };

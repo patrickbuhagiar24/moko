@@ -9,7 +9,6 @@
 #pragma once
 
 #include "IConfigurationWindow.h"
-#include "games/GameTypes.h"
 #include "games/controllers/ControllerTypes.h"
 
 #include <set>
@@ -43,7 +42,6 @@ public:
    */
   CGUIControllerList(CGUIWindow* window,
                      IFeatureList* featureList,
-                     GameClientPtr gameClient,
                      std::string controllerId);
   ~CGUIControllerList() override { Deinitialize(); }
 
@@ -70,7 +68,6 @@ private:
   // Game stuff
   ControllerVector m_controllers;
   int m_focusedController = -1; // Initially unfocused
-  GameClientPtr m_gameClient;
   std::string m_controllerId;
 };
 } // namespace GAME

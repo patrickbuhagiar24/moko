@@ -77,7 +77,6 @@ public:
 
   void OnAnnouncement(const ANNOUNCEMENT::Announcement& announcement) override;
   void OnVideoLibraryEvent(const ANNOUNCEMENT::VideoLibraryEvent& event) override;
-  void OnAudioLibraryEvent(const ANNOUNCEMENT::AudioLibraryEvent& event) override;
   void OnGUIEvent(const ANNOUNCEMENT::GUIEvent& event) override;
   void RegisterPythonPlayerCallBack(IPlayerCallback* pCallback);
   void UnregisterPythonPlayerCallBack(IPlayerCallback* pCallback);

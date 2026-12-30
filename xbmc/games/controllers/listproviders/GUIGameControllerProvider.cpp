@@ -10,10 +10,8 @@
 
 #include "FileItem.h"
 #include "ServiceBroker.h"
-#include "games/GameServices.h"
 #include "games/controllers/Controller.h"
 #include "games/controllers/ControllerLayout.h"
-#include "games/ports/windows/GUIPortDefines.h"
 #include "guilib/GUIFont.h"
 #include "guilib/GUIListItem.h"
 #include "utils/ArtTypes.h"
@@ -26,6 +24,7 @@ using namespace GAME;
 namespace
 {
 // Prepend a "disconnected" icon to the list of ports
+constexpr unsigned int MAX_PORT_COUNT = 12;
 constexpr unsigned int ITEM_COUNT = MAX_PORT_COUNT + 1;
 } // namespace
 

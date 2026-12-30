@@ -28,7 +28,6 @@
 #include "dialogs/GUIDialogSelect.h"
 #include "dialogs/GUIDialogYesNo.h"
 #include "filesystem/Directory.h"
-#include "games/GameUtils.h"
 #include "guilib/GUIComponent.h"
 #include "guilib/GUIWindowManager.h"
 #include "input/actions/Action.h"
@@ -36,7 +35,6 @@
 #include "interfaces/builtins/Builtins.h"
 #include "jobs/JobManager.h"
 #include "messaging/helpers/DialogOKHelper.h"
-#include "pictures/GUIWindowSlideShow.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/Settings.h"
@@ -147,8 +145,7 @@ bool CGUIDialogAddonInfo::OnMessage(CGUIMessage& message)
           CGUIMessage msg(GUI_MSG_ITEM_SELECTED, GetID(), iControl);
           OnMessage(msg);
           int start = msg.GetParam1();
-          if (start >= 0 && start < static_cast<int>(m_item->GetAddonInfo()->Screenshots().size()))
-            CGUIWindowSlideShow::RunSlideShow(m_item->GetAddonInfo()->Screenshots(), start);
+          (void)start;
         }
       }
       else if (iControl == CONTROL_BTN_VERSIONS)
@@ -543,8 +540,6 @@ bool CGUIDialogAddonInfo::CanRun() const
     if (m_localAddon->Type() == AddonType::SCRIPT)
       return true;
 
-    if (GAME::CGameUtils::IsStandaloneGame(m_localAddon))
-      return true;
   }
 
   return false;

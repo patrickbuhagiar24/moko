@@ -11,13 +11,11 @@
 #include "PlayListPlayer.h"
 #include "ServiceBroker.h"
 #include "TextureCache.h"
-#include "cores/RetroPlayer/RetroPlayerUtils.h"
 #include "dialogs/GUIDialogFileBrowser.h"
 #include "interfaces/AnnouncementManager.h"
 #include "interfaces/builtins/Builtins.h"
 #include "messaging/helpers/DialogHelper.h"
 #include "messaging/helpers/DialogOKHelper.h"
-#include "music/MusicLibraryQueue.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/Settings.h"
@@ -120,31 +118,6 @@ bool CMediaSettings::Load(const TiXmlNode *settings)
       m_defaultVideoSettings.m_ToneMapParam = 1.0f;
   }
 
-  m_defaultGameSettings.Reset();
-  pElement = settings->FirstChildElement("defaultgamesettings");
-  if (pElement)
-  {
-    std::string videoFilter;
-    if (XMLUtils::GetString(pElement, "videofilter", videoFilter))
-      m_defaultGameSettings.SetVideoFilter(videoFilter);
-
-    std::string stretchMode;
-    if (XMLUtils::GetString(pElement, "stretchmode", stretchMode))
-    {
-      RETRO::STRETCHMODE sm = RETRO::CRetroPlayerUtils::IdentifierToStretchMode(stretchMode);
-      m_defaultGameSettings.SetStretchMode(sm);
-    }
-
-    int rotation;
-    if (XMLUtils::GetInt(pElement, "rotation", rotation, 0, 270) && rotation >= 0)
-      m_defaultGameSettings.SetRotationDegCCW(static_cast<unsigned int>(rotation));
-
-    bool bezelEnabled;
-    if (XMLUtils::GetBoolean(pElement, "bezel", bezelEnabled))
-      m_defaultGameSettings.SetBezelEnabled(bezelEnabled);
-  }
-
-  // mymusic settings
   pElement = settings->FirstChildElement("mymusic");
   if (pElement)
   {
@@ -245,18 +218,6 @@ bool CMediaSettings::Save(TiXmlNode *settings) const
   if (!pNode)
     return false;
 
-  // Default game settings
-  TiXmlElement gameSettingsNode("defaultgamesettings");
-  pNode = settings->InsertEndChild(gameSettingsNode);
-  if (!pNode)
-    return false;
-
-  XMLUtils::SetString(pNode, "videofilter", m_defaultGameSettings.VideoFilter());
-  std::string sm = RETRO::CRetroPlayerUtils::StretchModeToIdentifier(m_defaultGameSettings.StretchMode());
-  XMLUtils::SetString(pNode, "stretchmode", sm);
-  XMLUtils::SetInt(pNode, "rotation", m_defaultGameSettings.RotationDegCCW());
-  XMLUtils::SetBoolean(pNode, "bezel", m_defaultGameSettings.BezelEnabled());
-
   // mymusic
   pNode = settings->FirstChild("mymusic");
   if (!pNode)
@@ -313,42 +274,7 @@ void CMediaSettings::OnSettingAction(const std::shared_ptr<const CSetting>& sett
     return;
 
   const std::string &settingId = setting->GetId();
-  if (settingId == CSettings::SETTING_MUSICLIBRARY_CLEANUP)
-  {
-    if (HELPERS::ShowYesNoDialogText(CVariant{313}, CVariant{333}) == DialogResponse::CHOICE_YES)
-    {
-      if (CMusicLibraryQueue::GetInstance().IsRunning())
-        HELPERS::ShowOKDialogText(CVariant{700}, CVariant{703});
-      else
-        CMusicLibraryQueue::GetInstance().CleanLibrary(true);
-    }
-  }
-  else if (settingId == CSettings::SETTING_MUSICLIBRARY_EXPORT)
-  {
-    CLibExportSettings m_musicExportSettings;
-    if (CGUIDialogLibExportSettings::Show(m_musicExportSettings))
-    {
-      // Export music library showing progress dialog
-      CMusicLibraryQueue::GetInstance().ExportLibrary(m_musicExportSettings, true);
-    }
-  }
-  else if (settingId == CSettings::SETTING_MUSICLIBRARY_IMPORT)
-  {
-    std::string path;
-    std::vector<CMediaSource> shares;
-    CServiceBroker::GetMediaManager().GetLocalDrives(shares);
-    CServiceBroker::GetMediaManager().GetNetworkLocations(shares);
-    CServiceBroker::GetMediaManager().GetRemovableDrives(shares);
-
-    if (CGUIDialogFileBrowser::ShowAndGetFile(
-            shares, "musicdb.xml",
-            CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(651), path))
-    {
-      // Import data to music library showing progress dialog
-      CMusicLibraryQueue::GetInstance().ImportLibrary(path, true);
-    }
-  }
-  else if (settingId == CSettings::SETTING_VIDEOLIBRARY_CLEANUP)
+  if (settingId == CSettings::SETTING_VIDEOLIBRARY_CLEANUP)
   {
     if (HELPERS::ShowYesNoDialogText(CVariant{313}, CVariant{333}) == DialogResponse::CHOICE_YES)
     {

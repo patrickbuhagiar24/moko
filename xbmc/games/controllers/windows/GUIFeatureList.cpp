@@ -11,8 +11,6 @@
 #include "GUIConfigurationWizard.h"
 #include "GUIControllerDefines.h"
 #include "ServiceBroker.h"
-#include "games/addons/GameClient.h"
-#include "games/addons/input/GameClientInput.h"
 #include "games/controllers/Controller.h"
 #include "games/controllers/guicontrols/GUIFeatureButton.h"
 #include "games/controllers/guicontrols/GUIFeatureControls.h"
@@ -30,10 +28,8 @@
 using namespace KODI;
 using namespace GAME;
 
-CGUIFeatureList::CGUIFeatureList(CGUIWindow* window, GameClientPtr gameClient)
-  : m_window(window),
-    m_gameClient(std::move(gameClient)),
-    m_wizard(std::make_unique<CGUIConfigurationWizard>())
+CGUIFeatureList::CGUIFeatureList(CGUIWindow* window)
+  : m_window(window), m_wizard(std::make_unique<CGUIConfigurationWizard>())
 {
 }
 
@@ -189,13 +185,6 @@ std::vector<CGUIFeatureList::FeatureGroup> CGUIFeatureList::GetFeatureGroups(
   std::vector<std::string> groupNames;
   for (const CPhysicalFeature& feature : features)
   {
-    // Skip features not supported by the game client
-    if (m_gameClient)
-    {
-      if (!m_gameClient->Input().HasFeature(m_controller->ID(), feature.Name()))
-        continue;
-    }
-
     bool bAdded = false;
 
     if (!groups.empty())

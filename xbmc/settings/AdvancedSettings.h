@@ -9,7 +9,7 @@
 #pragma once
 
 #include "media/MediaSection.h"
-#include "pictures/PictureScalingAlgorithm.h"
+#include "PictureScalingAlgorithm.h"
 #include "settings/lib/ISettingCallback.h"
 #include "settings/lib/ISettingsHandler.h"
 #include "threads/CriticalSection.h"
