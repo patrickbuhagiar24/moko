@@ -76,12 +76,9 @@ bool CDatabaseManager::InitializeInternal()
   //       before CVideoDatabase.
   if (CViewDatabase db; !UpdateDatabase(db))
     return false;
-    return false;
   if (CTextureDatabase db; !UpdateDatabase(db))
     return false;
   if (CVideoDatabase db; !UpdateDatabase(db, &advancedSettings->m_databaseVideo))
-    return false;
-    return false;
     return false;
 
   CLog::LogF(LOGDEBUG, "updating databases... DONE");
