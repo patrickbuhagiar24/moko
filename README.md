@@ -1,84 +1,137 @@
 ![Kodi Logo](docs/resources/banner.png)
 
 <p align="center">
-  <strong>
-    <a href="https://kodi.tv/">website</a>
-    •
-    <a href="https://kodi.wiki/view/Main_Page">docs</a>
-    •
-    <a href="https://forum.kodi.tv/">community</a>
-    •
-    <a href="https://kodi.tv/addons">add-ons</a>
-  </strong>
-</p>
-
-<p align="center">
+  <a href="https://github.com/patrickbuhagiar24/moko/actions/workflows/CI.yml"><img alt="Build Moko APK" src="https://github.com/patrickbuhagiar24/moko/actions/workflows/CI.yml/badge.svg?style=flat-square"></a>
   <a href="LICENSE.md"><img alt="License" src="https://img.shields.io/badge/license-GPLv2-blue.svg?style=flat-square"></a>
-  <a href="https://docs.kodi.tv/"><img alt="Documentation" src="https://img.shields.io/badge/code-documented-brightgreen.svg?style=flat-square"></a>
-  <a href="https://github.com/xbmc/xbmc/pulls"><img alt="PRs Welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square"></a>
-  <a href="#how-to-contribute"><img alt="Contributions Welcome" src="https://img.shields.io/badge/contributions-welcome-brightgreen.svg?style=flat-square"></a>
-  <a href="http://jenkins.kodi.tv/"><img alt="Build" src="https://img.shields.io/badge/CI-jenkins-brightgreen.svg?style=flat-square"></a>
-  <a href="https://github.com/xbmc/xbmc/commits/master"><img alt="Commits" src="https://img.shields.io/github/commits-since/xbmc/xbmc/latest.svg?style=flat-square"></a>
+  <a href="https://github.com/patrickbuhagiar24/moko/releases/tag/nightly"><img alt="Nightly release" src="https://img.shields.io/badge/release-nightly-brightgreen.svg?style=flat-square"></a>
 </p>
-
-<a href="https://play.google.com/store/apps/details?id=org.xbmc.kodi" target="_blank">
-  <img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png" height="80"/>
-</a>
 
 <h1 align="center">
-  Welcome to Kodi Home Theater Software!
+  Moko — Kodi, tuned for one TV box
 </h1>
 
-moko is a Kodi fork tuned for a single device: the Amlogic p291 Android TV box (see `DEVICE.md`).
+**Moko** is a fork of [Kodi](https://kodi.tv) (based on Kodi 23) stripped
+down and tuned for exactly one machine: the **Amlogic p291** Android TV
+box (see [`DEVICE.md`](DEVICE.md)). Everything the box does not need —
+other platforms, other CPU architectures, other languages, PVR, games,
+music and picture libraries — has been removed, so the tree carries only
+what this single device uses: a video player.
 
-Created in 2003 by a group of like minded programmers, Kodi is a non-profit project run by the XBMC Foundation and developed by volunteers located around the world. More than 500 software developers have contributed to Kodi to date, and 100-plus translators have worked to expand its reach, making it available in more than 70 languages.
+## Target device
 
-While Kodi functions very well as a standard media player application for your computer, it has been designed to be the perfect companion for your HTPC. With its **beautiful interface and powerful skinning engine**, Kodi feels very natural to use from the couch with a remote control and is the ideal solution for your home theater.
+| | |
+|---|---|
+| Device | Amlogic `p291` (Android TV box) |
+| SoC | Amlogic S905 series, Cortex-A53 ×4 @ 100–1000 MHz |
+| ABI | 32-bit `armeabi-v7a` (NEON) — the only ABI built |
+| GPU | Mali-450 MP2, OpenGL ES 2.0 |
+| Android | 9 (API 28), kernel 4.9.113 |
+| RAM / flash | 1 GB / 8 GB |
+| Display | 1280×720 @ 60 Hz |
+| Codecs | Hardware decode via MediaCodec (H.264 / HEVC / VP9 / MPEG-4 / VC-1) |
+| Input | IR remote, HDMI-CEC, Bluetooth remote |
+| Audio output | Android AudioTrack (`AESinkAUDIOTRACK`) |
 
-## Give your media the love it deserves
-Kodi can be used to play almost all popular audio and video formats around. It was designed for network playback, so you can stream your multimedia from anywhere in the house or directly from the internet using practically any protocol available.
+The build enforces this target: CMake refuses to configure for anything
+other than Android with an NDK toolchain, refuses any CPU other than
+`armeabi-v7a`, and `TARGET_MINSDK` is 28. A wrong-target build fails fast
+instead of producing an APK the box cannot run.
 
-Point Kodi to your media and watch it **scan and automagically create a personalized library** complete with box covers, descriptions, and fanart. There are playlist and slideshow functions, a weather forecast feature and many audio visualizations. Once installed, your computer or HTPC will become a fully functional multimedia jukebox.
+## What Moko is — and is not
 
-<p align="center">
-  <img src="docs/resources/kodi.gif" alt="Kodi">
-</p>
+* **A video player.** The Estuary home menu keeps only Movies, TV Shows,
+  Music Videos, Videos, Add-ons and Favorites; the video library and
+  file playback are the whole point of the fork.
+* **Android-only, English-only.** Windows/Linux/macOS/iOS/webOS targets
+  and every `resource.language.*` pack except `en_gb` were deleted, and
+  the UI language is locked to English (en_GB).
+* **Removed upstream features:** PVR & Live TV, games / RetroPlayer,
+  the music library, the picture library, weather, and the settings
+  pages behind them (the Settings screen now has only Player, Services,
+  System and Interface). See `DEVICE.md` for the full removal list.
 
-## Getting Started
-Kodi's developers work hard to make it support a large range of devices and operating systems. We provide final as well as development builds. To get started, head over to the **[downloads section](https://kodi.tv/download)** and simply select the platform that you want to install it on. A **[quick start guide](https://kodi.wiki/view/quick_start_guide)** to help you get acquainted with Kodi is available in our wiki.
+### Tuning for this hardware
 
-## How to Contribute
-Kodi is created by users for users and **we welcome every contribution**. There are no highly paid developers or poorly paid support personnel on the phones ready to take your call. There are only users who have seen a problem and done their best to fix it. This means Kodi will always need the contributions of users like you. How can you get involved?
+With 1 GB RAM and a 720p Mali-450 GPU, defaults are adjusted in-tree:
 
-* **Coding:** Developers can help Kodi by **[fixing a bug](https://github.com/xbmc/xbmc/issues)**, adding new features, making our technology smaller and faster and making development easier for others. Kodi's codebase consists mainly of C++ with small parts written in a variety of coding languages. Our add-ons mainly consist of python and XML. For more information, please have a look at our **[contributing guide](docs/CONTRIBUTING.md)**.
-* **Helping users:** Our support process relies on enthusiastic contributors like you to help others get the most out of Kodi. The #1 priority is always answering questions in our **[support forums](https://forum.kodi.tv/)**. Everyday new people discover Kodi, and everyday they are virtually guaranteed to have questions.
-* **Localization:** Translate **[Kodi](https://kodi.weblate.cloud/projects/kodi-core/kodi-main/)**, **[add-ons, skins etc.](https://kodi.weblate.cloud/)** into your native language.
-* **Add-ons:** **[Add-ons](https://kodi.tv/addons)** are what make Kodi the most extensible and customizable entertainment hub available. **[Get started building an add-on](https://kodi.tv/create-an-addon)**.
-* **Documentation:** Kodi's **[wiki pages](https://kodi.wiki/)** are the hub for information about Kodi and surrounding ecosystem. Help make our documentation better by writing new content or correcting existing material.
+* file-cache memory default lowered from 64 MB to **20 MB**
+* shipped `advancedsettings.xml`: fanart resolution 720 (was 1080),
+  image resolution 512 (was 720)
+* the Estuary skin is pruned to the windows the video-only UI opens
 
-**Not enough free time?** No problem! There are other ways to help Kodi.
+## Install & updates
 
-* **Spread the word:** Share Kodi with the world! Tell your friends and family about how Kodi creates an amazing entertainment experience. Stay up to date on the latest stories about Kodi reading our **[news](https://kodi.tv/blog)** section, follow us on **[Twitter](https://twitter.com/koditv)** and **[Facebook](https://www.facebook.com/XBMC/)**, or **star Kodi's repo** if you want to follow development.
-* **Donate:** We are always happy to receive a **[donation](https://kodi.tv/contribute/donate)**. Donations are typically used for travel to attend conferences, any necessary paperwork and legal fees, and the yearly XBMC Foundation Developers Conference, where a great deal of coding and planning for the following year occurs. Donations may also be used to purchase necessary hardware and licenses for developers, along with t-shirts, stickers, and other accessories for conferences.
-* **Buy Kodi merchandise:** Purchasing Kodi gear helps just as much as a donation, and you get something in return! Checkout our **[store](https://kodi.tv/store)** for Kodi branded gear. We regularly add new products so check back often.
+Download **`Moko-armeabi-v7a.apk`** from the rolling
+[nightly release](https://github.com/patrickbuhagiar24/moko/releases/tag/nightly).
+The release is rewritten by CI on every push to `master` and holds exactly
+one APK plus an `update.json` manifest
+(`versionCode`, `versionName`, `sha256`, `size`, `applicationId`, `minSdk`,
+`abi`, `apk`), following the same update pattern as
+[`patrickbuhagiar24/apup`](https://github.com/patrickbuhagiar24/apup):
+
+* **versionCode is monotonic** — the `VERSION_CODE` base from
+  `version.txt` plus the CI run number — and the version name carries a
+  `-nightly-<run_number>` suffix.
+* **Updating via Apup is recommended.** Apup fetches the manifest,
+  verifies the APK (SHA-256, size, package, ABI, minSdk) and installs it
+  over the previous nightly. CI mirrors those checks before publishing,
+  so a nightly Apup would reject is never released.
+
+Constants for a Moko card in Apup (`UpdateTarget`):
+
+| | |
+|---|---|
+| id | `moko` |
+| applicationId | `org.xbmc.kodi` |
+| manifest URL | `https://github.com/patrickbuhagiar24/moko/releases/download/nightly/update.json` |
+| APK base URL | `https://github.com/patrickbuhagiar24/moko/releases/download/nightly/` |
+| apk file name | `Moko-armeabi-v7a.apk` |
+
+Moko keeps the upstream `org.xbmc.kodi` application id but is signed with
+the project key, not the official Kodi key. So the **first** switch from
+an official Kodi build is a fresh install (uninstall the official build
+once); after that, nightlies update in place.
 
 ## Building
-Kodi uses CMake as its building system but instructions are highly dependent on your operating system and target platform. Fortunately **[we've got you covered](docs/README.md)**.
+
+The supported build is the GitHub Actions workflow in
+[`.github/workflows/CI.yml`](.github/workflows/CI.yml): it builds on every
+pull request, and publishes the nightly on every push to `master`. It
+pins JDK 21, Android SDK platform 37 / build-tools 37.0.0 and NDK
+28.2.13676358, and builds the depends for `--with-ndk-api=28` with
+`-DWITH_CPU=armeabi-v7a`.
+
+For a manual local build, follow [`docs/README.Android.md`](docs/README.Android.md)
+(32-bit `arm-linux-androideabi` depends, then configure with the NDK
+toolchain) and read the "Build consequences" section of
+[`DEVICE.md`](DEVICE.md) first — the CMake guards described there are
+intentional.
+
+**Signing (CI):** nightlies are signed with one stable key so updates
+install over the previous nightly. CI uses only these repository secrets —
+`BASE64_PKCS12_KEYSTORE`, `PASSWORD_KEYSTORE`, `ALIAS_KEYSTORE` — and
+fails if they are not set. Set the same three secrets on your own fork;
+never commit a keystore.
+
+## Contributing
+
+Pull requests are welcome against this repository, within the
+single-device scope above: Android / `armeabi-v7a` / API 28+, en_GB,
+video-only. Changes meant for upstream Kodi itself belong in
+[xbmc/xbmc](https://github.com/xbmc/xbmc/issues) instead — Moko
+carries deep removals, so upstream code does not always apply cleanly
+here. Kodi's own [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) covers the
+general coding guidelines this fork started from.
 
 ## Acknowledgements
-Kodi couldn't exist without
 
-* All the **[contributors](https://github.com/xbmc/xbmc/graphs/contributors)**. Big or small a change, it does make a difference.
-* All the developers that write the fantastic **software and libraries** that Kodi uses. We stand on the shoulders of giants.
-* Our **[fantastic community](https://forum.kodi.tv/)** for the never ending support, inspiration, feedback, and for keeping us on our toes when we screw up!
-* **[Our sponsors](https://kodi.tv/sponsors)**. Without them, keeping a huge project like this alive would be next to impossible.
-* **[BrowserStack](https://www.browserstack.com)**. This project is tested with BrowserStack.
+Moko is based on **Kodi**, created by the XBMC Foundation and its
+volunteers: the developers who wrote Kodi and the libraries it builds on,
+the translators behind the original international builds, and the wider
+Kodi community and add-on authors. Their work is what makes this fork
+possible; Moko just aims it at one TV box.
 
 ## License
-Kodi is **[GPLv2 licensed](LICENSE.md)**. You may use, distribute and copy it under the license terms.
 
-<a href="https://github.com/xbmc/xbmc/graphs/contributors"><img src="https://forthebadge.com/images/badges/built-by-developers.svg" height="25"></a>
-<a href="https://github.com/xbmc/xbmc"><img src="https://forthebadge.com/images/badges/certified-cousin-terio.svg" height="25"></a>
-<a href="https://github.com/xbmc/xbmc"><img src="https://forthebadge.com/images/badges/approved-by-george-costanza.svg" height="25"></a>
-<a href="https://kodi.tv/download"><img src="https://forthebadge.com/images/badges/check-it-out.svg" height="25"></a>
-<a href="https://github.com/xbmc/xbmc"><img src="https://forthebadge.com/images/badges/winter-is-coming.svg" height="25"></a>
+Moko is **[GPLv2 licensed](LICENSE.md)**, like Kodi upstream. You may use,
+distribute and copy it under the license terms.

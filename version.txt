@@ -1,4 +1,4 @@
-APP_NAME Kodi
+APP_NAME Moko
 COMPANY_NAME Kodi Foundation
 DEV_NAME Team Kodi
 ABOUT_WEBSITE https://kodi.tv/about/
