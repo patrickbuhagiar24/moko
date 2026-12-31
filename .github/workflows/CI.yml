@@ -156,7 +156,7 @@ jobs:
           fi
 
       # docs/README.Android.md section 8: packages and copies
-      # kodiapp-armeabi-v7a-<buildtype>.apk to the source directory.
+      # mokoapp-armeabi-v7a-<buildtype>.apk to the source directory.
       - name: Package APK
         run: |
           set -euo pipefail
@@ -175,7 +175,7 @@ jobs:
           VERSION_CODE: ${{ steps.get_version.outputs.VERSION_CODE }}
         run: |
           set -euo pipefail
-          apk=$(ls ./kodiapp-armeabi-*.apk | head -n 1)
+          apk=$(ls ./mokoapp-armeabi-*.apk | head -n 1)
           aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
           badging=$("$aapt2" dump badging "$apk")
           pkg_line=$(printf '%s\n' "$badging" | head -n 1)
@@ -188,21 +188,24 @@ jobs:
           sdk=$(printf '%s\n' "$badging" | sed -n -E "s/^(sdkVersion|minSdkVersion):'([^']*)'.*/\2/p" | head -n 1)
           expected_min_sdk=$(awk '/^set\(TARGET_MINSDK/{gsub("[)]","",$2); print $2}' cmake/platform/android/android.cmake)
           abis=$(unzip -Z1 "$apk" | grep -E '^lib/[^/]+/' | cut -d/ -f2 | sort -u)
+          label=$(printf '%s\n' "$badging" | sed -n -E "s/^application-label:'([^']*)'.*/\1/p" | head -n 1)
+          [ -n "$label" ] || label=$(printf '%s\n' "$badging" | sed -n -E "s/^application: label='([^']*)'.*/\1/p" | head -n 1)
           size=$(stat -c%s "$apk")
-          echo "package=$pkg versionCode=$code versionName=$vname minSdk=$sdk abis=$abis size=$size"
+          echo "package=$pkg versionCode=$code versionName=$vname minSdk=$sdk abis=$abis label=$label size=$size"
           [ "$pkg" = "org.xbmc.kodi" ] || { echo "::error::package $pkg != org.xbmc.kodi"; exit 1; }
           [ "$code" = "$VERSION_CODE" ] || { echo "::error::APK versionCode $code != manifest $VERSION_CODE"; exit 1; }
           [ "$vname" = "$VERSION_NAME" ] || { echo "::error::APK versionName $vname != $VERSION_NAME"; exit 1; }
           [ "$sdk" = "$expected_min_sdk" ] || { echo "::error::APK minSdk $sdk != TARGET_MINSDK $expected_min_sdk"; exit 1; }
           [ "$size" -ge 1000000 ] || { echo "::error::APK size $size below Apup minimum"; exit 1; }
           [ "$abis" = "armeabi-v7a" ] || { echo "::error::APK ABIs: $abis"; exit 1; }
+          [ "$label" = "Moko" ] || { echo "::error::APK label $label != Moko"; exit 1; }
 
       # ONLY Amlogic p291: one armeabi-v7a APK.
       - name: Upload APK
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: Moko_${{ steps.get_version.outputs.VERSION_NAME }}_armeabi-v7a
-          path: ./kodiapp-armeabi-*.apk
+          path: ./mokoapp-armeabi-*.apk
           if-no-files-found: error
 
       # Update source for Apup's update check, mirroring the apup/youtv
@@ -217,7 +220,7 @@ jobs:
           VERSION_CODE: ${{ steps.get_version.outputs.VERSION_CODE }}
         run: |
           set -euo pipefail
-          apk=$(ls ./kodiapp-armeabi-*.apk | head -n 1)
+          apk=$(ls ./mokoapp-armeabi-*.apk | head -n 1)
           cp "$apk" /tmp/Moko-armeabi-v7a.apk
           sha256=$(sha256sum /tmp/Moko-armeabi-v7a.apk | awk '{print $1}')
           size=$(stat -c%s /tmp/Moko-armeabi-v7a.apk)

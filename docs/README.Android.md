@@ -289,7 +289,7 @@ Create package:
 make apk
 ```
 
-The packaging step copies the APK to the source directory, `$HOME/kodi`. The filename includes the ABI and build type, e.g. `kodiapp-armeabi-v7a-debug.apk`.
+The packaging step copies the APK to the source directory, `$HOME/kodi`. The filename includes the ABI and build type, e.g. `mokoapp-armeabi-v7a-debug.apk`.
 
 **[back to top](#table-of-contents)**
 
@@ -307,7 +307,7 @@ Set `serial` to the first field of the line for your test device. Replace the ex
 
 ```sh
 serial="<device-id>"
-apk="$HOME/kodi/kodiapp-armeabi-v7a-debug.apk"
+apk="$HOME/kodi/mokoapp-armeabi-v7a-debug.apk"
 adb -s "$serial" shell getprop sys.boot_completed
 adb -s "$serial" shell getprop ro.product.cpu.abilist
 ```
