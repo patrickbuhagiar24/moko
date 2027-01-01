@@ -33,16 +33,11 @@ constexpr int CONTROL_TEXT_END = 13; // 12 lines
 #define CONTROL_BT_NETWORK  96
 #define CONTROL_BT_VIDEO    97
 #define CONTROL_BT_HARDWARE 98
-#define CONTROL_BT_POLICY   100
-
-constexpr int CONTROL_BT_DONATE = 101;
-constexpr int CONTROL_GROUP_DONATE = 102;
-constexpr int CONTROL_MULTI_IMAGE_DONATE = 103;
 
 constexpr int CONTROL_GROUP_SYSTEM_BAR = 104;
 
 constexpr int CONTROL_START = CONTROL_BT_STORAGE;
-constexpr int CONTROL_END = CONTROL_BT_DONATE;
+constexpr int CONTROL_END = CONTROL_BT_HARDWARE;
 
 CGUIWindowSystemInfo::CGUIWindowSystemInfo(void) :
     CGUIWindow(WINDOW_SYSTEM_INFORMATION, "SettingsSystemInfo.xml")
@@ -71,7 +66,6 @@ bool CGUIWindowSystemInfo::OnMessage(CGUIMessage& message)
     {
       CGUIWindow::OnMessage(message);
       m_diskUsage.clear();
-      m_privacyPolicyLoaded = false;
       return true;
     }
     break;
@@ -88,21 +82,7 @@ bool CGUIWindowSystemInfo::OnMessage(CGUIMessage& message)
       if (m_section >= CONTROL_BT_STORAGE)
       {
         SET_CONTROL_HIDDEN(CONTROL_TB_POLICY);
-        SET_CONTROL_HIDDEN(CONTROL_GROUP_DONATE);
         SET_CONTROL_VISIBLE(CONTROL_GROUP_SYSTEM_BAR);
-      }
-      else if (m_section == CONTROL_BT_POLICY)
-      {
-        LoadPrivacyPolicy();
-        SET_CONTROL_VISIBLE(CONTROL_TB_POLICY);
-        SET_CONTROL_HIDDEN(CONTROL_GROUP_DONATE);
-        SET_CONTROL_VISIBLE(CONTROL_GROUP_SYSTEM_BAR);
-      }
-      else if (m_section == CONTROL_BT_DONATE)
-      {
-        SET_CONTROL_HIDDEN(CONTROL_TB_POLICY);
-        SET_CONTROL_VISIBLE(CONTROL_GROUP_DONATE);
-        SET_CONTROL_HIDDEN(CONTROL_GROUP_SYSTEM_BAR);
       }
       return true;
     }
@@ -252,14 +232,6 @@ void CGUIWindowSystemInfo::FrameMove()
     }
   }
 
-  else if (m_section == CONTROL_BT_POLICY)
-  {
-    SET_CONTROL_LABEL(40, CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(12389));
-  }
-  else if (m_section == CONTROL_BT_DONATE)
-  {
-    SET_CONTROL_LABEL(40, CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(12396));
-  }
   CGUIWindow::FrameMove();
 }
 
@@ -270,9 +242,6 @@ void CGUIWindowSystemInfo::ResetLabels()
     SET_CONTROL_LABEL(i, "");
   }
 
-  // Reset the multiimage to the beginning
-  CGUIMessage msg{GUI_MSG_RESET_MULTI_IMAGE, GetID(), CONTROL_MULTI_IMAGE_DONATE};
-  OnMessage(msg);
 }
 
 void CGUIWindowSystemInfo::SetControlLabel(int id, const char *format, int label, int info)
@@ -281,14 +250,4 @@ void CGUIWindowSystemInfo::SetControlLabel(int id, const char *format, int label
       format, CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(label),
       CServiceBroker::GetGUI()->GetInfoManager().GetLabel(info, INFO::DEFAULT_CONTEXT));
   SET_CONTROL_LABEL(id, tmpStr);
-}
-
-void CGUIWindowSystemInfo::LoadPrivacyPolicy()
-{
-  if (!m_privacyPolicyLoaded)
-  {
-    m_privacyPolicyLoaded = true;
-    SET_CONTROL_LABEL(CONTROL_TB_POLICY, CServiceBroker::GetGUI()->GetInfoManager().GetLabel(
-                                             SYSTEM_PRIVACY_POLICY, INFO::DEFAULT_CONTEXT));
-  }
 }

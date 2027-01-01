@@ -3,8 +3,8 @@ name: Build Moko APK
 # Update pattern copied from patrickbuhagiar24/apup (which took it from
 # youtv): every CI build on the default branch rewrites a rolling GitHub
 # release called "nightly" holding one armeabi-v7a APK plus an update.json
-# manifest (versionCode, versionName, sha256, size, applicationId, minSdk,
-# abi, apk). The versionCode only goes up (base from version.txt VERSION_CODE
+# manifest (versionCode + sha256 only, like apup's own). The versionCode
+# only goes up (base from version.txt VERSION_CODE
 # + run_number, see cmake/scripts/android/Install.cmake), so Apup can always
 # install a newer nightly over the previous one. The build itself follows
 # docs/README.Android.md (depends -> cmakebuildsys -> make apk).
@@ -208,10 +208,11 @@ jobs:
           path: ./mokoapp-armeabi-*.apk
           if-no-files-found: error
 
-      # Update source for Apup's update check, mirroring the apup/youtv
-      # nightly release: the APK plus an update.json manifest with its
-      # SHA-256. Apup validates applicationId (org.xbmc.kodi), abi
-      # (armeabi-v7a), minSdk (TARGET_MINSDK) and the APK file name before installing.
+      # Update source for Apup's update check, mirroring apup's own
+      # nightly release: the APK plus a two-field update.json manifest
+      # (versionCode + sha256). Everything else (applicationId, APK file
+      # name) is fixed by Apup's UpdateTarget, and package/minSdk/ABI are
+      # verified from the downloaded APK itself.
       - name: Publish Update Release
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
         env:
@@ -223,17 +224,9 @@ jobs:
           apk=$(ls ./mokoapp-armeabi-*.apk | head -n 1)
           cp "$apk" /tmp/Moko-armeabi-v7a.apk
           sha256=$(sha256sum /tmp/Moko-armeabi-v7a.apk | awk '{print $1}')
-          size=$(stat -c%s /tmp/Moko-armeabi-v7a.apk)
-          min_sdk=$(awk '/^set\(TARGET_MINSDK/{gsub("[)]","",$2); print $2}' cmake/platform/android/android.cmake)
           { echo '{'
             echo "  \"versionCode\": ${VERSION_CODE},"
-            echo "  \"versionName\": \"${VERSION_NAME}\","
-            echo "  \"sha256\": \"${sha256}\","
-            echo "  \"size\": ${size},"
-            echo "  \"applicationId\": \"org.xbmc.kodi\","
-            echo "  \"minSdk\": ${min_sdk},"
-            echo "  \"abi\": \"armeabi-v7a\","
-            echo "  \"apk\": \"Moko-armeabi-v7a.apk\""
+            echo "  \"sha256\": \"${sha256}\""
             echo '}'
           } > /tmp/update.json
           cat /tmp/update.json

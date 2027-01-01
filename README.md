@@ -64,9 +64,10 @@ With 1 GB RAM and a 720p Mali-450 GPU, defaults are adjusted in-tree:
 Download **`Moko-armeabi-v7a.apk`** from the rolling
 [nightly release](https://github.com/patrickbuhagiar24/moko/releases/tag/nightly).
 The release is rewritten by CI on every push to `master` and holds exactly
-one APK plus an `update.json` manifest
-(`versionCode`, `versionName`, `sha256`, `size`, `applicationId`, `minSdk`,
-`abi`, `apk`), following the same update pattern as
+one APK plus an `update.json` manifest with only `versionCode` and
+`sha256` — exactly like apup's own nightly manifest (everything else is
+fixed by the Apup target or read from the APK itself) — following the
+same update pattern as
 [`patrickbuhagiar24/apup`](https://github.com/patrickbuhagiar24/apup):
 
 * **versionCode is monotonic** — the `VERSION_CODE` base from

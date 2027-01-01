@@ -405,8 +405,7 @@ bool CSkinInfo::LoadStartupWindows(const AddonInfoPtr& /*addonInfo*/)
 {
   m_startupWindows.clear();
   m_startupWindows.emplace_back(WINDOW_HOME, "513");
-  m_startupWindows.emplace_back(WINDOW_PROGRAMS, "0");
-  m_startupWindows.emplace_back(WINDOW_VIDEO_NAV, "3");
+  m_startupWindows.emplace_back(WINDOW_PROGRAMS, "24001");
   m_startupWindows.emplace_back(WINDOW_FILES, "7");
   m_startupWindows.emplace_back(WINDOW_SETTINGS_MENU, "5");
   m_startupWindows.emplace_back(WINDOW_FAVOURITES, "1036");

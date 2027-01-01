@@ -119,12 +119,6 @@
 					<onclick condition="System.HasAddon(script.image.resource.select) + !System.AddonIsEnabled(script.image.resource.select)">EnableAddon(script.image.resource.select)</onclick>
 					<onclick condition="!System.HasAddon(script.image.resource.select)">InstallAddon(script.image.resource.select)</onclick>
 				</control>
-				<control type="radiobutton" id="6067">
-					<label>$LOCALIZE[31168]</label>
-					<include>DefaultSettingButton</include>
-					<onclick>Skin.ToggleSetting(show_musicvideoposter)</onclick>
-					<selected>Skin.HasSetting(show_musicvideoposter)</selected>
-				</control>
 			</control>
 			<control type="grouplist" id="610">
 				<top>133</top>
@@ -137,62 +131,6 @@
 				<pagecontrol>60</pagecontrol>
 				<ondown>610</ondown>
 				<visible>Container(9000).HasFocus(2)</visible>
-				<control type="radiobutton" id="611">
-					<label>$LOCALIZE[342]</label>
-					<include>DefaultSettingButton</include>
-					<selected>!Skin.HasSetting(HomeMenuNoMovieButton)</selected>
-					<onclick>Skin.ToggleSetting(HomeMenuNoMovieButton)</onclick>
-				</control>
-				<control type="button" id="6111">
-					<label>- $LOCALIZE[31040]</label>
-					<include>DefaultSettingButton</include>
-					<onclick>SetProperty(settingsdialog_header,$LOCALIZE[31040] - $LOCALIZE[342],home)</onclick>
-					<onclick>SetProperty(settingsdialog_content,moviewidgets,home)</onclick>
-					<onclick>ActivateWindow(1101)</onclick>
-					<enable>!Skin.HasSetting(HomeMenuNoMovieButton)</enable>
-				</control>
-				<control type="button" id="627">
-					<label>- $LOCALIZE[31176]</label>
-					<include>DefaultSettingButton</include>
-					<onclick>Skin.SelectBool(31176, 37015|movieset_onclick_browse, 13362|movieset_onclick_continuewatching, 12021|movieset_onclick_playfrombeginning, 10008|movieset_onclick_playnext, 13347|movieset_onclick_queue)</onclick>
-					<label2>$VAR[MovieSetOnClickActionLabel2Var]</label2>
-					<enable>!Skin.HasSetting(HomeMenuNoMovieButton)</enable>
-				</control>
-				<control type="radiobutton" id="612">
-					<label>$LOCALIZE[20343]</label>
-					<include>DefaultSettingButton</include>
-					<selected>!Skin.HasSetting(HomeMenuNoTVShowButton)</selected>
-					<onclick>Skin.ToggleSetting(HomeMenuNoTVShowButton)</onclick>
-				</control>
-				<control type="button" id="6121">
-					<label>- $LOCALIZE[31040]</label>
-					<include>DefaultSettingButton</include>
-					<onclick>SetProperty(settingsdialog_header,$LOCALIZE[31040] - $LOCALIZE[20343],home)</onclick>
-					<onclick>SetProperty(settingsdialog_content,tvshowwidgets,home)</onclick>
-					<onclick>ActivateWindow(1101)</onclick>
-					<enable>!Skin.HasSetting(HomeMenuNoTVShowButton)</enable>
-				</control>
-				<control type="button" id="626">
-					<label>- $LOCALIZE[31175]</label>
-					<include>DefaultSettingButton</include>
-					<onclick>Skin.SelectBool(31175, 37015|tvshow_onclick_browse, 13362|tvshow_onclick_continuewatching, 12021|tvshow_onclick_playfrombeginning, 10008|tvshow_onclick_playnext, 13347|tvshow_onclick_queue)</onclick>
-					<label2>$VAR[TVShowOnClickActionLabel2Var]</label2>
-					<enable>!Skin.HasSetting(HomeMenuNoTVShowButton)</enable>
-				</control>
-				<control type="radiobutton" id="6131">
-					<label>$LOCALIZE[20389]</label>
-					<include>DefaultSettingButton</include>
-					<selected>!Skin.HasSetting(HomeMenuNoMusicVideoButton)</selected>
-					<onclick>Skin.ToggleSetting(HomeMenuNoMusicVideoButton)</onclick>
-				</control>
-				<control type="button" id="6133">
-					<label>- $LOCALIZE[31040]</label>
-					<include>DefaultSettingButton</include>
-					<onclick>SetProperty(settingsdialog_header,$LOCALIZE[31040] - $LOCALIZE[20389],home)</onclick>
-					<onclick>SetProperty(settingsdialog_content,musicvideowidgets,home)</onclick>
-					<onclick>ActivateWindow(1101)</onclick>
-					<enable>!Skin.HasSetting(HomeMenuNoMusicVideoButton)</enable>
-				</control>
 				<control type="radiobutton" id="614">
 					<label>$LOCALIZE[24001]</label>
 					<include>DefaultSettingButton</include>
@@ -205,12 +143,6 @@
 					<selected>!Skin.HasSetting(home_no_addons_categories_widget)</selected>
 					<onclick>Skin.ToggleSetting(home_no_addons_categories_widget)</onclick>
 					<enable>!Skin.HasSetting(HomeMenuNoProgramsButton)</enable>
-				</control>
-				<control type="radiobutton" id="616">
-					<label>$LOCALIZE[3]</label>
-					<include>DefaultSettingButton</include>
-					<selected>!Skin.HasSetting(HomeMenuNoVideosButton)</selected>
-					<onclick>Skin.ToggleSetting(HomeMenuNoVideosButton)</onclick>
 				</control>
 				<control type="radiobutton" id="6160">
 					<label>$LOCALIZE[10134]</label>

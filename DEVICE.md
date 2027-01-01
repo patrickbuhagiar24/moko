@@ -131,19 +131,21 @@ Moko uses the same app-update pattern as `patrickbuhagiar24/apup`/`youtv`
 
 1. **Rolling `nightly` release** on this repo, rewritten by CI on every push
    to `master` (and manual runs). It holds one APK, `Moko-armeabi-v7a.apk`,
-   plus an `update.json` manifest:
-   `versionCode`, `versionName`, `sha256`, `size`, `applicationId`
-   (`org.xbmc.kodi`), `minSdk` (28), `abi` (`armeabi-v7a`), `apk`
-   (`Moko-armeabi-v7a.apk`).
+   plus an `update.json` manifest with only `versionCode` and `sha256`,
+   exactly like apup's own nightly manifest. Everything else is fixed
+   by the Apup `UpdateTarget` (`applicationId` `org.xbmc.kodi`, APK
+   file name `Moko-armeabi-v7a.apk`) or read from the downloaded APK
+   itself (package, minSdk 28, ABI `armeabi-v7a`).
 2. **Monotonic versionCode.** Android base from `VERSION_CODE` in
    `version.txt` (22.90.701 -> 2290701) plus the GitHub Actions run_number,
    via `MOKO_NIGHTLY_RUN_NUMBER` in `cmake/scripts/android/Install.cmake`;
    the version name gets a `-nightly-<run_number>` suffix
    (e.g. `23.0-ALPHA1-nightly-42`).
 3. **Check/download/verify/install** is Apup's job, unchanged: it fetches
-   the manifest below, validates `applicationId`/`abi`/`minSdk`/APK file
-   name/size/SHA-256, compares `versionCode` with the installed app, then
-   downloads, verifies size + SHA-256 + package (the APK's own
+   the manifest below, compares `versionCode` with the installed app,
+   then downloads and verifies the APK against the fixed target
+   (applicationId/ABI/APK file name, size floor, SHA-256, package,
+   minSdk — the APK's own
    `versionCode` must equal the manifest's exactly), and hands the APK to
    the system installer. CI mirrors those checks in a
    "Verify APK against Apup checks" step (aapt2 badging + ABI listing), so
